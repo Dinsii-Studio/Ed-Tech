@@ -306,3 +306,41 @@ test('mock: concept detail carries content for staff and 404s for unknown ids', 
   assert.equal('_updated_by' in bare, false);
   await assert.rejects(editor.getConcept('00000000-0000-4000-a000-000000000099'), e => e.status === 404);
 });
+
+test('listStaff and listStudents call the super-admin endpoints', async () => {
+  const storage = memoryStorage();
+  storage.setItem(Api.SESSION_KEY, JSON.stringify({ access_token: 'tok-1', expires_at: 9e15 }));
+  const { client, calls } = liveClient(() => response(200, { items: [], next_cursor: null }), { storage });
+  await client.listStaff();
+  await client.listStudents();
+  await client.listStudents({ after: 'a b', limit: 500 });
+  assert.deepEqual(calls.map(c => c.url), [
+    'http://localhost:8000/api/v1/cms/staff',
+    'http://localhost:8000/api/v1/cms/students?limit=50',
+    'http://localhost:8000/api/v1/cms/students?limit=100&after=a%20b',
+  ]);
+  assert.ok(calls.every(c => c.init.method === 'GET'));
+});
+
+test('mock: staff and students are super-admin only, paged and audited', async () => {
+  const server = Api.createMockServer();
+  for (const who of ['editor@example.test', 'publisher@example.test', 'parent@example.test']) {
+    const c = await mockAs(who, server);
+    await assert.rejects(c.listStaff(), e => e.status === 403, who);
+    await assert.rejects(c.listStudents(), e => e.status === 403, who);
+  }
+  const admin = await mockAs('admin@example.test', server);
+  const staff = (await admin.listStaff()).items;
+  assert.deepEqual(staff.map(s => s.roles[0]).sort(), ['content_editor', 'content_publisher', 'super_admin']);
+  assert.ok(staff.every(s => Object.keys(s).sort().join() === 'created_at,full_name,id,roles'));
+  const first = await admin.listStudents({ limit: 5 });
+  const second = await admin.listStudents({ limit: 5, after: first.next_cursor });
+  const last = await admin.listStudents({ limit: 5, after: second.next_cursor });
+  const all = [...first.items, ...second.items, ...last.items];
+  assert.equal(all.length, 12);
+  assert.equal(new Set(all.map(s => s.id)).size, 12);
+  assert.equal(last.next_cursor, null);
+  assert.ok(all.every(s => /^Demo Student \d\d$/.test(s.display_name)));
+  assert.ok(all.every(s => Object.keys(s).sort().join() === 'board,created_at,display_name,grade,id,status'));
+  assert.equal(server.audit.filter(a => a.action === 'students.list').length, 3);
+});

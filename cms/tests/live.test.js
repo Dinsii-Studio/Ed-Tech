@@ -129,3 +129,40 @@ test('config.js is git-ignored', () => {
   const ignore = fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8');
   assert.match(ignore, /^frontend\/js\/config\.js$/m);
 });
+
+test('a REPLACE_ME video (any case) is not ready, matching the backend publish check', () => {
+  for (const id of ['REPLACE_ME', 'replace_me', ' Replace_Me ']) {
+    const checks = Live.readiness({ ...FULL, video: { provider: 'youtube', external_id: id } });
+    assert.equal(checks.find(r => r.label === 'Video').ok, false, id);
+    assert.equal(Live.isPlaceholderVideo({ external_id: id }), true);
+  }
+  assert.equal(Live.readiness({ ...FULL, video: { provider: 'youtube', external_id: 'REPLACE_ME_2' } })
+    .find(r => r.label === 'Video').ok, true);
+  const html = Live.previewHtml({ ...FULL, video: { provider: 'youtube', external_id: 'REPLACE_ME' } });
+  assert.match(html, /Placeholder video id/);
+  assert.ok(!html.includes('youtube.com/watch'), 'no link to a placeholder');
+});
+
+test('staff and student tables escape server text and show only minimal fields', () => {
+  const staff = Live.staffTableHtml([{ id: 's1', full_name: '<b onclick=x>Ada</b>', roles: ['content_editor', '<i>'], created_at: '2026-12-01T09:00:00Z', email: 'leak@example.test' }]);
+  assert.ok(!staff.includes('<b onclick') && staff.includes('&lt;b onclick=x&gt;Ada'));
+  assert.ok(staff.includes('Content editor') && staff.includes('&lt;i&gt;'));
+  assert.ok(!staff.includes('leak@example.test'), 'fields the view does not ask for are never shown');
+  assert.ok(staff.includes('2026-12-01'));
+  const students = Live.studentsTableHtml([{ id: 'x', display_name: 'Demo <script>', board: 'CBSE', grade: 8, status: 'pending_consent', created_at: '2026-12-01T09:00:00Z' }], true);
+  assert.ok(!students.includes('<script>') && students.includes('Demo &lt;script&gt;'));
+  assert.ok(students.includes('Pending consent') && students.includes('data-live-more'));
+  assert.ok(!/View contact|data-sc|data-ct|Invite/.test(staff + students), 'no contact or invite actions');
+  assert.match(Live.studentsTableHtml([], false), /No students yet/);
+  assert.match(Live.staffTableHtml([]), /provision_staff/);
+});
+
+test('live mode shows Staff and All Students to super admins only', () => {
+  const ws = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'workspaces.js'), 'utf8');
+  const block = ws.slice(ws.indexOf('if(live){'), ws.indexOf('// top bar'));
+  assert.match(block, /LV=\['dashboard','curriculum','reviews'\]/);
+  assert.match(block, /SAV=\['staff','allstu'\]/);
+  assert.match(block, /SAV\.includes\(x\[0\]\)\?\['sa'\]:LR/);
+  assert.match(block, /V\.staff=\(\)=>[^\n]*DinsiiLive\.peopleView\('staff'\)/);
+  assert.match(block, /V\.allstu=\(\)=>[^\n]*DinsiiLive\.peopleView\('students'\)/);
+});

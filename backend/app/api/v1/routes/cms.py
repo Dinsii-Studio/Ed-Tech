@@ -15,6 +15,10 @@ from app.schemas.cms import (
     OptionResponse,
     PlacementResponse,
     QuestionResponse,
+    StaffListResponse,
+    StaffMemberResponse,
+    StudentPageResponse,
+    StudentSummaryResponse,
     TransitionRequest,
     TransitionResponse,
     VideoResponse,
@@ -30,6 +34,11 @@ _ERRORS: dict[int | str, dict[str, object]] = {
     403: {"model": ErrorResponse, "description": "Not content staff, or not a publisher."},
     503: {"model": ErrorResponse, "description": "Database not configured."},
 }
+
+
+def _request_id(request: Request) -> str | None:
+    raw = request.headers.get("x-request-id")
+    return raw if raw and _REQUEST_ID.fullmatch(raw) else None
 
 
 def _concept(item: CmsConcept) -> CmsConceptResponse:
@@ -156,12 +165,8 @@ async def transition_content(
     user_id: UUID = Depends(get_user_id),
     service: CmsService = Depends(get_cms_service),
 ) -> TransitionResponse:
-    raw_request_id = request.headers.get("x-request-id")
-    request_id = (
-        raw_request_id if raw_request_id and _REQUEST_ID.fullmatch(raw_request_id) else None
-    )
     result = await service.transition_concept(
-        user_id, content_id, body.action, note=body.note, request_id=request_id
+        user_id, content_id, body.action, note=body.note, request_id=_request_id(request)
     )
     return TransitionResponse(
         concept_id=result.concept_id,
@@ -169,4 +174,65 @@ async def transition_content(
         from_status=result.from_status,
         to_status=result.to_status,
         updated_at=result.updated_at,
+    )
+
+
+_PEOPLE_ERRORS: dict[int | str, dict[str, object]] = {
+    401: {"model": ErrorResponse, "description": "Authentication required."},
+    403: {"model": ErrorResponse, "description": "Not a super admin."},
+    503: {"model": ErrorResponse, "description": "Database not configured."},
+}
+
+
+@router.get(
+    "/staff",
+    response_model=StaffListResponse,
+    summary="Staff accounts and their roles (super_admin)",
+    description=(
+        "Every profile holding a staff role (super_admin, org_admin, mentor, "
+        "content_editor, content_publisher), with those roles. Read only. No email "
+        "or phone number is returned. 403 for everyone except super_admin."
+    ),
+    responses=_PEOPLE_ERRORS,
+)
+async def list_staff(
+    user_id: UUID = Depends(get_user_id),
+    service: CmsService = Depends(get_cms_service),
+) -> StaffListResponse:
+    staff = await service.list_staff(user_id)
+    return StaffListResponse(
+        items=[
+            StaffMemberResponse(
+                id=m.id, full_name=m.full_name, roles=list(m.roles), created_at=m.created_at
+            )
+            for m in staff
+        ]
+    )
+
+
+@router.get(
+    "/students",
+    response_model=StudentPageResponse,
+    summary="All students, minimal fields (super_admin)",
+    description=(
+        "Keyset pagination ordered by `created_at`, then `id`: pass the previous "
+        "page's `next_cursor` as `after`. Only `id`, `display_name`, `board`, `grade`, "
+        "`status` and `created_at` are returned. Every call writes an audit_log row "
+        "(`students.list`). 403 for everyone except super_admin."
+    ),
+    responses=_PEOPLE_ERRORS,
+)
+async def list_students(
+    request: Request,
+    after: UUID | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=100),
+    user_id: UUID = Depends(get_user_id),
+    service: CmsService = Depends(get_cms_service),
+) -> StudentPageResponse:
+    page = await service.list_students(
+        user_id, after=after, limit=limit, request_id=_request_id(request)
+    )
+    return StudentPageResponse(
+        items=[StudentSummaryResponse.model_validate(item.__dict__) for item in page.items],
+        next_cursor=page.next_cursor,
     )

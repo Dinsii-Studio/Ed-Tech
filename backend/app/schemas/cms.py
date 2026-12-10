@@ -86,6 +86,37 @@ class CmsConceptPageResponse(BaseModel):
     )
 
 
+class StaffMemberResponse(BaseModel):
+    """A profile with at least one staff role. Never includes email or mobile."""
+
+    id: UUID
+    full_name: str
+    roles: list[str]
+    created_at: datetime
+
+
+class StaffListResponse(BaseModel):
+    items: list[StaffMemberResponse]
+
+
+class StudentSummaryResponse(BaseModel):
+    """Minimal student fields for the super-admin list (no username, birth date or contacts)."""
+
+    id: UUID
+    display_name: str
+    board: str | None = None
+    grade: int | None = None
+    status: Literal["pending_consent", "active", "suspended", "deleted"]
+    created_at: datetime
+
+
+class StudentPageResponse(BaseModel):
+    items: list[StudentSummaryResponse]
+    next_cursor: UUID | None = Field(
+        default=None, description="Pass as `after` to fetch the next page; null on the last page."
+    )
+
+
 class TransitionRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

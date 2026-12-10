@@ -49,6 +49,7 @@ from sqlalchemy import text
 
 from app.db.roles import system_role
 from app.db.session import Database, RequestContext
+from app.domain.cms.people import StaffMember, StudentPage, list_staff, list_students
 from app.domain.errors import (
     ApproverIsAuthorError,
     CompletenessError,
@@ -484,6 +485,23 @@ class CmsService:
                 items=tuple(items),
                 next_cursor=items[-1].code if has_more and items else None,
             )
+
+    async def list_staff(self, user_id: UUID) -> tuple[StaffMember, ...]:
+        """Profiles with a staff role (super_admin only; see app/domain/cms/people.py)."""
+        async with self._database.request(user_id) as ctx:
+            return await list_staff(ctx)
+
+    async def list_students(
+        self,
+        user_id: UUID,
+        *,
+        after: UUID | None = None,
+        limit: int = 50,
+        request_id: str | None = None,
+    ) -> StudentPage:
+        """Keyset page of students (super_admin only); every read is audited."""
+        async with self._database.request(user_id) as ctx:
+            return await list_students(ctx, after=after, limit=limit, request_id=request_id)
 
     async def get_concept(self, user_id: UUID, concept_id: UUID) -> CmsConceptDetail:
         async with self._database.request(user_id) as ctx:

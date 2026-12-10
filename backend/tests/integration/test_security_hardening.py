@@ -336,7 +336,7 @@ def test_alembic_refuses_other_roles_for_upgrade_and_downgrade(
     command.upgrade(database.alembic_config(), "head")
     with pytest.raises(RuntimeError, match="migrations run only as dinsii_migrator"):
         command.downgrade(_config(url), "-1")
-    assert _current(database) == "005_lesson_content"
+    assert _current(database) == "006_people_admin"
 
 
 def _guard_sql(revision: str) -> str:
@@ -350,7 +350,14 @@ def _guard_sql(revision: str) -> str:
 
 @pytest.mark.parametrize(
     "revision",
-    ["001_identity", "002_platform", "003_rls", "004_curriculum", "005_lesson_content"],
+    [
+        "001_identity",
+        "002_platform",
+        "003_rls",
+        "004_curriculum",
+        "005_lesson_content",
+        "006_people_admin",
+    ],
 )
 async def test_migration_sql_refuses_other_roles_itself(migrated: DbHandle, revision: str) -> None:
     """Covers SQL rendered with `alembic upgrade --sql` and run by hand."""

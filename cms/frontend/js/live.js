@@ -9,7 +9,9 @@
  *   5. shows a read-only lesson preview from GET /cms/concepts/{id} in the concept sheet,
  *      so a publisher reads the content (title, video, key points, questions with the
  *      correct option) before publishing. Fields the server does not send yet are shown
- *      as missing, never invented.
+ *      as missing, never invented. A REPLACE_ME video id counts as no video.
+ *   6. for a super admin, fills the read-only Staff and All Students views from
+ *      GET /cms/staff and GET /cms/students (see peopleView).
  *
  * Map (API -> CMS concept object, see index.html `C`):
  *   code -> id; title_en (when the server sends it) or code -> n; summary_en -> ds
@@ -80,6 +82,13 @@
      Rules from FOUNDER_PLATFORM_EXECUTION_PLAN §9: title, one video, 3–8 key points,
      at least 5 questions each with exactly one correct option. The server enforces them;
      this only tells the reviewer what is missing. */
+  // The import files use this id until a real video exists; the backend's publish check
+  // refuses it (PLACEHOLDER_VIDEO_ID in app/domain/cms/service.py), so the preview must too.
+  const PLACEHOLDER_VIDEO_ID = 'replace_me';
+  const isPlaceholderVideo = v =>
+    !!(v && v.external_id) && String(v.external_id).trim().toLowerCase() === PLACEHOLDER_VIDEO_ID;
+  const hasRealVideo = v => !!(v && v.external_id) && !isPlaceholderVideo(v);
+
   function readiness(detail) {
     const d = detail || {};
     const kp = Array.isArray(d.key_points) ? d.key_points : null;
@@ -87,7 +96,7 @@
     const oneCorrect = q => Array.isArray(q.options) && q.options.filter(o => o.is_correct === true).length === 1;
     return [
       { label: 'Title', ok: !!(d.title_en && String(d.title_en).trim()) },
-      { label: 'Video', ok: !!(d.video && d.video.external_id) },
+      { label: 'Video', ok: hasRealVideo(d.video) },
       { label: '3–8 key points', ok: !!kp && kp.length >= 3 && kp.length <= 8 },
       { label: '5+ questions', ok: !!qs && qs.length >= 5 },
       { label: 'One correct option each', ok: !!qs && qs.length > 0 && qs.every(oneCorrect) },
@@ -100,7 +109,7 @@
   }
 
   function videoLink(video) {
-    if (!video || !video.external_id) return '';
+    if (!hasRealVideo(video)) return '';
     const id = encodeURIComponent(String(video.external_id));
     if (video.provider === 'youtube') return 'https://www.youtube.com/watch?v=' + id;
     if (video.provider === 'vimeo') return 'https://vimeo.com/' + id;
@@ -121,7 +130,9 @@
     html += '<p class="lead" style="font-size:14px;margin:4px 0 10px">' + (d.summary_en ? escHtml(d.summary_en) : 'No summary.') + '</p>';
     html += '<div class="eb">Publish check</div><div class="tn">' + tags + '</div>';
     const v = d.video, link = videoLink(v);
-    html += '<div class="eb">Video</div>' + (v && v.external_id
+    html += '<div class="eb">Video</div>' + (isPlaceholderVideo(v)
+      ? '<p class="note">Placeholder video id (' + escHtml(v.external_id) + '). Replace it with the real video id before publishing.</p>'
+      : v && v.external_id
       ? '<p class="note">' + escHtml(v.provider || 'video') + ' · ' + escHtml(v.external_id) +
         (v.duration_s ? ' · ' + Math.round(Number(v.duration_s) / 60) + ' min' : '') +
         (link ? ' · <a href="' + escHtml(link) + '" target="_blank" rel="noopener noreferrer">Open video</a>' : '') + '</p>'
@@ -138,6 +149,77 @@
           (q.explanation ? '<p class="note" style="margin:6px 0 0">Why: ' + escHtml(q.explanation) + '</p>' : '') + '</div>').join('')
       : '<p class="note">No questions yet.</p>');
     return html;
+  }
+
+  /* ---------- read-only people lists (super admin, live and mock modes) ----------
+     GET /cms/staff and GET /cms/students. Minimal fields only: the server sends no email,
+     phone, birth date or guardian data, and these views ask for none. Every value from the
+     server is escaped. Each student page the server returns is recorded in its audit log. */
+  const ROLE_LABEL = {
+    super_admin: 'Super admin', content_publisher: 'Content publisher', content_editor: 'Content editor',
+    org_admin: 'Organization admin', mentor: 'Mentor',
+  };
+  const STUDENT_STATUS = { pending_consent: 'Pending consent', active: 'Active', suspended: 'Suspended', deleted: 'Deleted' };
+  const day = iso => { const t = Date.parse(iso); return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : ''; };
+  const table = (head, rows) => '<div class="cd tw"><table class="tb"><thead><tr>' + head.map(h => '<th>' + h + '</th>').join('') +
+    '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+
+  /* Pure: staff table HTML from GET /cms/staff items. */
+  function staffTableHtml(items) {
+    const list = Array.isArray(items) ? items : [];
+    if (!list.length) return '<p class="note">No staff accounts yet. Staff are added with scripts/provision_staff.py.</p>';
+    return '<p class="note" style="margin:0 0 10px">' + list.length + ' staff · read only</p>' +
+      table(['Name', 'Roles', 'Added'], list.map(m => [
+        '<b>' + escHtml(m.full_name) + '</b>',
+        (Array.isArray(m.roles) ? m.roles : []).map(r => '<span class="tg">' + escHtml(ROLE_LABEL[r] || r) + '</span>').join(' '),
+        escHtml(day(m.created_at)),
+      ]));
+  }
+
+  /* Pure: student table HTML from GET /cms/students items (one or more pages). */
+  function studentsTableHtml(items, hasMore) {
+    const list = Array.isArray(items) ? items : [];
+    if (!list.length) return '<p class="note">No students yet.</p>';
+    return '<p class="note" style="margin:0 0 10px">' + list.length + (hasMore ? '+' : '') + ' students · read only · each page you open is recorded in the audit log</p>' +
+      table(['Student', 'Board', 'Class', 'Status', 'Added'], list.map(s => [
+        '<b>' + escHtml(s.display_name) + '</b>',
+        escHtml(s.board || '—'),
+        s.grade == null ? '—' : escHtml(s.grade),
+        escHtml(STUDENT_STATUS[s.status] || s.status),
+        escHtml(day(s.created_at)),
+      ])) +
+      (hasMore ? '<button class="bt o" data-live-more style="margin-top:12px">Load more</button>' : '');
+  }
+
+  let peopleSeq = 0, studentsState = { items: [], cursor: null };
+
+  async function fillPeople(kind, seq, append) {
+    const box = root.document.querySelector('#live-people');
+    const stale = () => seq !== peopleSeq || !box || !box.isConnected;
+    if (!box) return;
+    try {
+      if (kind === 'staff') {
+        const result = await getClient().listStaff();
+        if (!stale()) box.innerHTML = staffTableHtml(result.items);
+        return;
+      }
+      const page = await getClient().listStudents({ after: append ? studentsState.cursor : null, limit: 50 });
+      if (stale()) return;
+      studentsState = { items: (append ? studentsState.items : []).concat(page.items || []), cursor: page.next_cursor || null };
+      box.innerHTML = studentsTableHtml(studentsState.items, !!studentsState.cursor);
+    } catch (e) {
+      if (stale()) return;
+      box.innerHTML = '<p class="note">Could not load the list: ' + escHtml(e && e.message || 'request failed') + '</p>';
+    }
+  }
+
+  /* The body of the Staff / All Students view. render() is synchronous, so the list is
+     fetched right after the placeholder is in the page. */
+  function peopleView(kind) {
+    const seq = ++peopleSeq;
+    if (kind !== 'staff') studentsState = { items: [], cursor: null };
+    setTimeout(() => fillPeople(kind, seq, false), 0);
+    return '<div id="live-people" data-kind="' + (kind === 'staff' ? 'staff' : 'students') + '"><p class="note">Loading from the server…</p></div>';
   }
 
   /* Pure: the review queue (in_review and approved concepts). */
@@ -271,6 +353,12 @@
     doc.addEventListener('click', e => {
       const t = e.target, g = s => t.closest && t.closest(s);
       let a;
+      if (g('[data-live-more]')) {
+        e.stopImmediatePropagation(); e.preventDefault();
+        const button = g('[data-live-more]');
+        button.disabled = true; button.textContent = 'Loading…';
+        return fillPeople('students', peopleSeq, true);
+      }
       if (g(UNSUPPORTED)) {
         e.stopImmediatePropagation(); e.preventDefault();
         return root.toast('Not available yet: the backend has no endpoint for this action.');
@@ -361,8 +449,12 @@
     displayName: () => displayName,
     mapConcepts,
     readiness,
+    isPlaceholderVideo,
     hasContentFields,
     previewHtml,
+    staffTableHtml,
+    studentsTableHtml,
+    peopleView,
     reviewQueue,
     publishPlan,
   };

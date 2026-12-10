@@ -133,6 +133,44 @@ async function check(name, fn) {
     await assert.rejects(publisher.transition(W.k_pub2, 'publish'), e => e.status === 409 && e.code === 'invalid_transition');
   });
 
+  await check('People: super admin lists staff (roles, no contacts) via the CMS client', async () => {
+    const admin = cmsAs('super_admin');
+    assert.equal(Api.cmsRoleFromMe(await admin.me()), 'sa');
+    const staff = (await admin.listStaff()).items;
+    const byId = new Map(staff.map(s => [s.id, s]));
+    assert.deepEqual(byId.get(W.editor).roles, ['content_editor']);
+    assert.deepEqual(byId.get(W.publisher).roles, ['content_publisher']);
+    assert.ok(!byId.has(W.parent_a) && !byId.has(W.child_a_user));
+    assert.ok(staff.every(s => Object.keys(s).sort().join() === 'created_at,full_name,id,roles'));
+  });
+
+  await check('People: super admin pages through all students (minimal fields)', async () => {
+    const admin = cmsAs('super_admin');
+    const seen = [];
+    let after = null;
+    for (let i = 0; i < 20; i++) {
+      const page = await admin.listStudents({ after, limit: 2 });
+      for (const s of page.items) {
+        assert.equal(Object.keys(s).sort().join(), 'board,created_at,display_name,grade,id,status');
+        seen.push(s.id);
+      }
+      after = page.next_cursor;
+      if (!after) break;
+    }
+    assert.equal(new Set(seen).size, seen.length);
+    for (const id of [W.student_a, W.student_b, W.student_p]) assert.ok(seen.includes(id), id);
+  });
+
+  await check('People: staff and student lists are 403 for publisher, editor, parent and student', async () => {
+    for (const who of ['publisher', 'editor', 'parent_a', 'child_a_user']) {
+      for (const path of ['/cms/staff', '/cms/students']) {
+        const r = await raw(path, { token: stack.tokens[who] });
+        assert.equal(r.status, 403, who + ' ' + path);
+      }
+    }
+    await assert.rejects(cmsAs('publisher').listStudents(), e => e.status === 403 && e.code === 'forbidden');
+  });
+
   await check('CORS: CMS origin allowed, other origins not', async () => {
     const ok = await fetch(stack.api + '/api/v1/cms/concepts', { method: 'OPTIONS', headers: { Origin: 'http://127.0.0.1:8000', 'Access-Control-Request-Method': 'GET', 'Access-Control-Request-Headers': 'authorization' } });
     assert.equal(ok.headers.get('access-control-allow-origin'), 'http://127.0.0.1:8000');
@@ -144,7 +182,7 @@ async function check(name, fn) {
     assert.equal((await fetch(stack.api + '/api/v1/health')).status, 200);
     assert.equal((await fetch(stack.api + '/api/v1/readyz')).status, 200);
     const spec = await (await fetch(stack.api + '/openapi.json')).json();
-    for (const p of ['/api/v1/cms/concepts', '/api/v1/cms/content/{content_type}/{content_id}/transitions', '/api/v1/curriculum/reference']) {
+    for (const p of ['/api/v1/cms/concepts', '/api/v1/cms/content/{content_type}/{content_id}/transitions', '/api/v1/curriculum/reference', '/api/v1/cms/staff', '/api/v1/cms/students']) {
       assert.ok(spec.paths[p], p);
     }
     assert.equal((await fetch(stack.api + '/docs')).status, 200);

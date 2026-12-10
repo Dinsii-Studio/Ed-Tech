@@ -309,6 +309,15 @@
       me: () => request('GET', '/me'),
       listAllConcepts,
       getConcept: conceptId => request('GET', '/cms/concepts/' + encodeURIComponent(conceptId)),
+      // Super admin only (403 for everyone else). Read only; no contact fields.
+      listStaff: () => request('GET', '/cms/staff'),
+      // One keyset page; pass the previous page's next_cursor as after. Audited server-side.
+      listStudents: opts => {
+        const o = opts || {};
+        const query = ['limit=' + encodeURIComponent(Math.max(1, Math.min(100, Number(o.limit) || 50)))];
+        if (o.after) query.push('after=' + encodeURIComponent(o.after));
+        return request('GET', '/cms/students?' + query.join('&'));
+      },
       requestPasswordReset,
       updatePassword,
       transition: (conceptId, action, note) =>
@@ -331,11 +340,18 @@
 
   function createMockServer() {
     const users = {
-      'editor@example.test': { id: '00000000-0000-4000-8000-000000000001', roles: ['content_editor'] },
-      'publisher@example.test': { id: '00000000-0000-4000-8000-000000000002', roles: ['content_publisher'] },
-      'admin@example.test': { id: '00000000-0000-4000-8000-000000000003', roles: ['super_admin'] },
-      'parent@example.test': { id: '00000000-0000-4000-8000-000000000004', roles: ['parent'] },
+      'editor@example.test': { id: '00000000-0000-4000-8000-000000000001', name: 'Synthetic Editor', roles: ['content_editor'] },
+      'publisher@example.test': { id: '00000000-0000-4000-8000-000000000002', name: 'Synthetic Publisher', roles: ['content_publisher'] },
+      'admin@example.test': { id: '00000000-0000-4000-8000-000000000003', name: 'Synthetic Admin', roles: ['super_admin'] },
+      'parent@example.test': { id: '00000000-0000-4000-8000-000000000004', name: 'Synthetic Parent', roles: ['parent'] },
     };
+    // Same shape as GET /cms/students: minimal fields, synthetic names, oldest first.
+    const students = Array.from({ length: 12 }, (_, k) => ({
+      id: '00000000-0000-4000-d000-0000000000' + String(k + 10),
+      display_name: 'Demo Student ' + String(k + 1).padStart(2, '0'),
+      board: 'CBSE', grade: 8, status: 'pending_consent',
+      created_at: '2026-12-01T09:' + String(k).padStart(2, '0') + ':00Z',
+    }));
     const org = '00000000-0000-4000-8000-0000000000aa';
     const place = (chapter, order, position) => ({
       chapter_id: '00000000-0000-4000-9000-00000000000' + chapter, chapter_order: order, position,
@@ -402,6 +418,23 @@
           return { status: 200, body: { id: user.id, email: null, user_id: user.id, profile_exists: true, full_name: 'Synthetic user', roles: user.roles.map(role => ({ role, organization_id: org })), children: [] } };
         }
         if (path.startsWith('/cms/') && !staff) return err(403, 'forbidden', 'This account cannot use the CMS.');
+        if (method === 'GET' && (path === '/cms/staff' || path === '/cms/students')) {
+          if (!user.roles.includes('super_admin')) return err(403, 'forbidden', 'Only a super admin can view staff and students.');
+          if (path === '/cms/staff') {
+            const items = Object.values(users)
+              .filter(u => u.roles.some(r => ['super_admin', 'content_publisher', 'content_editor'].includes(r)))
+              .map(u => ({ id: u.id, full_name: u.name, roles: u.roles.slice(), created_at: '2026-12-01T09:00:00Z' }));
+            return { status: 200, body: { items } };
+          }
+          const after = params.get('after');
+          const limit = Math.max(1, Math.min(100, Number(params.get('limit') || 50)));
+          if (params.has('limit') && !/^\d+$/.test(params.get('limit'))) return err(422, 'validation_error', 'Request validation failed.');
+          const start = after ? students.findIndex(s => s.id === after) + 1 : 0;
+          if (after && start === 0) return { status: 200, body: { items: [], next_cursor: null } };
+          const items = students.slice(start, start + limit);
+          audit.push({ actor: user.id, action: 'students.list', count: items.length, after: after || null });
+          return { status: 200, body: { items, next_cursor: start + limit < students.length ? items[items.length - 1].id : null } };
+        }
         if (method === 'GET' && path === '/cms/concepts') {
           const status = params.get('status'), after = params.get('after');
           const limit = Math.max(1, Math.min(100, Number(params.get('limit') || 50)));

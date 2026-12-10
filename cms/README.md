@@ -28,18 +28,21 @@ to start if it finds a service-role or secret key.
 | Role and workspace | `GET /api/v1/me` (`super_admin`, `content_publisher`, `content_editor`; anyone else is refused) |
 | Concept list and review queue | `GET /api/v1/cms/concepts` (paged) |
 | Lesson preview (title, video, key points, questions with the correct option) | `GET /api/v1/cms/concepts/{id}` |
+| Staff list (super admin only; names and roles, no contacts) | `GET /api/v1/cms/staff` |
+| All Students (super admin only; display name, board, class, status; paged, every page audited) | `GET /api/v1/cms/students` |
 | Submit, approve, reject (note ≥ 5 chars), publish | `POST /api/v1/cms/content/concepts/{id}/transitions` |
 | Sign out (revokes the refresh token) | Supabase `POST /auth/v1/logout?scope=local` |
 | Forgot password / set new password | Supabase `POST /auth/v1/recover`, `PUT /auth/v1/user` |
 
 In live mode only the Dashboard, Curriculum (concept list) and Publishing & Reviews
-views are shown. Students, batches, attendance, analytics, parents, staff, media and
-question-bank views are sample data with no backend yet, so they are hidden. Create,
+views are shown, plus the read-only Staff and All Students lists for a super admin
+(no contact, invite or demo data in them). Batches, attendance, analytics, parents,
+media and question-bank views are sample data with no backend yet, so they are hidden. Create,
 edit, upload and delete actions are refused with a message, not simulated.
 
-The preview shows only what the server sends. Until the backend returns lesson content
-from `GET /cms/concepts/{id}` (migration 005 + task BE-03), it says so plainly and the
-publisher checks the import file instead.
+The preview shows only what the server sends. A video whose id is the import
+placeholder `REPLACE_ME` (any case) is shown as not ready, as the backend's publish
+check refuses it.
 
 ## Run locally
 

@@ -25,6 +25,7 @@ EXPECTED_CHAIN = [
     "003_rls",
     "004_curriculum",
     "005_lesson_content",
+    "006_people_admin",
 ]
 # DELETE is granted to dinsii_api only for re-ordering (chapter_concepts) and for
 # editing the parts of a draft lesson (005); content itself is archived.
@@ -54,7 +55,7 @@ def downgrade_sql() -> str:
 
 def test_history_is_linear_with_one_head() -> None:
     script = ScriptDirectory.from_config(_config())
-    assert script.get_heads() == ["005_lesson_content"]
+    assert script.get_heads() == ["006_people_admin"]
     chain = [rev.revision for rev in reversed(list(script.walk_revisions("base", "heads")))]
     assert chain == EXPECTED_CHAIN
 
