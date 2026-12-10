@@ -57,6 +57,9 @@ h2{font:400 34px 'Instrument Serif',serif;letter-spacing:-1px}.eb{font:500 11px 
 </style></head><body><div class="glow"></div>
 <div class="bar"><div class="lg"><b></b>Dinsii <i style="color:var(--mu)">Studio</i></div><button class="pl" id="sb">⌕ <span>Jump to anything</span><kbd>⌘K</kbd></button><select id="role" aria-label="Role"><option value="sa">Super admin</option><option value="ce">Content editor</option><option value="mn">Admin / mentor</option></select><button class="pl" id="th" aria-label="Theme">◐</button></div>
 <main id="m"></main><nav class="dock" id="dk"></nav><div id="ov"></div><div id="ts"></div>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/live.js"></script>
 <script src="js/dinsii-data.js"></script>
 <script src="js/curriculum-data.js"></script>
 <script src="js/workspaces.js"></script>
@@ -125,7 +128,7 @@ const ph=(g,t,d,tb,act='')=>`<div style="display:flex;justify-content:space-betw
 const tbl=(h,r)=>`<div class="cd tw"><table class="tb"><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map((x,i)=>`<tr style="animation-delay:${i*40}ms">${x.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const emp=()=>`<div class="cd emp"><h3 style="font:400 28px 'Instrument Serif'">No results</h3><p class="lead" style="margin:6px auto">Try a different search.</p></div>`;
 const comp=c=>[c.ds.length>=10,c.tr[0]===2,c.kp.length>=3&&c.kp.length<=8,c.tr[0]===2&&c.st!=='dr'];
-const qrow=it=>`<div class="li"><div><b>${esc(it.t)}</b><small>${esc(it.ty)} · ${esc(it.by)} · ${esc(it.w)}</small></div>${can.pub()?`<button class="bt o" data-rq="${it.id}">Reject</button><button class="bt" data-pq="${it.id}">Publish</button>`:'<span class="bd rev">In review</span>'}</div>`;
+const qrow=it=>`<div class="li"><div><b>${esc(it.t)}</b><small>${esc(it.ty)} · ${esc(it.by)} · ${esc(it.w)}</small></div>${it.apiId?`<button class="bt o" data-pv="${it.id}">Preview</button>`:''}${can.pub()?`<button class="bt o" data-rq="${it.id}">Reject</button><button class="bt" data-pq="${it.id}">Publish</button>`:'<span class="bd rev">In review</span>'}</div>`;
 const chart=()=>{const r=RGD[rg],sum=r.v.reduce((a,b)=>a+b,0),mx=Math.max(...r.v);return `<div class="ch"><h3>Concepts published</h3><div class="tabs"><i></i>${[7,30,90].map(n=>`<button data-rg="${n}" class="${rg===n?'on':''}">${n} days</button>`).join('')}</div></div><div class="bars">${r.v.map((v,i)=>`<div title="${r.u} ${i+1} (${r.l[i]}): ${v} concepts published"><em>${v}</em><i style="height:${v/mx*76}%;animation-delay:${i*50}ms"></i><span>${r.l[i]}</span></div>`).join('')}</div><p class="note">${sum} concepts in the last ${rg} days · sample data</p>`};
 const V={
 dashboard(){const h=new Date().getHours(),gr=h<12?'Good morning':h<17?'Good afternoon':'Good evening',pub=142+LIVE.pub;
@@ -234,6 +237,6 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='qi'){q=t.value
 document.addEventListener('focusout',e=>{const t=e.target;if(!t.dataset?.k)return;const[i,j]=t.dataset.k.split(':').map(Number),v=t.textContent.trim().slice(0,200);if(!v){t.textContent=C[i].kp[j];return}if(v!==C[i].kp[j]){C[i].kp[j]=v;log('edited key points for '+C[i].n);toast('Saved')}});
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();pal()}if(e.key==='Escape')$('#ov').innerHTML='';if(e.key==='Enter'&&e.target.matches?.('.mg .cd[data-o]'))sheet(+e.target.dataset.o);if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[data-cv],#cx .li[data-o]')){e.preventDefault();e.target.click()}});
 $('#role').onchange=e=>{role=e.target.value;$('#ov').innerHTML='';toast('Viewing as '+RN[role]);if(!vis(RL[view]))view='dashboard';render()};
-window.addEventListener('resize',tabs);if(WS.install())render();
+window.addEventListener('resize',tabs);DinsiiLive.boot().then(ok=>{if(ok&&WS.install())render()});
 
 </script></body></html>
