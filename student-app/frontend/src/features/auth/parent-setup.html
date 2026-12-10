@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#d6f1ff">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E">
+    <title>Parent setup | Dinsii</title>
+    <link rel="stylesheet" href="./flow.css">
+  </head>
+  <body>
+    <main class="flow-card">
+      <a class="flow-brand" href="../../../index.html">Dinsii · Parent Portal</a>
+      <h1>Connect your child</h1>
+      <p class="flow-intro">Enter the child account’s linking code and your relationship to the child.</p>
+      <p class="flow-notice" role="note">Mock mode only. No account is linked or data stored. The link-code method is provisional until the database/API contract is approved.</p>
+
+      <form id="child-link-form" novalidate>
+        <div class="flow-field">
+          <label for="link-code">Child linking code</label>
+          <input id="link-code" name="linkCode" autocomplete="off" maxlength="128" required>
+          <p class="flow-help">The student sees this code after finishing their setup. <button id="demo-link-code" class="flow-inline-button" type="button">Demo: generate a mock code</button></p>
+        </div>
+        <div class="flow-field">
+          <label for="relationship">Relationship to child</label>
+          <select id="relationship" name="relationship" required>
+            <option value="">Select relationship</option>
+            <option>Mother</option>
+            <option>Father</option>
+            <option>Guardian</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <button class="flow-button" type="submit">Continue to consent</button>
+      </form>
+
+      <section id="consent-panel" hidden>
+        <h2>Parent or guardian consent</h2>
+        <p class="flow-notice">Draft interface only. Final consent wording, privacy links, legal versioning, and evidence requirements need approval.</p>
+        <form id="consent-form" novalidate>
+          <label class="flow-check">
+            <input id="consent-accepted" type="checkbox" required>
+            <span>I confirm that I am the child’s parent or legal guardian and agree to the child using Dinsii.</span>
+          </label>
+          <button class="flow-button" type="submit">Submit mock consent</button>
+        </form>
+      </section>
+
+      <section id="second-parent-panel" hidden>
+        <h2>Invite a second parent</h2>
+        <p class="flow-intro">You can invite another parent after linking and consent. The invitation is mock-only; no message will be sent.</p>
+        <form id="second-parent-form" novalidate>
+          <div class="flow-field">
+            <label for="second-parent-identifier">Other parent’s email or mobile number</label>
+            <input id="second-parent-identifier" name="identifier" autocomplete="email" maxlength="254" required>
+          </div>
+          <button class="flow-button" type="submit">Prepare mock invitation</button>
+        </form>
+        <button id="skip-second-parent" class="flow-button flow-button--secondary" type="button">Skip for now</button>
+      </section>
+
+      <p id="parent-error" class="flow-error" role="alert" hidden></p>
+      <section id="parent-success" class="flow-success" aria-live="polite" hidden>
+        <h2>Setup flow complete</h2>
+        <p id="parent-success-message">This was a mock flow. The child was not linked and consent was not recorded.</p>
+        <a class="flow-button" href="../../../index.html#/parent/overview">Go to parent dashboard →</a>
+      </section>
+      <div class="flow-links"><a href="./login-ui.html#role">Back to sign in</a></div>
+    </main>
+    <script type="module" src="./parent-setup.js"></script>
+  </body>
+</html>

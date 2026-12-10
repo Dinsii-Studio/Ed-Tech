@@ -1,0 +1,10 @@
+{
+  "name": "dinsii-app-foundation",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run test:frontend && npm run test:backend",
+    "test:frontend": "node --test frontend/tests/*.test.mjs",
+    "test:backend": "node --test backend/tests/*.test.mjs"
+  }
+}

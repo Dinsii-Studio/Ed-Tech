@@ -1,0 +1,12 @@
+@"
+node_modules/
+.venv/
+venv/
+__pycache__/
+.env
+.env.*
+!.env.example
+.next/
+dist/
+build/
+"@ | Out-File -Encoding utf8 .gitignore

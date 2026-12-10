@@ -1,0 +1,33 @@
+# Local, disposable PostgreSQL 17 for development and tests.
+#
+# Synthetic data only. Bound to the loopback interface only.
+# The superuser password is never committed: export it before starting, e.g.
+#   PowerShell: $env:DINSII_LOCAL_PG_PASSWORD = Read-Host -MaskInput
+#   bash:       read -rs DINSII_LOCAL_PG_PASSWORD && export DINSII_LOCAL_PG_PASSWORD
+# Then: docker compose up -d postgres
+#
+# This container stands in for the Supabase-managed database. The objects that
+# Supabase provides (auth.users, anon, authenticated, service_role) are created
+# by tests/bootstrap/00_supabase_stubs.sql. See README "Six-step MVP database foundation".
+services:
+  postgres:
+    image: postgres:17
+    container_name: dinsii-postgres-17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DINSII_LOCAL_PG_PASSWORD:?Set DINSII_LOCAL_PG_PASSWORD before starting the local database}
+      POSTGRES_DB: dinsii_local
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - dinsii-pg17-data:/var/lib/postgresql/data
+      - ./scripts:/dinsii/scripts:ro
+      - ./tests/bootstrap:/dinsii/bootstrap:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dinsii_local"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  dinsii-pg17-data:
