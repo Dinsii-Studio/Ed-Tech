@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#d6f1ff">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E">
+    <title>Student setup | Dinsii</title>
+    <link rel="stylesheet" href="../auth/flow.css">
+  </head>
+  <body>
+    <main class="flow-card">
+      <a class="flow-brand" href="../../../index.html">Dinsii</a>
+      <h1>Set up your student profile</h1>
+      <p class="flow-intro">Tell us a little about your learning preferences. You can change these later.</p>
+      <p class="flow-notice" role="note">Mock mode only. Profile details are validated but not saved to an account or database.</p>
+
+      <form id="student-onboarding" novalidate>
+        <div class="flow-field">
+          <label for="student-name">Student name</label>
+          <input id="student-name" name="name" autocomplete="name" minlength="2" maxlength="80" required>
+        </div>
+
+        <div class="flow-field">
+          <label for="student-class">Class</label>
+          <select id="student-class" name="classLevel" required>
+            <option value="">Select class</option>
+            <option value="5">Class 5</option>
+            <option value="6">Class 6</option>
+            <option value="7">Class 7</option>
+            <option value="8">Class 8</option>
+            <option value="9">Class 9</option>
+            <option value="10">Class 10</option>
+          </select>
+        </div>
+
+        <div class="flow-field">
+          <label for="education-board">Education board</label>
+          <select id="education-board" name="educationBoard" required>
+            <option value="">Select board</option>
+            <option>CBSE</option>
+            <option>ICSE</option>
+            <option>State Board</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="flow-field" id="other-board-field" hidden>
+          <label for="other-board">Specify education board</label>
+          <input id="other-board" maxlength="80">
+        </div>
+
+        <div class="flow-field">
+          <label for="student-medium">Medium of instruction</label>
+          <select id="student-medium" name="medium" required>
+            <option value="">Select medium</option>
+            <option>English</option>
+            <option>Telugu</option>
+            <option>Hindi</option>
+            <option>Tamil</option>
+            <option>Kannada</option>
+            <option>Malayalam</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="flow-field" id="other-medium-field" hidden>
+          <label for="other-medium">Specify medium</label>
+          <input id="other-medium" maxlength="80">
+        </div>
+
+        <div class="flow-field">
+          <label for="preferred-language">Preferred learning language</label>
+          <select id="preferred-language" name="preferredLanguage" required>
+            <option value="">Select language</option>
+            <option>English</option>
+            <option>Telugu</option>
+            <option>Hindi</option>
+            <option>Tamil</option>
+            <option>Kannada</option>
+            <option>Malayalam</option>
+            <option>Other</option>
+          </select>
+        </div>
+        <div class="flow-field" id="other-language-field" hidden>
+          <label for="other-language">Specify preferred language</label>
+          <input id="other-language" maxlength="80">
+        </div>
+
+        <div class="flow-field">
+          <label for="student-interests">Interests</label>
+          <textarea id="student-interests" name="interests" maxlength="610" required placeholder="For example: drawing, football, space"></textarea>
+          <p class="flow-help">Enter 1–10 interests, separated by commas or new lines.</p>
+        </div>
+
+        <button class="flow-button" type="submit">Continue</button>
+      </form>
+
+      <p id="onboarding-error" class="flow-error" role="alert" hidden></p>
+      <section id="onboarding-success" class="flow-success" aria-live="polite" hidden>
+        <h2>Student setup complete</h2>
+        <p>This was a mock submission. No student profile was saved.</p>
+        <h3>Share your parent link code</h3>
+        <p>Ask a parent to create an account, enter this code, and complete the consent step:</p>
+        <p class="flow-link-code"><code id="parent-link-code"></code></p>
+        <p class="flow-help">Mock code only. It expires after 24 hours; no invitation message is sent.</p>
+        <a class="flow-button" href="../../../index.html#/student/today">Go to my dashboard →</a>
+      </section>
+    </main>
+    <script type="module" src="./student-onboarding.js"></script>
+  </body>
+</html>

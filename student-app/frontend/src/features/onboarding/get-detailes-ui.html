@@ -1,0 +1,2837 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sprout Onboarding</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@600;700;800&family=Quicksand:wght@600;700&display=swap">
+<style>
+/* Core reset & safe-area setup */
+:root {
+  color-scheme: light;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --sky: #2bb8ff;
+  --ink: #0B4A9E;
+  --sun: #fdd400;
+  --sunD: #F29A0C;
+  --leaf: #7ED800;
+  --leafD: #58A700;
+  --coral: #F65A30;
+  --pink: #F0509B;
+  --violet: #4749dc;
+  --surf: #ffffff;
+  --bg1: #d6f1ff;
+  --bg2: #fff3c4;
+  --panel: rgba(255, 255, 255, 0.78);
+  --card: #eef6fb;
+  --line: #cfdfe6;
+  --text: #07262b;
+  --mute: #4a5a64;
+  --hc: #0b4a9e;
+  --ok: #d9f8ec;
+  --warn: #ffe3d6;
+  --white: #fff;
+  --hd: 'Quicksand', system-ui, sans-serif;
+  --bd: 'Nunito Sans', system-ui, sans-serif;
+}
+
+html {
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+  height: 100%;
+}
+
+[hidden]:not([hidden=until-found i]) {
+  display: none !important;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: linear-gradient(180deg, var(--bg1), var(--bg2)) fixed;
+  color: var(--text);
+  font-family: var(--bd);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.4;
+  overflow-x: hidden;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  transition: background 0.5s, color 0.3s;
+}
+
+img { max-width: 100%; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+input, textarea, select { font: inherit; }
+h1, h2, h3 { font-family: var(--hd); color: var(--hc); margin: 0; line-height: 1.2; }
+
+/* Ambient floating background */
+#bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  transition: transform 0.2s linear;
+}
+#bg i {
+  position: absolute;
+  bottom: -80px;
+  border-radius: 50%;
+  opacity: 0.15;
+  animation: rise linear infinite;
+}
+#bg b {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #2bb8ff;
+  opacity: 0;
+  display: block;
+  animation: tw 3s infinite;
+}
+@keyframes rise { to { transform: translateY(-120vh) rotate(40deg); } }
+@keyframes tw { 50% { opacity: 0.9; transform: scale(1.8); } }
+
+/* Main column */
+#app {
+  position: relative;
+  z-index: 1;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding-block: 12px;
+}
+
+#top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+}
+
+.ib {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--surf);
+  border: 3px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  color: var(--hc);
+  flex: none;
+  transition: transform 0.12s;
+}
+.ib:active { transform: translateY(2px) scale(0.95); }
+.ib[disabled] { opacity: 0.35; }
+.ib.sm { width: 38px; height: 38px; font-size: 18px; }
+
+.track {
+  flex: 1;
+  height: 16px;
+  background: var(--surf);
+  border: 3px solid var(--line);
+  border-radius: 99px;
+  padding: 2px;
+  position: relative;
+}
+.fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--sky), #6fd3ff);
+  width: 0;
+  transition: width 0.7s cubic-bezier(0.3, 1.5, 0.5, 1);
+  position: relative;
+}
+.fill:after {
+  content: "🐝";
+  position: absolute;
+  right: -12px;
+  top: 50%;
+  margin-top: -13px;
+  font-size: 22px;
+  line-height: 1;
+  animation: beeflo 1.2s ease-in-out infinite;
+}
+
+.badge {
+  font-family: var(--hd);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--hc);
+  background: var(--surf);
+  border: 2px solid var(--line);
+  border-radius: 99px;
+  padding: 3px 10px;
+}
+
+#stage {
+  flex: 1;
+  position: relative;
+  padding-top: 10px;
+  padding-bottom: 16px;
+}
+
+.scr { animation: inR 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.scr.back { animation-name: inL; }
+.scr.out { animation: outL 0.25s ease-in both; }
+.scr.back.out { animation-name: outR; }
+@keyframes inR { from { opacity: 0; transform: translateX(70px) scale(0.95); filter: blur(7px); } }
+@keyframes inL { from { opacity: 0; transform: translateX(-70px) scale(0.95); filter: blur(7px); } }
+@keyframes outL { to { opacity: 0; transform: translateX(-60px) scale(0.97); filter: blur(5px); } }
+@keyframes outR { to { opacity: 0; transform: translateX(60px) scale(0.97); filter: blur(5px); } }
+
+.pop > * { animation: pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+.pop > *:nth-child(2) { animation-delay: 0.08s; }
+.pop > *:nth-child(3) { animation-delay: 0.16s; }
+.pop > *:nth-child(4) { animation-delay: 0.24s; }
+.pop > *:nth-child(5) { animation-delay: 0.32s; }
+.pop > *:nth-child(6) { animation-delay: 0.4s; }
+.pop > *:nth-child(7) { animation-delay: 0.48s; }
+@keyframes pop { from { opacity: 0; transform: translateY(18px) scale(0.94); } }
+
+.rev { animation: rev 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes rev { from { opacity: 0.25; transform: translateY(26px) scale(0.97); } }
+
+.head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin: 6px 0 14px;
+}
+.head h1 { font-size: 26px; letter-spacing: -0.3px; }
+.head p { margin: 4px 0 0; color: var(--mute); font-size: 15px; }
+
+.sect {
+  margin: 0 0 18px;
+  border-radius: 22px;
+  padding: 4px;
+  transition: box-shadow 0.3s, background-color 0.3s;
+}
+.lab {
+  font-family: var(--hd);
+  font-weight: 700;
+  color: var(--hc);
+  font-size: 16px;
+  margin: 0 0 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.lab small { font-family: var(--bd); color: var(--mute); font-weight: 700; font-size: 12px; }
+
+.inp {
+  width: 100%;
+  background: var(--surf);
+  border: 3px solid var(--line);
+  border-radius: 20px;
+  padding: 12px 16px;
+  font-family: var(--hd);
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--text);
+  outline: 0;
+  transition: 0.2s;
+}
+.inp:focus {
+  border-color: var(--sky);
+  box-shadow: 0 0 0 5px rgba(43, 184, 255, 0.22);
+}
+.other-answer { margin-top: 9px; }
+textarea.inp { font-family: var(--bd); font-size: 15px; resize: none; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 9px; border-radius: 20px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 15px;
+  border-radius: 99px;
+  background: var(--surf);
+  border: 3px solid var(--line);
+  box-shadow: 0 3px 0 var(--line);
+  font-family: var(--hd);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+  transition: transform 0.15s, background 0.15s;
+}
+.chip:active { transform: translateY(3px); box-shadow: 0 0 0 var(--line); }
+.chip.on {
+  background: var(--sky);
+  color: #fff;
+  border-color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink);
+  animation: wob 0.35s;
+}
+@keyframes wob { 40% { transform: scale(1.1) rotate(-2deg); } }
+.chip.on:before { content: "✓"; }
+.chip.em2 { font-size: 22px; padding: 6px 12px; }
+
+.grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
+.grid5 .chip { justify-content: center; aspect-ratio: 1; border-radius: 20px; font-size: 20px; padding: 0; }
+
+.card { background: var(--card); border: 3px solid var(--line); border-radius: 24px; padding: 14px; }
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: var(--card);
+  border: 3px solid var(--line);
+  border-radius: 22px;
+  padding: 12px;
+  margin-bottom: 9px;
+  transition: 0.2s;
+}
+.row .ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  flex: none;
+}
+.row b { font-family: var(--hd); color: var(--hc); font-size: 17px; display: block; }
+.row small { color: var(--mute); font-size: 13px; }
+.row .ck {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--surf);
+  border: 3px solid var(--line);
+  display: grid;
+  place-items: center;
+  color: #fff;
+  flex: none;
+  transition: 0.2s;
+}
+.row.on { background: var(--surf); border-color: var(--sky); }
+.row.on .ck { background: var(--sky); border-color: var(--sky); animation: wob 0.4s; }
+
+.say {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: var(--ok);
+  border-radius: 22px;
+  padding: 12px 14px;
+  font-size: 14px;
+  margin: 10px 0 16px;
+}
+.say span.f { font-size: 26px; }
+
+/* Sticky bottom bar */
+#bar {
+  position: sticky;
+  bottom: 0;
+  padding: 10px 0 max(6px, env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(0deg, var(--bg2) 70%, transparent);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  z-index: 5;
+}
+.btn {
+  flex: 1;
+  min-height: 54px;
+  border-radius: 99px;
+  font-family: var(--hd);
+  font-weight: 700;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.1s, box-shadow 0.1s;
+}
+.btn.pri {
+  background: var(--sky);
+  color: #fff;
+  border: 3px solid var(--ink);
+  box-shadow: 0 5px 0 var(--ink);
+}
+.btn.pri:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+.btn.pri[disabled] {
+  background: #c9d6e0;
+  border-color: #b3c3cf;
+  box-shadow: 0 5px 0 #b3c3cf;
+  color: #7a8d9b;
+  cursor: not-allowed;
+}
+.btn.sec {
+  flex: 0.7;
+  background: var(--surf);
+  color: var(--hc);
+  border: 3px solid var(--line);
+  box-shadow: 0 4px 0 #b9cbd6;
+}
+.btn.sec:active { transform: translateY(3px); box-shadow: 0 1px 0 #b9cbd6; }
+.btn.pri:not([disabled]) { animation: pulse 2.4s infinite; }
+@keyframes pulse { 50% { filter: brightness(1.08); } }
+
+/* Avatar studio */
+.tabs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.avs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 12px 8px; }
+.av {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  animation: pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+.av .b {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: clamp(30px, 9vw, 42px);
+  border: 4px solid #fff;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.12);
+  position: relative;
+  transition: transform 0.2s;
+}
+.av .b span { display: block; animation: bob 3s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-6px) rotate(3deg); } }
+.av:hover .b { transform: scale(1.08) rotate(-4deg); }
+.av.on .b {
+  border-color: var(--sun);
+  box-shadow: 0 0 0 4px var(--sky), 0 6px 0 var(--ink);
+  transform: scale(1.1);
+}
+.av.on .b:after {
+  content: "✓";
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--sky);
+  color: #fff;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  font-family: var(--hd);
+}
+.av small { font-family: var(--hd); font-weight: 700; font-size: 12px; color: var(--hc); }
+
+.av2 { position: relative; border-radius: 50%; isolation: isolate; flex: none; }
+.av2 .in {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  border: 5px solid var(--surf);
+  transition: background 0.3s;
+}
+.av2 .em { line-height: 1; }
+.av2.xl, .av2.mid { animation: flo 3s ease-in-out infinite; }
+@keyframes flo { 50% { transform: translateY(-7px) rotate(1.5deg); } }
+.av2 .ph { width: 100%; height: 100%; object-fit: cover; }
+.xl { width: 136px; height: 136px; font-size: 72px; margin: 6px auto 8px; }
+.mid { width: 84px; height: 84px; font-size: 44px; }
+.mini { width: 38px; height: 38px; font-size: 21px; }
+.mini .in { border-width: 2px; }
+.mini.av2 { box-shadow: 0 0 0 2px var(--sky) !important; }
+#me:empty { display: none; }
+#me .av2 { animation: none; }
+
+.fr-plain { box-shadow: 0 7px 0 rgba(11, 74, 158, 0.2), 0 0 0 5px var(--sky); }
+.fr-gold { box-shadow: 0 7px 0 rgba(0, 0, 0, 0.15), 0 0 0 5px #fdd400, 0 0 0 9px #F29A0C; }
+.fr-leaf { box-shadow: 0 0 0 5px #58A700, 0 0 0 9px #7ED800; }
+.fr-neon { box-shadow: 0 0 0 4px #fff, 0 0 18px 6px #ff2fd6, 0 0 40px 10px #2bb8ff; }
+.fr-dashed { outline: 4px dashed var(--coral); outline-offset: 7px; }
+.fr-rainbow:before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  background: conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  animation: spin 4s linear infinite;
+  z-index: -1;
+}
+@keyframes spin { to { transform: rotate(1turn); } }
+
+.acc, .stk {
+  position: absolute;
+  font-style: normal;
+  line-height: 1;
+  z-index: 2;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+}
+.acc { font-size: 0.55em; left: 50%; transform: translateX(-50%); }
+.acc.head { top: 0.12em; }
+.acc.eyes { top: 0.86em; font-size: 0.5em; }
+.stk { right: -0.06em; bottom: -0.04em; font-size: 0.4em; animation: wob 2s infinite; }
+
+.fxl { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; pointer-events: none; z-index: 1; }
+.fxl s { position: absolute; bottom: -20%; font-size: 0.26em; text-decoration: none; animation: flt 3s linear infinite; }
+@keyframes flt { to { transform: translate(var(--dx), -130px); opacity: 0; } }
+
+.av2.xl.hop { animation: hop 0.5s; }
+@keyframes hop {
+  30% { transform: scale(1.18) rotate(-6deg); }
+  60% { transform: scale(0.95) rotate(4deg); }
+}
+
+.stabs {
+  display: flex;
+  gap: 6px;
+  background: var(--card);
+  border-radius: 99px;
+  padding: 5px;
+  margin-bottom: 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stabs button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 8px 10px;
+  border-radius: 99px;
+  font-family: var(--hd);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--mute);
+  transition: 0.2s;
+}
+.stabs button.on {
+  background: var(--sky);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--ink);
+  transform: translateY(-1px);
+}
+
+.sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 10px; }
+.swb {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 4px solid var(--surf);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.15);
+  transition: 0.2s;
+}
+.swb:hover { transform: scale(1.12) rotate(8deg); }
+.swb.on { box-shadow: 0 0 0 4px var(--sky), 0 3px 0 var(--ink); transform: scale(1.12); }
+
+.pbt { width: 54px; height: 54px; border-radius: 16px; border: 3px solid var(--line); padding: 0; overflow: hidden; }
+.pbt.on { border-color: var(--sky); box-shadow: 0 0 0 3px var(--sky); }
+
+.stk2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.sticker {
+  background: var(--surf);
+  border: 3px solid var(--line);
+  border-radius: 22px;
+  padding: 10px 4px;
+  text-align: center;
+  font-family: var(--hd);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--hc);
+  animation: pop 0.5s both;
+}
+.sticker b { display: block; font-size: 34px; }
+.sticker.lock { filter: grayscale(1); opacity: 0.5; }
+
+input[type=range] { width: 100%; accent-color: var(--sky); }
+
+/* Games & Results */
+.stagebox {
+  background: var(--surf);
+  border: 3px solid var(--line);
+  border-radius: 28px;
+  padding: 18px;
+  text-align: center;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.word {
+  font-family: var(--hd);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--hc);
+  background: var(--card);
+  border-radius: 18px;
+  padding: 8px 18px;
+  animation: pop 0.4s both;
+}
+.big-e { font-size: 96px; animation: pop 0.25s both; user-select: none; }
+.tm { height: 10px; width: 100%; background: var(--card); border-radius: 9px; overflow: hidden; }
+.tm i { display: block; height: 100%; background: var(--sun); width: 100%; }
+
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.opt {
+  background: var(--card);
+  border: 3px solid var(--line);
+  border-radius: 20px;
+  padding: 14px 8px;
+  font-family: var(--hd);
+  font-weight: 700;
+  font-size: 20px;
+  color: var(--hc);
+  transition: 0.15s;
+  box-shadow: 0 4px 0 var(--line);
+}
+.opt:active { transform: translateY(3px); box-shadow: none; }
+.opt.right { background: var(--ok); border-color: var(--leafD); animation: wob 0.4s; }
+.opt.wrong { background: var(--warn); border-color: var(--coral); animation: shake 0.4s; }
+@keyframes shake {
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.scene { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 44px; }
+.scene span { animation: pop 0.4s both; }
+
+.tgt {
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 4px dashed var(--line);
+  display: grid;
+  place-items: center;
+  transition: 0.1s;
+}
+.tgt:active { transform: scale(0.94); }
+
+.hero {
+  border-radius: 30px;
+  background: linear-gradient(135deg, var(--coral), #ff8a50);
+  color: #fff;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+}
+.hero h1 { color: #fff; font-size: 28px; }
+.hero p { margin: 6px 0 0; opacity: 0.95; }
+.hero:after {
+  content: "";
+  position: absolute;
+  right: -30px;
+  bottom: -40px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: #fff3;
+}
+
+.gc { background: var(--surf); border: 3px solid var(--line); border-radius: 26px; padding: 14px; }
+.rad { width: 100%; max-width: 340px; display: block; margin: 0 auto; overflow: visible; }
+.rad text { font-family: var(--hd); }
+.rp { transform-origin: 120px 120px; animation: rg 1.1s 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+@keyframes rg { from { transform: scale(0); } }
+.rd { transform-origin: center; transform-box: fill-box; animation: pop 0.5s both; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; margin-top: 8px; font-size: 12px; color: var(--mute); }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+
+.rgs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rg { text-align: center; display: flex; flex-direction: column; align-items: center; }
+.rg svg { width: 100%; max-width: 100px; }
+.rg b { font-family: var(--hd); color: var(--hc); font-size: 14px; }
+.rg em { font-style: normal; font-family: var(--hd); font-weight: 700; font-size: 18px; }
+.rg small { font-size: 12px; color: var(--mute); }
+.rgc { animation: rgd 1.3s 0.4s cubic-bezier(0.3, 1, 0.5, 1) both; }
+@keyframes rgd { from { stroke-dasharray: 0 var(--C); } }
+
+.met { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; margin-bottom: 12px; }
+.met b { font-family: var(--hd); color: var(--hc); font-size: 15px; }
+.met em { font-style: normal; font-family: var(--hd); font-weight: 700; color: var(--hc); }
+.mb {
+  grid-column: 1 / -1;
+  height: 14px;
+  border-radius: 9px;
+  background: var(--surf);
+  border: 2px solid var(--line);
+  overflow: hidden;
+  position: relative;
+}
+.mb i { display: block; height: 100%; width: 0; border-radius: 9px; transition: width 1.2s cubic-bezier(0.3, 1.2, 0.5, 1); }
+.mb u { position: absolute; left: 70%; top: 0; bottom: 0; border-left: 3px dashed var(--hc); opacity: 0.55; }
+.gc .met:last-child { margin-bottom: 0; }
+
+.gau { width: 100%; max-width: 300px; display: block; margin: 0 auto 6px; }
+.gau text { font-family: var(--hd); }
+.nd { transform-origin: 100px 100px; animation: nd 1.5s 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes nd { from { transform: rotate(-90deg); } }
+
+.trail { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 4px 0; }
+.trail b { font-family: var(--hd); color: var(--hc); font-size: 14px; min-width: 96px; }
+.trail span {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 800;
+  animation: pop 0.5s both;
+}
+.trail .y { background: #1fae52; }
+.trail .n { background: #f0443a; }
+.tip { border-color: #f0443a66; background: color-mix(in srgb, #f0443a 10%, var(--surf)); }
+
+canvas#cf { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 90px;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 99px;
+  z-index: 60;
+  font-family: var(--hd);
+  font-weight: 700;
+  animation: pop 0.3s both;
+}
+.sk {
+  position: fixed;
+  z-index: 70;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: sk 0.55s ease-out forwards;
+}
+@keyframes sk { to { transform: translate(var(--x), var(--y)) scale(0); opacity: 0; } }
+
+/* ========================================================
+   BUZZY THE BEE — UPGRADED VISUALS, ANIMATIONS & HUD
+   ======================================================== */
+#bee {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 120px;
+  height: 120px;
+  z-index: 80;
+  transform-origin: 60px 60px;
+  will-change: transform;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+#bee .flo {
+  animation: beeflo 2.8s ease-in-out infinite;
+}
+@keyframes beeflo {
+  50% { transform: translateY(-7px); }
+}
+
+#bee svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.38));
+}
+
+#bee .shd {
+  animation: shd 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes shd {
+  50% { transform: scale(0.78); opacity: 0.14; }
+}
+
+/* Iridescent Wing Flutter */
+.wg {
+  fill: url(#wgrad);
+  stroke: #ffffff;
+  stroke-width: 1.8;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.wg-vein {
+  stroke: rgba(255, 255, 255, 0.65);
+  stroke-width: 1.1;
+  fill: none;
+  stroke-linecap: round;
+}
+.wl {
+  transform: rotate(-28deg);
+  animation: wfl 0.15s ease-in-out infinite alternate;
+}
+.wr {
+  transform: rotate(28deg);
+  animation: wfr 0.15s ease-in-out infinite alternate;
+}
+@keyframes wfl { to { transform: rotate(-4deg) scaleY(0.78); } }
+@keyframes wfr { to { transform: rotate(4deg) scaleY(0.78); } }
+.flying .wg, .buzz .wg { animation-duration: 0.042s; }
+
+/* Expressive Arms & Pointing */
+.arm {
+  transform-box: fill-box;
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.aL { transform-origin: 100% 0; }
+.aR { transform-origin: 0 0; }
+.up .aL { transform: rotate(130deg); }
+.up .aR { transform: rotate(-130deg); }
+.wav .aR { animation: wv 0.42s ease-in-out infinite alternate; }
+@keyframes wv {
+  from { transform: rotate(-105deg); }
+  to { transform: rotate(-152deg); }
+}
+.point-left .aL { transform: rotate(52deg) translateX(-3px); }
+.point-right .aR { transform: rotate(-52deg) translateX(3px); }
+
+/* Antennae */
+.ant {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: ant 2.4s ease-in-out infinite;
+}
+.ab { animation-delay: -1.1s; }
+@keyframes ant { 50% { transform: rotate(7deg); } }
+.wig .ant { animation: wig 0.13s ease-in-out infinite alternate; }
+@keyframes wig { to { transform: rotate(-16deg); } }
+
+/* Eyes, Brows & Mouths */
+.arc { display: none; }
+.lid { transform: scaleY(0); transform-box: fill-box; transform-origin: 50% 0; }
+.blk .lid { transform: scaleY(1); }
+[data-e=arc] .sc, [data-e=arc] .pw, [data-e=arc] .lid { display: none; }
+[data-e=arc] .arc { display: block; }
+[data-e=wink] .er1 .sc, [data-e=wink] .er1 .pw, [data-e=wink] .er1 .lid { display: none; }
+[data-e=wink] .er1 .arc { display: block; }
+
+.pw { transition: transform 0.12s ease-out; }
+.pu { transform-box: fill-box; transform-origin: center; transition: transform 0.2s; }
+[data-e=wide] .pu { transform: scale(1.25); }
+
+.mo { display: none; }
+[data-m=smile] .mo-smile,
+[data-m=grin] .mo-grin,
+[data-m=o] .mo-o,
+[data-m=small] .mo-small,
+[data-m=laugh] .mo-laugh { display: block; }
+
+.brow {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.25s;
+}
+.brow.bl { transform: translateY(var(--by, 0)) rotate(var(--bl, 0)); }
+.brow.br { transform: translateY(var(--by, 0)) rotate(var(--br, 0)); }
+.chk { opacity: var(--ch, 0.5); transition: opacity 0.3s; }
+
+/* Golden Pollen Trail */
+.tr {
+  position: fixed;
+  z-index: 79;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px;
+  border-radius: 50%;
+  background: radial-gradient(#fff, #ffd43b 60%, transparent);
+  pointer-events: none;
+  animation: trf 0.65s forwards;
+}
+@keyframes trf { to { transform: translateY(24px) scale(0.15); opacity: 0; } }
+
+/* Speech Bubble — Non-blocking & Smart Tail */
+#bsay {
+  position: fixed;
+  z-index: 81;
+  background: #ffffff;
+  color: #1f1912;
+  border: 3px solid #ffd43b;
+  border-radius: 20px;
+  padding: 10px 14px;
+  font-family: var(--hd);
+  font-weight: 700;
+  font-size: 14.5px;
+  line-height: 1.32;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+  pointer-events: none;
+  min-height: 20px;
+  transition: top 0.25s ease-out, bottom 0.25s ease-out, left 0.25s ease-out;
+}
+#bsay:after {
+  content: "";
+  position: absolute;
+  bottom: -10px;
+  left: clamp(16px, var(--tail, 40px), calc(100% - 34px));
+  border: 9px solid transparent;
+  border-top-color: #ffffff;
+  border-bottom: 0;
+}
+#bsay.below:after {
+  bottom: auto;
+  top: -10px;
+  border-top: 0;
+  border-bottom: 9px solid #ffffff;
+}
+#bsay.side-right:after {
+  bottom: auto;
+  top: 50%;
+  margin-top: -9px;
+  left: auto;
+  right: -10px;
+  border: 9px solid transparent;
+  border-left-color: #ffffff;
+  border-right: 0;
+}
+#bsay.pop2 { animation: bpop 0.36s cubic-bezier(0.3, 1.7, 0.5, 1); }
+@keyframes bpop { from { transform: scale(0.65); opacity: 0; } }
+
+/* Mobile Top Safe Banner Dock so Buzzy & Speech Bubble NEVER cover form inputs */
+@media (max-width: 699px) {
+  body.has-tutor #app {
+    padding-top: 96px;
+  }
+  #bsay.mobile-hud {
+    top: max(10px, env(safe-area-inset-top, 10px)) !important;
+    bottom: auto !important;
+    left: 12px !important;
+    width: calc(100vw - 88px) !important;
+    min-height: 54px;
+    display: flex;
+    align-items: center;
+    padding: 8px 13px;
+    font-size: 13.5px;
+    border-radius: 18px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5);
+  }
+  #bsay.mobile-hud:after {
+    top: 50%;
+    bottom: auto;
+    margin-top: -8px;
+    left: auto;
+    right: -9px;
+    border: 8px solid transparent;
+    border-left-color: #ffffff;
+    border-right: 0;
+  }
+}
+
+/* Target Highlight Ring (never blocks clicks) */
+.nudge {
+  animation: nud 1.4s ease-out infinite !important;
+  position: relative;
+}
+@keyframes nud {
+  0% {
+    box-shadow: 0 0 0 3px rgba(253, 212, 0, 0.95), 0 0 18px rgba(253, 212, 0, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 11px rgba(253, 212, 0, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(253, 212, 0, 0);
+  }
+}
+
+/* Landing slot staging area */
+#beeslot {
+  height: 210px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+#beeslot:before {
+  content: "";
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 212, 0, 0.22) 0%, rgba(43, 184, 255, 0.08) 55%, transparent 72%);
+  animation: pulse 3s ease-in-out infinite;
+}
+
+/* Desktop & Responsive Refinements */
+@media (min-width: 700px) {
+  body {
+    display: flex;
+    justify-content: center;
+    padding-block: 20px;
+  }
+  #app {
+    max-width: 640px;
+    min-height: 0;
+    height: fit-content;
+    padding: 20px 30px 14px;
+    background: var(--panel);
+    backdrop-filter: blur(14px);
+    border: 3px solid var(--line);
+    border-radius: 40px;
+    box-shadow: 0 24px 60px rgba(11, 74, 158, 0.22);
+  }
+  .chip { font-size: 15px; }
+  .head h1 { font-size: 30px; }
+}
+@media (min-width: 1100px) {
+  #app { max-width: 720px; }
+  .opts { gap: 14px; }
+}
+@media (max-width: 359px) {
+  .grid5 { gap: 6px; }
+  .head h1 { font-size: 22px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .xl { width: 96px; height: 96px; font-size: 50px; }
+  .big-e { font-size: 60px; }
+  .tgt { width: 130px; height: 130px; }
+  .stagebox { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, #bee .flo, .wg, .ant {
+    animation-duration: 0.01s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01s !important;
+  }
+}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="app">
+  <div id="top" hidden>
+    <button class="ib" id="back" aria-label="Go back">←</button>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <span class="badge" id="badge">1/9</span>
+    <span id="me"></span>
+  </div>
+  <main id="stage"></main>
+  <div id="bar" hidden>
+    <button class="btn sec" id="skip">Skip</button>
+    <button class="btn pri" id="next">Continue →</button>
+  </div>
+</div>
+<canvas id="cf"></canvas>
+
+<script>
+// Core DOM helpers & state
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+let _cn = ''; try { _cn = sessionStorage.getItem('childName') || ''; } catch (e) {}
+const S = {
+  name: _cn, nick: '', age: '', cls: '', dob: '',
+  av: null,
+  board: '', state: '', school: '', medium: '', lang: '', subs: [],
+  improve: [], easy: [], hard: [], enjoy: [], etopics: [], stopics: [], diff: [], time: '', goal: '', notes: '',
+  otherAnswers: { board: '', medium: '', lang: '', subjects: '', easySubject: '', hardSubject: '', enjoySubject: '', easyTopic: '' },
+  marks: { pct: '', high: '', low: '', maths: '', sci: '', when: '', type: '' },
+  mode: 'enter', file: null,
+  self: {}, res: {}
+};
+
+// Avatars data
+const AVD = {
+  Animals: '🦊 Foxy,🐼 Panda,🐯 Tigger,🦁 Leo,🐨 Koko,🐸 Hopper,🐵 Mango,🐰 Bunny,🐻 Bruno,🐶 Buddy,🐱 Whiskers,🦄 Sparkle,🐧 Pingu,🦉 Hoot,🐙 Inky,🦋 Flutter,🐢 Shelly,🐬 Splash,🦖 Rexy,🐲 Drako',
+  Heroes: '🦸 Captain,🦸‍♀️ Stella,🧙 Wizzy,🧙‍♀️ Merlina,🧚 Pixie,🧛 Dracky,🧜‍♀️ Marina,🥷 Ninja,🦹 Shadow,🧞 Genie,🧝 Elfie,🤴 Prince,👸 Royal,🏴‍☠️ Pirate,🤠 Cowboy,🎅 Santa',
+  Space: '🚀 Cosmo,🛸 Zorp,👽 Alien,🤖 Gizmo,👾 Pixel,🌟 Nova,🌈 Rainbow,☄️ Comet,🪐 Saturn,🌙 Luna,☀️ Sunny,🔭 Stargaze',
+  Fun: '⚽ Striker,🏏 Cricket,🎨 Artie,🎸 Rocker,🔬 Science,⚡ Zappy,🔥 Blaze,🎮 Gamer,🎧 Tune,🏆 Champ,🧩 Puzzle,🎯 Bullseye',
+  People: '👦 Aarav,👧 Diya,🧒 Kiddo,👨‍🚀 Astro,👩‍🚀 Astra,👨‍🔬 Prof,👩‍🔬 Dr. Sci,🧑‍🎤 Star,👩‍🎨 Painter,👨‍🍳 Chef,🧑‍🏫 Teacher,🦱 Curly'
+};
+const AV = [];
+let hue = 0;
+Object.entries(AVD).forEach(([c, s]) => s.split(',').forEach(x => {
+  const i = x.indexOf(' ');
+  hue = (hue + 37) % 360;
+  AV.push({
+    c,
+    e: x.slice(0, i),
+    n: x.slice(i + 1),
+    bg: `linear-gradient(135deg,hsl(${hue} 90% 80%),hsl(${(hue + 40) % 360} 90% 68%))`
+  });
+}));
+const avBub = (a, cls = '') => `<div class="${cls}" style="background:${a.bg}"><span>${a.e}</span></div>`;
+
+// UI helper functions
+function chips(id, opts, key, multi = true, max = 99) {
+  return `<div class="chips" id="${id}">${opts.map(o => {
+    const on = multi ? S[key].includes(o) : S[key] === o;
+    return `<button class="chip ${on ? 'on' : ''}" data-v="${o}">${o}</button>`;
+  }).join('')}</div>`;
+}
+
+function bindChips(id, key, multi = true, max = 99, cb) {
+  const el = $('#' + id);
+  if (!el) return;
+  el.onclick = e => {
+    const b = e.target.closest('.chip');
+    if (!b) return;
+    const v = b.dataset.v;
+    if (multi) {
+      const a = S[key];
+      const i = a.indexOf(v);
+      if (i >= 0) a.splice(i, 1);
+      else if (a.length < max) a.push(v);
+      else return toast('Pick up to ' + max);
+    } else {
+      S[key] = v;
+    }
+    $$('.chip', el).forEach(c => c.classList.toggle('on', multi ? S[key].includes(c.dataset.v) : S[key] === c.dataset.v));
+    cb && cb();
+    validate();
+  };
+}
+
+function toast(t) {
+  const d = document.createElement('div');
+  d.className = 'toast';
+  d.textContent = t;
+  document.body.append(d);
+  setTimeout(() => d.remove(), 1600);
+}
+
+const nm = () => S.nick.trim() || S.name.trim().split(' ')[0] || 'friend';
+const head = (t, p) => `<div class="head"><div><h1>${t}</h1><p>${p}</p></div></div>`;
+const SUBS = ['Mathematics', 'Science', 'English', 'Social Studies', 'Other'];
+const LANGS = ['English', 'Telugu', 'Hindi', 'Tamil', 'Kannada', 'Malayalam', 'Other'];
+const escHTML = value => String(value).replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
+
+function otherAnswer(id, key, selected, placeholder = '') {
+  const value = escHTML(S.otherAnswers[key] || '');
+  return `<div class="other-answer" id="${id}-other-wrap"${selected ? '' : ' hidden'}>
+    <label class="lab" for="${id}-other-input">Please specify what you mean by Other.</label>
+    <input class="inp" id="${id}-other-input" value="${value}" placeholder="${escHTML(placeholder)}">
+  </div>`;
+}
+
+function syncOtherAnswer(id, selected) {
+  const wrap = $('#' + id + '-other-wrap');
+  if (wrap) wrap.hidden = !selected;
+}
+
+function bindOtherAnswer(id, key, isSelected) {
+  const input = $('#' + id + '-other-input');
+  if (!input) return;
+  syncOtherAnswer(id, isSelected());
+  input.oninput = e => {
+    S.otherAnswers[key] = e.target.value;
+    validate();
+  };
+}
+
+// ========================================================
+// SOUND SYNTHESIS (WebAudio — richer chimes, hums, chirps)
+// ========================================================
+const SND = { ctx: null, mt: null, started: false };
+function ac() {
+  if (!SND.ctx) {
+    try { SND.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+  }
+  if (SND.ctx && SND.ctx.state === 'suspended') SND.ctx.resume();
+  return SND.ctx;
+}
+
+function tone(f, d = 0.15, type = 'sine', v = 0.14, t = 0, slide = 0) {
+  const c = ac();
+  if (!c) return;
+  const o = c.createOscillator();
+  const g = c.createGain();
+  const s = c.currentTime + t;
+  o.type = type;
+  o.frequency.setValueAtTime(f, s);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), s + d);
+  g.gain.setValueAtTime(0, s);
+  g.gain.linearRampToValueAtTime(v, s + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.001, s + d);
+  o.connect(g);
+  g.connect(c.destination);
+  o.start(s);
+  o.stop(s + d + 0.05);
+}
+
+const seq = (fs, d, type, v, gap) => fs.forEach((f, i) => tone(f, d, type, v, i * gap));
+
+const sfx = {
+  tap: () => tone(540, 0.08, 'triangle', 0.1, 0, 1.45),
+  pick: () => seq([660, 990], 0.12, 'triangle', 0.13, 0.065),
+  off: () => tone(380, 0.09, 'triangle', 0.1, 0, 0.7),
+  right: () => seq([523.25, 659.25, 783.99, 1046.5], 0.17, 'triangle', 0.14, 0.065),
+  wrong: () => seq([310, 260], 0.22, 'triangle', 0.08, 0.12),
+  whoosh: () => tone(240, 0.28, 'sine', 0.075, 0, 3.1),
+  star: () => seq([880, 1175, 1568], 0.16, 'sine', 0.12, 0.055),
+  sparkle: () => seq([1318, 1568, 2093], 0.12, 'sine', 0.07, 0.045),
+  fanfare: () => seq([523, 659, 784, 1047, 784, 1047], 0.22, 'triangle', 0.11, 0.11),
+  boing: () => tone(190, 0.34, 'sine', 0.18, 0, 2.8),
+  giggle: () => seq([740, 932, 1175, 987, 1397], 0.085, 'triangle', 0.12, 0.06),
+  // Soft warm bee hum & wing flutter instead of harsh sawtooth
+  buzz: () => {
+    tone(195, 0.26, 'sine', 0.055, 0, 1.25);
+    tone(292, 0.24, 'triangle', 0.03, 0.03, 1.18);
+    tone(235, 0.22, 'sine', 0.14, 0.14, 0.92);
+  },
+  // Cute melodic speech chirp
+  chirp: (pitch = 1) => {
+    const base = (580 + Math.random() * 220) * pitch;
+    tone(base, 0.055, 'sine', 0.045, 0, 1.18);
+  }
+};
+
+function music(on) {
+  clearInterval(SND.mt);
+  if (on) {
+    const sc = [0, 2, 4, 7, 9, 12, 14, 16];
+    SND.mt = setInterval(() => tone(261.63 * Math.pow(2, sc[Math.random() * 8 | 0] / 12), 1.1, 'sine', 0.025), 650);
+  }
+}
+
+function spark(x, y) {
+  const c = ['#2bb8ff', '#fdd400', '#7ED800', '#F0509B', '#F65A30'];
+  for (let i = 0; i < 7; i++) {
+    const e = document.createElement('i');
+    const a = i / 7 * 6.28;
+    const d = 26 + Math.random() * 22;
+    e.className = 'sk';
+    e.style.cssText = `left:${x}px;top:${y}px;background:${c[i % 5]};--x:${Math.cos(a) * d}px;--y:${Math.sin(a) * d}px`;
+    document.body.append(e);
+    setTimeout(() => e.remove(), 600);
+  }
+}
+
+const TAPS = '.chip,.btn,.opt,.av,.row,.ib,.swb,.pbt,.stabs button';
+document.addEventListener('pointerdown', e => {
+  if (!SND.started) {
+    SND.started = true;
+    ac();
+    music(true);
+  }
+  const t = e.target.closest(TAPS);
+  if (!t || t.disabled) return;
+  spark(e.clientX, e.clientY);
+  try { navigator.vibrate && navigator.vibrate(8); } catch (_) {}
+});
+
+document.addEventListener('click', e => {
+  const t = e.target.closest(TAPS);
+  if (!t || t.disabled || t.classList.contains('opt')) return;
+  sfx[t.matches('.chip.on,.row.on,.av.on,.swb.on,.pbt.on') ? 'pick' : 'tap']();
+});
+
+// ========================================================
+// AVATAR STUDIO
+// ========================================================
+const BGS = [
+  'linear-gradient(135deg,#ffd86f,#fc6262)',
+  'linear-gradient(135deg,#a1ffce,#2bb8ff)',
+  'linear-gradient(135deg,#a18cd1,#fbc2eb)',
+  'linear-gradient(135deg,#84fab0,#8fd3f4)',
+  'linear-gradient(135deg,#ff9a9e,#fad0c4)',
+  'linear-gradient(135deg,#1e3c72,#7f53ac)',
+  'linear-gradient(135deg,#f6d365,#fda085)',
+  'linear-gradient(135deg,#43e97b,#38f9d7)',
+  ...[...Array(16)].map((_, i) => `linear-gradient(135deg,hsl(${i * 22} 90% 78%),hsl(${i * 22 + 45} 90% 62%))`)
+];
+const PATS = {
+  none: '',
+  dots: 'radial-gradient(rgba(255,255,255,.6) 18%,transparent 20%) 0 0/18px 18px',
+  stripes: 'repeating-linear-gradient(45deg,rgba(255,255,255,.3) 0 8px,transparent 8px 16px)',
+  rays: 'repeating-conic-gradient(rgba(255,255,255,.3) 0 10deg,transparent 10deg 20deg)',
+  checks: 'conic-gradient(rgba(255,255,255,.3) 25%,transparent 0 50%,rgba(255,255,255,.3) 0 75%,transparent 0) 0 0/28px 28px',
+  rings: 'repeating-radial-gradient(circle,rgba(255,255,255,.3) 0 6px,transparent 6px 14px)'
+};
+const ACCS = ['👑', '🎩', '🧢', '🎀', '🌸', '🎧', '🕶️', '👓', '🥽'];
+const EYES = ['🕶️', '👓', '🥽'];
+const STKS = ['⭐', '💖', '🏅', '🔥', '⚡', '🌈', '🍀', '🎵', '🚀'];
+const FXS = { none: '', sparkles: '✨', hearts: '💖', bubbles: '🫧', stars: '⭐', snow: '❄️', notes: '🎵', leaves: '🍃' };
+const FRS = [['plain', 'Simple'], ['gold', 'Gold'], ['rainbow', 'Rainbow'], ['neon', 'Neon'], ['dashed', 'Dashed'], ['leaf', 'Leafy']];
+const FILT = {
+  none: 'none',
+  pop: 'saturate(1.5) contrast(1.1) brightness(1.05)',
+  cartoon: 'saturate(1.9) contrast(1.25)',
+  bw: 'grayscale(1) contrast(1.1)',
+  warm: 'sepia(.4) saturate(1.4)',
+  cool: 'hue-rotate(150deg) saturate(1.2)'
+};
+
+S.av = { e: '🦊', n: 'Foxy', bg: 0, pat: 'none', frame: 'plain', acc: 'none', stk: 'none', fx: 'none', photo: null, pick: false, t: {} };
+
+function avHTML(a, cls = 'xl') {
+  a = a || S.av;
+  const pt = PATS[a.pat || 'none'];
+  const bg = (pt ? pt + ',' : '') + BGS[a.bg || 0];
+  const inner = a.photo ? `<img class="ph" alt="" src="${a.photo}">` : `<span class="em">${a.e || '❓'}</span>`;
+  const f = FXS[a.fx || 'none'];
+  const fx = f ? [...Array(6)].map((_, i) => `<s style="left:${8 + i * 15}%;animation-delay:${i * 0.5}s;--dx:${(i % 2 ? 1 : -1) * 10}px">${f}</s>`).join('') : '';
+  return `<div class="av2 ${cls} fr-${a.frame || 'plain'}"><div class="in" style="background:${bg}">${inner}</div>${a.acc && a.acc != 'none' ? `<i class="acc ${EYES.includes(a.acc) ? 'eyes' : 'head'}">${a.acc}</i>` : ''}${a.stk && a.stk != 'none' ? `<i class="stk">${a.stk}</i>` : ''}<div class="fxl">${fx}</div></div>`;
+}
+
+const avDone = () => S.av.pick || S.av.photo;
+function meUpd() { $('#me').innerHTML = avDone() ? avHTML(S.av, 'mini') : ''; }
+
+let PIMG = null;
+function poster(x) {
+  const d = x.getImageData(0, 0, 320, 320), p = d.data;
+  for (let i = 0; i < p.length; i += 4) {
+    p[i] = Math.min(255, Math.round(p[i] / 64) * 64);
+    p[i + 1] = Math.min(255, Math.round(p[i + 1] / 64) * 64);
+    p[i + 2] = Math.min(255, Math.round(p[i + 2] / 64) * 64);
+  }
+  x.putImageData(d, 0, 0);
+}
+function paintPhoto() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 320;
+  const x = c.getContext('2d'), w = PIMG.width, h = PIMG.height, s = Math.min(w, h) / (S.av.zoom || 1);
+  x.filter = FILT[S.av.filter || 'none'] || 'none';
+  x.drawImage(PIMG, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 320, 320);
+  x.filter = 'none';
+  if (S.av.filter == 'cartoon') poster(x);
+  S.av.photo = c.toDataURL('image/jpeg', 0.85);
+}
+
+const chipB = (k, v, l, cur, x = '') => `<button class="chip ${cur == v ? 'on' : ''} ${x}" data-k="${k}" data-v="${v}">${l}</button>`;
+const AVTABS = [['char', '🐯 Character'], ['col', '🎨 Colors'], ['sty', '✨ Style'], ['ext', '👑 Extras'], ['sel', '📸 Selfie']];
+
+function panel() {
+  const a = S.av, P = $('#pan');
+  let h = '';
+  if (S.tab == 'char') {
+    const cats = ['All', ...Object.keys(AVD)];
+    h = `<div class="tabs">${cats.map(c => chipB('cat', c, c, S.cat || 'All')).join('')}</div><div class="avs">${AV.filter(x => !S.cat || S.cat == 'All' || x.c == S.cat).map((x, i) => `<button class="av ${a.pick && !a.photo && a.n == x.n ? 'on' : ''}" data-k="char" data-v="${x.n}" style="animation-delay:${i * 20}ms">${avBub(x, 'b')}<small>${x.n}</small></button>`).join('')}</div>`;
+  } else if (S.tab == 'col') {
+    h = `<div class="lab">Background color</div><div class="sw">${BGS.map((g, i) => `<button class="swb ${a.bg == i ? 'on' : ''}" data-k="bg" data-v="${i}" style="background:${g}" aria-label="Color ${i + 1}"></button>`).join('')}</div>`;
+  } else if (S.tab == 'sty') {
+    h = `<div class="sect"><div class="lab">Pattern</div><div class="chips">${Object.keys(PATS).map(p => `<button class="pbt ${a.pat == p ? 'on' : ''}" data-k="pat" data-v="${p}" style="background:${PATS[p] ? PATS[p] + ',' : ''}${BGS[a.bg]}" aria-label="${p}">${p == 'none' ? '🚫' : ''}</button>`).join('')}</div></div><div class="sect"><div class="lab">Frame</div><div class="chips">${FRS.map(([k, l]) => chipB('frame', k, l, a.frame)).join('')}</div></div>`;
+  } else if (S.tab == 'ext') {
+    h = `<div class="sect"><div class="lab">Wear something</div><div class="chips">${chipB('acc', 'none', '🚫', a.acc, 'em2')}${ACCS.map(x => chipB('acc', x, x, a.acc, 'em2')).join('')}</div></div><div class="sect"><div class="lab">Sticker</div><div class="chips">${chipB('stk', 'none', '🚫', a.stk, 'em2')}${STKS.map(x => chipB('stk', x, x, a.stk, 'em2')).join('')}</div></div><div class="sect"><div class="lab">Magic effect</div><div class="chips">${Object.keys(FXS).map(k => chipB('fx', k, FXS[k] || '🚫', a.fx, 'em2')).join('')}</div></div>`;
+  } else {
+    h = `<div class="stagebox" style="min-height:0;gap:10px"><div style="font-size:44px">📸</div><b style="font-family:var(--hd);color:var(--hc);font-size:18px">Use a photo of you!</b><small style="color:var(--mute)">Your photo stays on this device. It is never uploaded.</small><div class="chips" style="justify-content:center"><label class="chip" for="selfie">📸 Take selfie</label><label class="chip" for="pic">🖼️ Choose photo</label></div><input id="selfie" type="file" accept="image/*" capture="user" hidden><input id="pic" type="file" accept="image/*" hidden>${a.photo && PIMG ? `<div class="chips" style="justify-content:center">${Object.keys(FILT).map(k => chipB('filter', k, { none: 'Normal', pop: 'Pop', cartoon: 'Cartoon', bw: 'B&W', warm: 'Warm', cool: 'Cool' }[k], a.filter || 'none')).join('')}</div><label style="width:100%;font-size:13px">🔍 Zoom<input type="range" id="zm" min="1" max="2.5" step=".05" value="${a.zoom || 1}"></label><button class="chip" data-k="rmphoto" data-v="1">🗑️ Remove photo</button>` : ''}</div>`;
+  }
+  P.innerHTML = h;
+  $$('#stabs button').forEach(b => b.classList.toggle('on', b.dataset.t == S.tab));
+  ['selfie', 'pic'].forEach(id => {
+    const i = $('#' + id);
+    if (i) i.onchange = () => {
+      const f = i.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          PIMG = im;
+          S.av.zoom = 1;
+          S.av.filter = 'pop';
+          paintPhoto();
+          S.av.t.photo = 1;
+          prev();
+          panel();
+          meUpd();
+          validate();
+          sfx.star();
+          confetti(24, $('#prev').getBoundingClientRect());
+        };
+        im.src = r.result;
+      };
+      r.readAsDataURL(f);
+    };
+  });
+  const z = $('#zm');
+  if (z) z.oninput = () => { S.av.zoom = +z.value; paintPhoto(); prev(true); };
+}
+
+function prev(quiet) {
+  const a = S.av;
+  $('#prev').innerHTML = `${avHTML(a, 'xl')}<p style="text-align:center;margin:0 0 12px;font-family:var(--hd);font-weight:700;color:var(--hc);font-size:18px">${avDone() ? 'Hi, ' + nm() + (a.photo ? '! Looking great 😎' : ' the ' + a.n + '!') : 'Pick a character to begin'}</p>`;
+  if (!quiet) {
+    const b = $('#prev .xl');
+    b.classList.add('hop');
+  }
+  meUpd();
+}
+
+function setAv(k, v) {
+  const a = S.av;
+  if (k == 'char') {
+    const c = AV.find(x => x.n == v);
+    a.e = c.e;
+    a.n = c.n;
+    a.pick = true;
+    a.photo = null;
+    PIMG = null;
+    if (!a.t.char && !a.t.bgAuto) a.bg = AV.indexOf(c) % BGS.length;
+    a.t.char = 1;
+  } else if (k == 'rmphoto') {
+    a.photo = null;
+    PIMG = null;
+  } else if (k == 'filter') {
+    a.filter = v;
+    paintPhoto();
+  } else if (k == 'cat') {
+    S.cat = v;
+    return panel();
+  } else {
+    a[k] = ['bg'].includes(k) ? +v : v;
+    a.t[k] = 1;
+    if (k == 'bg') a.t.bgAuto = 1;
+  }
+  prev();
+  panel();
+  validate();
+  if (k != 'char' && k != 'cat') sfx.sparkle();
+}
+
+const AVATAR_STEP = {
+  id: 'avatar',
+  render: () => `<div class="pop"><div class="head"><div><h1>Make your avatar</h1><p>${AV.length} characters, colors, frames, selfies and more!</p></div><button class="ib" id="shuf" aria-label="Surprise me">🎲</button></div><div id="prev"></div><div class="stabs" id="stabs">${AVTABS.map(([k, l]) => `<button data-t="${k}">${l}</button>`).join('')}</div><div id="pan"></div></div>`,
+  bind() {
+    S.tab = S.tab || 'char';
+    prev(true);
+    panel();
+    $('#stabs').onclick = e => {
+      const b = e.target.closest('button');
+      if (b) { S.tab = b.dataset.t; panel(); }
+    };
+    $('#pan').onclick = e => {
+      const b = e.target.closest('[data-k]');
+      if (b) setAv(b.dataset.k, b.dataset.v);
+    };
+    $('#shuf').onclick = () => {
+      const a = S.av, c = AV[Math.random() * AV.length | 0], r = arr => arr[Math.random() * arr.length | 0];
+      Object.assign(a, {
+        e: c.e, n: c.n, pick: true, photo: null,
+        bg: Math.random() * BGS.length | 0,
+        pat: r(Object.keys(PATS)),
+        frame: r(FRS)[0],
+        acc: r(['none', ...ACCS]),
+        stk: r(['none', ...STKS]),
+        fx: r(Object.keys(FXS))
+      });
+      a.t = { char: 1, bg: 1, pat: 1, frame: 1, acc: 1 };
+      PIMG = null;
+      prev();
+      panel();
+      validate();
+      sfx.boing();
+      confetti(20, $('#prev').getBoundingClientRect());
+    };
+  },
+  valid: () => !!avDone()
+};
+
+// ========================================================
+// BUZZY THE BEE — UPGRADED SVG, SAFE DOCKING & TUTOR ENGINE
+// ========================================================
+const BEE_SVG = `<svg viewBox="-12 -10 144 142" id="bsvg" data-m="smile" data-e="open" aria-hidden="true">
+  <defs>
+    <clipPath id="bcl"><ellipse cx="60" cy="70" rx="38" ry="34"/></clipPath>
+    <radialGradient id="bgr" cx="38%" cy="28%">
+      <stop offset="0%" stop-color="#FFF08A"/>
+      <stop offset="55%" stop-color="#FFD026"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </radialGradient>
+    <linearGradient id="wgrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/>
+      <stop offset="50%" stop-color="#bae6fd" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#e0e7ff" stop-opacity="0.88"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="50%" cy="50%">
+      <stop offset="0%" stop-color="#fde047" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#fde047" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <!-- Warm Aura & Ground Shadow -->
+  <circle cx="60" cy="70" r="54" fill="url(#halo)"/>
+  <ellipse cx="60" cy="120" rx="26" ry="5" fill="#000" opacity="0.28" class="shd"/>
+  <!-- Iridescent Wings -->
+  <g class="wings">
+    <g class="wg wl">
+      <ellipse cx="38" cy="40" rx="18" ry="30" transform="rotate(-28 38 40)"/>
+      <path class="wg-vein" d="M44 56 Q34 40 28 24 M42 52 Q29 45 24 38"/>
+    </g>
+    <g class="wg wr">
+      <ellipse cx="82" cy="40" rx="18" ry="30" transform="rotate(28 82 40)"/>
+      <path class="wg-vein" d="M76 56 Q86 40 92 24 M78 52 Q91 45 96 38"/>
+    </g>
+  </g>
+  <!-- Cute Mittens / Arms -->
+  <g class="arm aL">
+    <path d="M26 78 Q12 82 10 96" stroke="#2b2118" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="10" cy="97" r="6.8" fill="#FFD026" stroke="#2b2118" stroke-width="2.2"/>
+  </g>
+  <g class="arm aR">
+    <path d="M94 78 Q108 82 110 96" stroke="#2b2118" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <circle cx="110" cy="97" r="6.8" fill="#FFD026" stroke="#2b2118" stroke-width="2.2"/>
+  </g>
+  <!-- Stinger -->
+  <path d="M95 95 l13 7 l-13 5z" fill="#2b2118"/>
+  <!-- Plump Body + Golden Highlight -->
+  <ellipse cx="60" cy="70" rx="38" ry="34" fill="url(#bgr)" stroke="#2b2118" stroke-width="2.6"/>
+  <ellipse cx="47" cy="46" rx="14" ry="6" transform="rotate(-18 47 46)" fill="#ffffff" opacity="0.45"/>
+  <!-- Fuzzy Collar Tuft -->
+  <path d="M44 37 Q52 32 60 36 Q68 32 76 37" stroke="#FFF4B8" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- Stripes -->
+  <g clip-path="url(#bcl)">
+    <rect x="20" y="91" width="80" height="8.5" fill="#2b2118"/>
+    <rect x="20" y="103" width="80" height="13" fill="#2b2118"/>
+  </g>
+  <!-- Heart-tipped Antennae -->
+  <g class="ant aa">
+    <path d="M50 38 Q44 20 34 15" stroke="#2b2118" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="33" cy="14" r="5.2" fill="#2b2118"/>
+    <circle cx="31.5" cy="12.5" r="1.6" fill="#FFD026"/>
+  </g>
+  <g class="ant ab">
+    <path d="M70 38 Q76 20 86 15" stroke="#2b2118" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="87" cy="14" r="5.2" fill="#2b2118"/>
+    <circle cx="88.5" cy="12.5" r="1.6" fill="#FFD026"/>
+  </g>
+  <!-- Rosy Cheeks -->
+  <ellipse class="chk" cx="35" cy="76" rx="7" ry="4.4" fill="#ff758f"/>
+  <ellipse class="chk" cx="85" cy="76" rx="7" ry="4.4" fill="#ff758f"/>
+  <!-- Expressive Eyes -->
+  <g transform="translate(46 61)" class="eye er0">
+    <ellipse rx="9.2" ry="10.8" fill="#fff" class="sc" stroke="#2b2118" stroke-width="1.2"/>
+    <g class="pw">
+      <g class="pu">
+        <circle r="5.5" fill="#2b2118"/>
+        <circle cx="-1.9" cy="-2.3" r="2.2" fill="#fff"/>
+        <circle cx="2.1" cy="2.1" r="1" fill="#fff"/>
+      </g>
+    </g>
+    <ellipse class="lid" rx="9.8" ry="11.2" fill="#FFD026"/>
+    <path class="arc" d="M-9 3 Q0 -9 9 3" stroke="#2b2118" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(74 61)" class="eye er1">
+    <ellipse rx="9.2" ry="10.8" fill="#fff" class="sc" stroke="#2b2118" stroke-width="1.2"/>
+    <g class="pw">
+      <g class="pu">
+        <circle r="5.5" fill="#2b2118"/>
+        <circle cx="-1.9" cy="-2.3" r="2.2" fill="#fff"/>
+        <circle cx="2.1" cy="2.1" r="1" fill="#fff"/>
+      </g>
+    </g>
+    <ellipse class="lid" rx="9.8" ry="11.2" fill="#FFD026"/>
+    <path class="arc" d="M-9 3 Q0 -9 9 3" stroke="#2b2118" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+  </g>
+  <!-- Eyebrows -->
+  <path class="brow bl" d="M37 47 Q46 43 55 47" stroke="#2b2118" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+  <path class="brow br" d="M65 47 Q74 43 83 47" stroke="#2b2118" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+  <!-- Mouths -->
+  <g class="mo mo-smile">
+    <path d="M50 76 Q60 86 70 76" stroke="#2b2118" stroke-width="3.4" fill="none" stroke-linecap="round"/>
+  </g>
+  <g class="mo mo-grin">
+    <path d="M48 74 Q60 95 72 74 Z" fill="#5a1f1f" stroke="#2b2118" stroke-width="2.5" stroke-linejoin="round"/>
+    <ellipse cx="60" cy="86" rx="6" ry="3.2" fill="#ff7a8a"/>
+  </g>
+  <g class="mo mo-o">
+    <ellipse cx="60" cy="80" rx="5.5" ry="7" fill="#5a1f1f" stroke="#2b2118" stroke-width="2"/>
+  </g>
+  <g class="mo mo-small">
+    <path d="M53 79 Q60 83 67 78" stroke="#2b2118" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+  </g>
+  <g class="mo mo-laugh">
+    <path d="M44 72 Q60 100 76 72 Z" fill="#5a1f1f" stroke="#2b2118" stroke-width="2.5" stroke-linejoin="round"/>
+    <ellipse cx="60" cy="87" rx="8" ry="4" fill="#ff7a8a"/>
+  </g>
+</svg>`;
+
+const MOODS = {
+  happy: { m: 'smile', e: 'open', b: [0, 0, 0], ch: 0.55 },
+  excited: { m: 'grin', e: 'wide', b: [-5, -6, 6], ch: 0.85 },
+  wink: { m: 'smile', e: 'wink', b: [0, -4, 0], ch: 0.65 },
+  think: { m: 'small', e: 'open', b: [-3, 10, -4], ch: 0.35, look: [2, -3] },
+  proud: { m: 'grin', e: 'arc', b: [-3, 0, 0], ch: 1 },
+  surprised: { m: 'o', e: 'wide', b: [-8, -9, 9], ch: 0.5 },
+  cheer: { m: 'laugh', e: 'arc', b: [-4, -5, 5], ch: 1 },
+  encourage: { m: 'smile', e: 'open', b: [-1, 9, -9], ch: 0.75 },
+  wave: { m: 'grin', e: 'open', b: [-3, -4, 4], ch: 0.85 }
+};
+
+const RIGHT = [
+  'Yes! You are so smart! 🌟',
+  'Correct! You rock! 🚀',
+  'Wow, great answer! ✨',
+  'Boom! Nailed it! 🎉'
+];
+const WRONG = [
+  'Good try! Mistakes help your brain grow 🌱',
+  'Almost! You will get the next one! 💫',
+  'No worries, keep going! 💪',
+  'Nice effort! Every try counts! ⭐'
+];
+
+const pick = a => a[Math.random() * a.length | 0];
+const vw = () => innerWidth;
+const vh = () => innerHeight;
+
+const bee = {
+  el: null, tilt: null, svg: null, bub: null,
+  x: 0, y: 0, s: 1,
+  mood: 'happy', base: 'happy',
+  kind: 'dock', key: null, cur: null,
+  busy: false, talking: false,
+  lk: [0, 0], idle: Date.now(),
+  typ: null, hideT: null, target: null,
+  lastId: null, rz: null,
+
+  init() {
+    const e = this.el = document.createElement('div');
+    e.id = 'bee';
+    e.innerHTML = `<div class="tilt"><div class="flo">${BEE_SVG}</div></div>`;
+    document.body.append(e);
+    this.tilt = $('.tilt', e);
+    this.svg = $('#bsvg', e);
+
+    const b = this.bub = document.createElement('div');
+    b.id = 'bsay';
+    b.hidden = true;
+    document.body.append(b);
+
+    // Start centered above viewport so initial entry flies cleanly to center stage
+    this.set(vw() / 2, -90, 1);
+    this.setMood('wave');
+
+    addEventListener('pointermove', ev => {
+      this.idle = Date.now();
+      this.track(ev.clientX, ev.clientY);
+    }, { passive: true });
+    addEventListener('pointerdown', () => this.idle = Date.now());
+    addEventListener('keydown', () => this.idle = Date.now());
+
+    e.onclick = ev => {
+      ev.stopPropagation();
+      this.poke();
+    };
+
+    setInterval(() => this.blink(), 2600);
+    setInterval(() => this.life(), 6500);
+    setInterval(() => this.nag(), 5000);
+
+    // Smooth scroll reaction + re-evaluate safe dock position when scrolling
+    let ly = scrollY, vel = 0, st;
+    addEventListener('scroll', () => {
+      const d = scrollY - ly;
+      ly = scrollY;
+      vel = vel * 0.6 + d * 0.4;
+      this.idle = Date.now();
+      this.svg.classList.add('buzz');
+      this.tilt.style.transform = `rotate(${Math.max(-16, Math.min(16, vel * 0.5))}deg) translateY(${Math.max(-10, Math.min(10, -vel * 0.4))}px)`;
+      this.lookTo(0, vel > 0 ? 3.2 : -3.2);
+      if (Math.abs(vel) > 30 && !this.talking) this.setMood('surprised');
+      if (Math.abs(vel) > 6 && Math.random() < 0.22) this.trailAt();
+
+      clearTimeout(st);
+      st = setTimeout(() => {
+        this.svg.classList.remove('buzz');
+        this.tilt.style.transform = '';
+        this.setMood(this.base || 'happy');
+        this.lookTo(0, 0);
+        this.settle();
+        // Reposition Buzzy cleanly after scroll so he never stays over scrolled content
+        if (!this.busy && this.cur) this.reposition(this.cur);
+      }, 360);
+    }, { passive: true });
+
+    addEventListener('resize', () => {
+      clearTimeout(this.rz);
+      this.rz = setTimeout(() => this.refresh(true), 220);
+    });
+
+    document.addEventListener('click', ev => {
+      if (ev.target.closest(TAPS) && !ev.target.closest('#bee') && !ev.target.closest('.opt')) {
+        this.nod();
+      }
+    });
+  },
+
+  set(x, y, s) {
+    this.x = x;
+    this.y = y;
+    this.s = s;
+    this.el.style.transform = `translate(${x - 60}px,${y - 60}px) scale(${s})`;
+    this.place();
+  },
+
+  setMood(n) {
+    const M = MOODS[n] || MOODS.happy;
+    const s = this.svg;
+    this.mood = n;
+    s.dataset.m = M.m;
+    s.dataset.e = M.e;
+    s.style.setProperty('--by', M.b[0] + 'px');
+    s.style.setProperty('--bl', M.b[1] + 'deg');
+    s.style.setProperty('--br', M.b[2] + 'deg');
+    s.style.setProperty('--ch', M.ch);
+    s.classList.toggle('up', n == 'cheer' || n == 'excited');
+    s.classList.toggle('wav', n == 'wave');
+    if (M.look) this.lookTo(...M.look);
+  },
+
+  lookTo(x, y) {
+    this.lk = [x, y];
+    $$('.pw', this.svg).forEach(p => p.style.transform = `translate(${x}px,${y}px)`);
+  },
+
+  track(px, py) {
+    const r = this.el.getBoundingClientRect();
+    const dx = px - (r.left + r.width / 2);
+    const dy = py - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy) || 1;
+    const k = Math.min(1, d / 180);
+    this.lookTo(dx / d * 3.6 * k, dy / d * 3.6 * k);
+  },
+
+  blink() {
+    this.svg.classList.add('blk');
+    setTimeout(() => this.svg.classList.remove('blk'), 150);
+  },
+
+  nod() {
+    this.tilt.animate([
+      { transform: 'translateY(0) rotate(0)' },
+      { transform: 'translateY(5px) rotate(-7deg)' },
+      { transform: 'translateY(-3px) rotate(4deg)' },
+      { transform: 'none' }
+    ], { duration: 380, easing: 'ease-out' });
+  },
+
+  spin() {
+    this.tilt.animate([
+      { transform: 'rotate(0)' },
+      { transform: 'rotate(360deg)' }
+    ], { duration: 650, easing: 'cubic-bezier(.4,0,.2,1)' });
+    sfx.buzz();
+  },
+
+  settle() {
+    this.tilt.animate([
+      { transform: 'translateY(-6px)' },
+      { transform: 'translateY(3px)' },
+      { transform: 'none' }
+    ], { duration: 420, easing: 'ease-out' });
+  },
+
+  poke() {
+    const j = [
+      'Bzzz! That tickles! 🐝',
+      'Hee hee! You found me! ✨',
+      'I love honey and learning! 🍯',
+      'You can do it, I believe in you! 🌟',
+      'Zoom zoom! Ready when you are! 🚀'
+    ];
+    this.spin();
+    sfx.giggle();
+    confetti(14, this.el.getBoundingClientRect());
+    this.say(pick(j), 'cheer', { ms: 2600 });
+  },
+
+  trailAt() {
+    const r = this.el.getBoundingClientRect();
+    const d = document.createElement('i');
+    d.className = 'tr';
+    d.style.cssText = `left:${r.left + r.width / 2 + (Math.random() * 20 - 10)}px;top:${r.top + r.height * 0.72}px`;
+    document.body.append(d);
+    setTimeout(() => d.remove(), 650);
+  },
+
+  fly(x, y, s = 1, o = {}) {
+    const f = { x: this.x, y: this.y, s: this.s };
+    const dur = o.dur || 950;
+    const T = (a, b, c) => `translate(${a - 60}px,${b - 60}px) scale(${c})`;
+    this.set(x, y, s);
+    this.el.classList.add('flying');
+
+    const mx = (f.x + x) / 2;
+    const my = Math.min(f.y, y) - (o.arc ?? 55);
+    const a = this.el.animate([
+      { transform: T(f.x, f.y, f.s) },
+      { transform: T(mx, my, Math.max(f.s, s) * 1.1), offset: 0.5 },
+      { transform: T(x, y, s) }
+    ], { duration: dur, easing: 'cubic-bezier(.45,0,.25,1)' });
+
+    const ti = setInterval(() => this.trailAt(), 50);
+    if (o.loop) {
+      this.tilt.animate([
+        { transform: 'rotate(0)' },
+        { transform: 'rotate(360deg)' }
+      ], { duration: dur * 0.55, delay: dur * 0.2, easing: 'ease-in-out' });
+    }
+    this.lookTo(Math.sign(x - f.x) * 3.4, 0);
+    sfx.buzz();
+
+    return a.finished.then(() => {
+      clearInterval(ti);
+      this.el.classList.remove('flying');
+      this.settle();
+    }).catch(() => clearInterval(ti));
+  },
+
+  // Safe corner dock inside/beside the app frame
+  dock() {
+    const r = $('#app').getBoundingClientRect();
+    const g = STEPS[idx] && STEPS[idx].game && STEPS[idx].id != 'intro';
+    const bar = $('#bar');
+    const bh = bar.hidden ? 0 : bar.offsetHeight;
+    if (g) {
+      return { x: Math.min(vw() - 44, r.right - 38), y: 102, s: 0.62 };
+    }
+    return { x: Math.min(vw() - 46, r.right - 40), y: vh() - bh - 56, s: 0.68 };
+  },
+
+  // NON-OVERLAPPING SAFE POSITIONING:
+  // On mobile (< 700px), docks Buzzy & bubble in a dedicated top HUD strip so form details are 100% unobstructed!
+  safeSpot(el) {
+    const appR = $('#app').getBoundingClientRect();
+    const bar = $('#bar');
+    const bh = bar.hidden ? 0 : bar.offsetHeight;
+    const maxY = vh() - bh - 54;
+    const minY = 66;
+    const r = el.getBoundingClientRect();
+
+    // 1. Mobile & small screens: park Buzzy cleanly in top-right HUD corner above scrolled content
+    if (vw() < 700) {
+      return {
+        x: vw() - 40,
+        y: Math.max(40, (window.visualViewport ? window.visualViewport.offsetTop : 0) + 40),
+        s: 0.54,
+        mobileHud: true
+      };
+    }
+
+    // 2. Wider viewports (desktop/tablet): park Buzzy cleanly in the outer right margin beside the target!
+    if (vw() - appR.right >= 120) {
+      const x = Math.min(vw() - 62, appR.right + 54);
+      const y = Math.max(minY, Math.min(maxY, r.top + Math.min(r.height / 2, 60)));
+      return { x, y, s: 0.74, mobileHud: false };
+    }
+
+    // 3. Medium viewports: place Buzzy strictly above or below the target rect, never over it
+    const x = Math.min(vw() - 46, Math.max(46, appR.right - 42));
+    const pad = 46;
+    const spaceAbove = r.top - minY;
+    const spaceBelow = maxY - r.bottom;
+    if (spaceAbove >= 95 && (spaceAbove >= spaceBelow || r.top > vh() * 0.45)) {
+      return { x, y: Math.max(minY, r.top - pad), s: 0.65, mobileHud: false };
+    } else if (spaceBelow >= 95) {
+      return { x, y: Math.min(maxY, r.bottom + pad), s: 0.65, mobileHud: false };
+    }
+    return { x, y: minY, s: 0.62, mobileHud: false };
+  },
+
+  place() {
+    const b = this.bub;
+    if (!b || b.hidden) return;
+    const isMobileHud = vw() < 700 && this.kind === 'point';
+    b.classList.toggle('mobile-hud', isMobileHud);
+    document.body.classList.toggle('has-tutor', isMobileHud);
+
+    if (isMobileHud) {
+      b.classList.remove('below');
+      return;
+    }
+
+    const w = Math.min(240, vw() - 28);
+    // Position bubble to the left of Buzzy so it sits neatly without covering center inputs
+    const x = Math.max(14, Math.min(vw() - w - 14, this.x - w + 48));
+    b.style.width = w + 'px';
+    b.style.left = x + 'px';
+    b.style.setProperty('--tail', (this.x - x) + 'px');
+
+    const above = this.y > 210;
+    b.classList.toggle('below', !above);
+    if (above) {
+      b.style.bottom = (vh() - (this.y - 54 * this.s)) + 'px';
+      b.style.top = 'auto';
+    } else {
+      b.style.top = (this.y + 54 * this.s) + 'px';
+      b.style.bottom = 'auto';
+    }
+  },
+
+  say(text, mood, o = {}) {
+    clearInterval(this.typ);
+    clearTimeout(this.hideT);
+    this.base = mood || this.base;
+    this.setMood(mood || 'happy');
+    const b = this.bub;
+    const m = MOODS[mood || 'happy'].m;
+    this.talking = true;
+
+    if (o.bubble === false) {
+      b.hidden = true;
+    } else {
+      b.hidden = false;
+      b.textContent = '';
+      b.classList.remove('pop2');
+      void b.offsetWidth;
+      b.classList.add('pop2');
+    }
+
+    let i = 0;
+    this.place();
+    this.typ = setInterval(() => {
+      i++;
+      if (!b.hidden) {
+        b.textContent = text.slice(0, i);
+        this.place();
+      }
+      this.svg.dataset.m = i % 2 ? 'o' : m;
+      if (i % 4 == 0) sfx.chirp(mood === 'excited' || mood === 'cheer' ? 1.15 : 1);
+      if (i >= text.length) {
+        clearInterval(this.typ);
+        this.svg.dataset.m = m;
+        this.talking = false;
+        this.hideT = setTimeout(() => {
+          if (!o.stay) b.hidden = true;
+        }, o.ms || Math.max(5200, text.length * 75));
+      }
+    }, o.bubble === false ? 45 : 22);
+  },
+
+  react(k) {
+    this.say(pick(k == 'right' ? RIGHT : WRONG), k == 'right' ? 'cheer' : 'encourage', { ms: 2200 });
+    if (k == 'right') this.spin();
+    else this.nod();
+  },
+
+  game(text, mood) {
+    const d = this.dock();
+    this.kind = 'game';
+    this.fly(d.x, d.y, d.s, { dur: 850 }).then(() => this.say(text, mood || 'excited', { ms: 3500 }));
+  },
+
+  dash() {
+    this.setMood('wave');
+    clearInterval(this.typ);
+    this.bub.hidden = true;
+    this.fly(vw() * 0.5, vh() * 0.28, 1.0, { dur: 480, arc: 25, loop: true });
+  },
+
+  // Center Buzzy reliably in #beeslot on the landing page (even during screen entrance animation)
+  centerInSlot(animate = true) {
+    const slot = $('#beeslot');
+    if (!slot) return Promise.resolve();
+    const appR = $('#app').getBoundingClientRect();
+    const slotR = slot.getBoundingClientRect();
+    // Use #app horizontal center so slide-in translateX on .scr never offsets Buzzy into a corner!
+    const cx = appR.left + appR.width / 2;
+    const cy = slotR.top + slotR.height / 2;
+    this.setMood('wave');
+    this.kind = 'slot';
+    if (!animate) {
+      this.set(cx, cy, 1.75);
+      return Promise.resolve();
+    }
+    return this.fly(cx, cy, 1.75, { dur: 1100, arc: 60, loop: true });
+  },
+
+  arrive(st) {
+    const same = this.lastId == st.id;
+    this.lastId = st.id;
+    if (same && !(st.id == 'daily' && S.dq >= 7)) {
+      this.key = null;
+      this.run();
+      return;
+    }
+    this.key = null;
+    this.busy = true;
+    this.bub.hidden = true;
+    this.bub.classList.remove('mobile-hud');
+    document.body.classList.remove('has-tutor');
+    clearTarget();
+
+    const done = () => {
+      this.busy = false;
+      this.run();
+    };
+
+    if (st.id == 'welcome') {
+      // Wait 120ms for layout to settle, then fly straight to the center of #beeslot
+      setTimeout(() => {
+        this.centerInSlot(true).then(() => {
+          this.say("Hi! I'm Buzzy, your learning buddy! Tap me, then press Let's go!", 'wave', { bubble: true, stay: true });
+          setTimeout(done, 800);
+        });
+      }, 120);
+      return;
+    }
+
+    if (st.id == 'daily' && S.dq >= 7) {
+      setTimeout(() => {
+        this.centerInSlot(true).then(() => {
+          this.say(`See you tomorrow, ${nm()}! 🌟`, 'cheer', { bubble: true, stay: true });
+          this.busy = false;
+        });
+      }, 120);
+      return;
+    }
+
+    const d = this.dock();
+    this.kind = st.game ? 'game' : 'dock';
+    this.fly(d.x, d.y, d.s, { dur: 850, loop: true }).then(() => {
+      if (st.game && st.id != 'intro' && this.gtext) {
+        this.say(this.gtext, 'excited', { ms: 4500 });
+        const g = $('#go');
+        g && markTarget(g);
+      }
+      setTimeout(done, 120);
+    });
+  },
+
+  refresh(fromResize = false) {
+    if (fromResize && STEPS[idx] && STEPS[idx].id === 'welcome') {
+      this.centerInSlot(false);
+      return;
+    }
+    if (!this.busy) this.run();
+  },
+
+  run() {
+    if (this.busy) return;
+    const st = STEPS[idx];
+    const h = st && st.hint ? st.hint() : null;
+    if (!h) {
+      this.kind = st && st.game ? 'game' : 'dock';
+      return;
+    }
+    if (h.key === this.key) return;
+    this.key = h.key;
+    this.cur = h;
+    this.show(h);
+  },
+
+  reposition(h) {
+    if (!h || h.keep) return;
+    const el = h.el ? $(h.el) : null;
+    const p = el ? this.safeSpot(el) : this.dock();
+    this.set(p.x, p.y, p.s);
+  },
+
+  show(h, short) {
+    clearTarget();
+    if (h.keep) {
+      const k = $(h.el);
+      k && markTarget(k);
+      if (h.text) this.say(h.text, h.mood, { stay: true });
+      return;
+    }
+
+    const el = h.el ? $(h.el) : null;
+    this.busy = true;
+
+    const go = () => {
+      const p = el ? this.safeSpot(el) : this.dock();
+      if (el) markTarget(el);
+      this.kind = 'point';
+
+      // Point cute mitten toward the target element
+      this.svg.classList.toggle('point-left', !!el && p.x >= el.getBoundingClientRect().left);
+      this.svg.classList.toggle('point-right', !!el && p.x < el.getBoundingClientRect().left);
+
+      this.fly(p.x, p.y, p.s, { dur: 760, arc: p.mobileHud ? 20 : 42 }).then(() => {
+        this.busy = false;
+        this.say(short || h.text, h.mood, { stay: true });
+        if (el) {
+          const er = el.getBoundingClientRect();
+          const dy = er.top + er.height / 2 > this.y ? 3 : -3;
+          this.lookTo(-2.5, dy);
+        }
+      });
+    };
+
+    if (el) {
+      const r = el.getBoundingClientRect();
+      const topSafe = vw() < 700 ? 115 : 80;
+      if (r.top < topSafe || r.bottom > vh() - 95) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(go, 480);
+        return;
+      }
+    }
+    go();
+  },
+
+  nag() {
+    if (this.busy || !this.cur || Date.now() - this.idle < 14000) return;
+    this.idle = Date.now();
+    const h = this.cur.then ? { ...this.cur, ...this.cur.then } : this.cur;
+    this.show(h, (this.cur.then ? '' : 'Psst! ') + h.text);
+  },
+
+  life() {
+    if (this.busy || this.talking || Date.now() - this.idle < 4000 || document.hidden) return;
+    const a = [
+      () => {
+        this.lookTo(-3.5, 0);
+        setTimeout(() => this.lookTo(3.5, 0), 500);
+        setTimeout(() => this.lookTo(0, 0), 1000);
+      },
+      () => {
+        this.svg.classList.add('wig');
+        setTimeout(() => this.svg.classList.remove('wig'), 1400);
+      },
+      () => this.spin(),
+      () => {
+        this.setMood('wink');
+        setTimeout(() => this.setMood(this.base || 'happy'), 1100);
+      },
+      () => {
+        this.setMood('think');
+        setTimeout(() => this.setMood(this.base || 'happy'), 1400);
+      }
+    ];
+    pick(a)();
+  }
+};
+
+function markTarget(el) {
+  clearTarget();
+  el.classList.add('nudge');
+  bee.target = el;
+}
+
+function clearTarget() {
+  if (bee.target) bee.target.classList.remove('nudge');
+  bee.target = null;
+}
+
+// ========================================================
+// ONBOARDING STEPS & STRICT STEP-BY-STEP VALIDATION
+// ========================================================
+const STEPS = [
+  {
+    id: 'welcome',
+    top0: 1,
+    render: () => `<div class="pop" style="text-align:center;padding-top:6px">
+      <div id="beeslot"></div>
+      <h1 style="font-size:34px">Hi! I'm Buzzy 🐝</h1>
+      <p style="font-size:18px;color:var(--mute)">I'm your learning buddy. I'll fly with you, guide every step, and cheer you on. You can't fail here, so just be yourself!</p>
+      <div class="chips" style="justify-content:center;margin-top:16px">
+        <span class="chip">🎨 Make your avatar</span>
+        <span class="chip">✏️ Quick questions</span>
+        <span class="chip">⏱️ About 3 minutes</span>
+      </div>
+      <p style="font-size:14px;color:var(--mute);margin-top:14px">👆 Tap me to say hi!</p>
+    </div>`,
+    valid: () => 1,
+    cta: "Let's go →"
+  },
+  {
+    id: 'who',
+    render: () => `${head('Who will be learning?', 'Tell Buzzy a little about you.')}<div class="pop">
+      <div class="sect"><div class="lab">🪪 Full name</div><input class="inp" id="f-name" placeholder="e.g. Aarav Reddy" value="${S.name}"></div>
+      <div class="sect"><div class="lab">💬 What should we call you? <small>optional</small></div><input class="inp" id="f-nick" placeholder="e.g. Aarav or Chintu" value="${S.nick}"></div>
+      <div class="sect"><div class="lab">🎂 Age</div><div class="chips" id="age">${[...Array(10)].map((_, i) => `<button class="chip ${S.age == i + 6 ? 'on' : ''}" data-v="${i + 6}">${i + 6}</button>`).join('')}</div></div>
+      <div class="sect"><div class="lab">🏫 Which class?</div><div class="chips" id="cls">${[...Array(10)].map((_, i) => `<button class="chip ${S.cls == i + 1 ? 'on' : ''}" data-v="${i + 1}" style="min-width:52px;justify-content:center">${i + 1}</button>`).join('')}</div></div>
+      <div class="sect"><div class="lab">🎈 Date of birth <small>optional</small></div><input class="inp" id="f-dob" type="date" value="${S.dob}"></div>
+    </div>`,
+    bind() {
+      $('#f-name').oninput = e => { S.name = e.target.value; validate(); };
+      $('#f-nick').oninput = e => { S.nick = e.target.value; };
+      $('#f-dob').oninput = e => { S.dob = e.target.value; };
+      ['age', 'cls'].forEach(k => $('#' + k).onclick = e => {
+        const b = e.target.closest('.chip');
+        if (!b) return;
+        S[k] = +b.dataset.v;
+        $$('.chip', $('#' + k)).forEach(c => c.classList.toggle('on', c === b));
+        validate();
+      });
+    },
+    valid: () => S.name.trim().length > 1 && !!S.age && !!S.cls
+  },
+  AVATAR_STEP,
+  {
+    id: 'school',
+    render: () => `${head('Your school', 'So we match your syllabus.')}<div class="pop">
+      <div class="sect"><div class="lab">📘 Board <span class="badge">${S.board || 'Pick one'}</span></div>${chips('board', ['CBSE', 'ICSE', 'State Board', 'Other'], 'board', false)}${otherAnswer('board', 'board', S.board === 'Other', 'e.g. your board')}</div>
+      <div class="sect" id="stw" ${S.board == 'State Board' ? '' : 'hidden'}><div class="lab">📍 Which state?</div><input class="inp" id="f-state" placeholder="e.g. Telangana" value="${S.state}"></div>
+      <div class="sect"><div class="lab">🏫 School name <small>optional</small></div><input class="inp" id="f-school" value="${S.school}" placeholder="School name"></div>
+      <div class="sect"><div class="lab">🗣️ Medium of instruction</div>${chips('med', LANGS, 'medium', false)}${otherAnswer('med', 'medium', S.medium === 'Other', 'e.g. your language')}</div>
+      <div class="sect"><div class="lab">💡 Preferred learning language</div>${chips('lng', LANGS, 'lang', false)}${otherAnswer('lng', 'lang', S.lang === 'Other', 'e.g. your language')}</div>
+      <div class="sect"><div class="lab">📚 Subjects you study <small>${S.subs.length} selected</small></div>${chips('subs', SUBS, 'subs')}${otherAnswer('subs', 'subjects', S.subs.includes('Other'), 'e.g. your subject')}</div>
+    </div>`,
+    bind() {
+      bindChips('board', 'board', false, 1, () => {
+        $('#stw').hidden = S.board != 'State Board';
+        $('.lab .badge', $('#board').parentNode).textContent = S.board;
+        syncOtherAnswer('board', S.board === 'Other');
+      });
+      bindOtherAnswer('board', 'board', () => S.board === 'Other');
+      bindChips('med', 'medium', false, 1, () => syncOtherAnswer('med', S.medium === 'Other'));
+      bindOtherAnswer('med', 'medium', () => S.medium === 'Other');
+      bindChips('lng', 'lang', false, 1, () => syncOtherAnswer('lng', S.lang === 'Other'));
+      bindOtherAnswer('lng', 'lang', () => S.lang === 'Other');
+      bindChips('subs', 'subs', true, 9, () => {
+        $('.lab small', $('#subs').parentNode).textContent = S.subs.length + ' selected';
+        syncOtherAnswer('subs', S.subs.includes('Other'));
+      });
+      bindOtherAnswer('subs', 'subjects', () => S.subs.includes('Other'));
+      $('#f-state').oninput = e => { S.state = e.target.value; validate(); };
+      $('#f-school').oninput = e => { S.school = e.target.value; };
+    },
+    // Requires Board (+ State if State Board), Medium, Preferred Language, and at least 1 Subject!
+    valid: () => !!S.board && (S.board !== 'State Board' || S.state.trim().length > 1) &&
+      (S.board !== 'Other' || S.otherAnswers.board.trim()) && !!S.medium &&
+      (S.medium !== 'Other' || S.otherAnswers.medium.trim()) && !!S.lang &&
+      (S.lang !== 'Other' || S.otherAnswers.lang.trim()) && S.subs.length > 0 &&
+      (!S.subs.includes('Other') || S.otherAnswers.subjects.trim())
+  },
+  {
+    id: 'goals',
+    render: () => {
+      const sb = S.subs.length ? S.subs : SUBS;
+      const TOPICS = ['Fractions', 'Decimals', 'Algebra', 'Geometry', 'Mensuration', 'Light', 'Motion', 'Electricity', 'Plants', 'Human Body', 'Chemical reactions', 'Grammar', 'Comprehension', 'History'];
+      const EASY_TOPICS = [...TOPICS, 'Other'];
+      return `${head('Your learning style', 'Pick what feels true. No wrong answers!')}<div class="pop">
+        <div class="sect"><div class="lab">🚀 Want to improve most <small>up to 3</small></div>${chips('imp', ['Memory', 'Focus', 'Observation', 'Logical reasoning', 'Problem-solving', 'Learning speed', 'Marks', 'Confidence'], 'improve', true, 3)}</div>
+        <div class="sect"><div class="lab">😎 Easiest subjects</div>${chips('eas', sb, 'easy')}${otherAnswer('eas', 'easySubject', S.easy.includes('Other'), 'Enter your subject')}</div>
+        <div class="sect"><div class="lab">😅 Most difficult subjects</div>${chips('har', sb, 'hard')}${otherAnswer('har', 'hardSubject', S.hard.includes('Other'), 'Enter your subject')}</div>
+        <div class="sect"><div class="lab">❤️ Enjoy the most</div>${chips('enj', sb, 'enjoy')}${otherAnswer('enj', 'enjoySubject', S.enjoy.includes('Other'), 'Enter your subject')}</div>
+        <div class="sect"><div class="lab">✅ Topics that feel easy <small>optional</small></div>${chips('et', EASY_TOPICS, 'etopics')}${otherAnswer('et', 'easyTopic', S.etopics.includes('Other'), 'Enter your topic')}</div>
+        <div class="sect"><div class="lab">🤔 Topics you struggle with <small>optional</small></div>${chips('st', TOPICS, 'stopics')}</div>
+        <div class="sect"><div class="lab">🧩 What makes studying hard?</div>${chips('dif', ['I forget what I studied', 'I get distracted easily', 'I take long to understand', 'I forget things later', 'Careless mistakes', 'New problems are hard', 'Hard to concentrate long', "Don't know where to start", 'Hard to apply what I learn'], 'diff')}</div>
+        <div class="sect"><div class="lab">⏰ Time per day</div>${chips('tim', ['10 min', '15 min', '30 min', '45 min', '60+ min'], 'time', false)}</div>
+        <div class="sect"><div class="lab">🎯 Main goal</div>${chips('gl', ['Improve overall marks', 'Score above 90%', 'Improve difficult subjects', 'Understand concepts', 'Remember longer', 'Solve faster'], 'goal', false)}</div>
+        <div class="sect"><div class="lab">✍️ Anything else you'd like Buzzy to know? <small>optional</small></div><textarea class="inp" id="f-notes" rows="2" placeholder="e.g. I love drawings & stories, or exams make me nervous...">${S.notes}</textarea></div>
+      </div>`;
+    },
+    bind() {
+      [['imp', 'improve', 1, 3], ['st', 'stopics'], ['dif', 'diff']].forEach(([i, k, m = 1, x = 99]) => bindChips(i, k, true, x));
+      bindChips('eas', 'easy', true, 99, () => syncOtherAnswer('eas', S.easy.includes('Other')));
+      bindOtherAnswer('eas', 'easySubject', () => S.easy.includes('Other'));
+      bindChips('har', 'hard', true, 99, () => syncOtherAnswer('har', S.hard.includes('Other')));
+      bindOtherAnswer('har', 'hardSubject', () => S.hard.includes('Other'));
+      bindChips('enj', 'enjoy', true, 99, () => syncOtherAnswer('enj', S.enjoy.includes('Other')));
+      bindOtherAnswer('enj', 'enjoySubject', () => S.enjoy.includes('Other'));
+      bindChips('et', 'etopics', true, 99, () => syncOtherAnswer('et', S.etopics.includes('Other')));
+      bindOtherAnswer('et', 'easyTopic', () => S.etopics.includes('Other'));
+      bindChips('tim', 'time', false);
+      bindChips('gl', 'goal', false);
+      const nt = $('#f-notes');
+      if (nt) nt.oninput = e => { S.notes = e.target.value; };
+    },
+    // Guides the user through all required learning-style questions before enabling Continue
+    valid: () => S.improve.length > 0 && S.easy.length > 0 &&
+      (!S.easy.includes('Other') || S.otherAnswers.easySubject.trim()) &&
+      (!S.etopics.includes('Other') || S.otherAnswers.easyTopic.trim()) &&
+      S.hard.length > 0 && (!S.hard.includes('Other') || S.otherAnswers.hardSubject.trim()) &&
+      S.enjoy.length > 0 && (!S.enjoy.includes('Other') || S.otherAnswers.enjoySubject.trim()) &&
+      S.diff.length > 0 && !!S.time && !!S.goal
+  }
+];
+
+STEPS.push({
+  id: 'marks',
+  render: () => `${head('Recent marks', 'Optional. Helps Buzzy pick your starting level.')}<div class="pop">
+    <div class="chips" style="margin-bottom:14px">
+      <button class="row ${S.mode == 'enter' ? 'on' : ''}" data-m="enter" style="width:calc(50% - 5px);flex-direction:column;align-items:flex-start;margin:0"><span class="ic" style="background:var(--surf);color:var(--coral)">✏️</span><b>Enter marks</b><small>Type your scores</small></button>
+      <button class="row ${S.mode == 'upload' ? 'on' : ''}" data-m="upload" style="width:calc(50% - 5px);flex-direction:column;align-items:flex-start;margin:0"><span class="ic" style="background:var(--ok)">📄</span><b>Upload card</b><small>PDF, JPG or PNG</small></button>
+    </div>
+    <div id="mk">${marksBody()}</div>
+    <div class="say"><span class="f">🔒</span><span>Only used to suggest where to start. Real play data will correct it over time.</span></div>
+  </div>`,
+  bind() {
+    $$('[data-m]').forEach(b => b.onclick = () => {
+      S.mode = b.dataset.m;
+      $$('[data-m]').forEach(x => x.classList.toggle('on', x == b));
+      $('#mk').innerHTML = marksBody();
+      bindMarks();
+      validate();
+    });
+    bindMarks();
+  },
+  valid: () => 1,
+  opt: 1
+});
+
+function marksBody() {
+  const M = S.marks;
+  if (S.mode == 'upload') {
+    return `<label class="stagebox" style="min-height:190px;cursor:pointer;gap:8px"><div style="font-size:54px;animation:bob 2s infinite">☁️</div><b style="font-family:var(--hd);color:var(--hc);font-size:18px">Tap to choose a file</b><small>PDF, JPG or PNG, up to 10 MB</small><input id="file" type="file" accept=".pdf,image/*" hidden></label><div id="fi">${S.file ? fileRow() : ''}</div>`;
+  }
+  return `<div class="sect"><div class="lab">Overall % in last exam</div><input class="inp" id="m-pct" type="number" inputmode="numeric" min="0" max="100" placeholder="e.g. 78" value="${M.pct}"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" class="sect">
+      <div><div class="lab">➗ Maths</div><input class="inp" id="m-maths" type="number" inputmode="numeric" placeholder="%" value="${M.maths}"></div>
+      <div><div class="lab">🔬 Science</div><input class="inp" id="m-sci" type="number" inputmode="numeric" placeholder="%" value="${M.sci}"></div>
+    </div>
+    <div class="sect"><div class="lab">📈 Scored highest in</div><div class="chips" id="m-high">${SUBS.slice(0, 4).map(s => `<button class="chip ${M.high == s ? 'on' : ''}" data-v="${s}">${s}</button>`).join('')}</div></div>
+    <div class="sect"><div class="lab">📉 Scored lowest in</div><div class="chips" id="m-low">${SUBS.slice(0, 4).map(s => `<button class="chip ${M.low == s ? 'on' : ''}" data-v="${s}">${s}</button>`).join('')}</div></div>
+    <div class="sect"><div class="lab">📝 Exam type</div><div class="chips" id="m-type">${['Unit Test', 'Monthly Test', 'Quarterly', 'Half-Yearly', 'Annual'].map(s => `<button class="chip ${M.type == s ? 'on' : ''}" data-v="${s}">${s}</button>`).join('')}</div></div>
+    <div class="sect"><div class="lab">📅 When was it?</div><input class="inp" id="m-when" type="month" value="${M.when}"></div>`;
+}
+
+const fileRow = () => `<div class="row on" style="margin-top:10px"><span class="ic" style="background:var(--warn)">📕</span><div><b style="font-size:15px">${S.file.name}</b><small>${(S.file.size / 1048576).toFixed(1)} MB · attached</small></div><button class="ib" style="margin-left:auto;width:34px;height:34px;font-size:16px" id="rmf">✕</button></div>`;
+
+function bindMarks() {
+  const M = S.marks;
+  [['pct'], ['maths'], ['sci'], ['when']].forEach(([k]) => {
+    const e = $('#m-' + k);
+    if (e) e.oninput = () => { M[k] = e.value; validate(); };
+  });
+  ['high', 'low', 'type'].forEach(k => {
+    const e = $('#m-' + k);
+    if (e) e.onclick = ev => {
+      const b = ev.target.closest('.chip');
+      if (!b) return;
+      M[k] = b.dataset.v;
+      $$('.chip', e).forEach(c => c.classList.toggle('on', c == b));
+      validate();
+    };
+  });
+  const f = $('#file');
+  if (f) f.onchange = () => {
+    if (f.files[0]) {
+      S.file = { name: f.files[0].name, size: f.files[0].size };
+      $('#fi').innerHTML = fileRow();
+      $('#rmf').onclick = () => { S.file = null; $('#fi').innerHTML = ''; validate(); };
+      confetti(10);
+      validate();
+    }
+  };
+  const r = $('#rmf');
+  if (r) r.onclick = () => { S.file = null; $('#fi').innerHTML = ''; validate(); };
+}
+
+// Self-perception step
+const SELFQ = [
+  ['mem', '🧠 How good is your memory?', ['Excellent', 'Good', 'Average', 'Needs work'], [95, 75, 55, 35]],
+  ['conc', '⏳ How long can you focus on one thing?', ['<5 min', '5-10 min', '10-20 min', '20-30 min', '30+ min'], [20, 40, 60, 80, 95]],
+  ['yest', '📆 Remembering what you learned yesterday?', ['Very easily', 'Somewhat easily', 'With difficulty', 'I forget it'], [95, 70, 40, 20]],
+  ['det', '🔍 Noticing small details?', ['Excellent', 'Good', 'Average', 'Needs work'], [95, 75, 55, 35]],
+  ['conf', '💪 Confidence with unfamiliar problems?', ['Very confident', 'Confident', 'Sometimes', 'Not confident'], [95, 75, 50, 25]],
+  ['spd', '⚡ How quickly do you understand new ideas?', ['Very quickly', 'Quickly', 'Average', 'Need more time'], [95, 75, 55, 35]]
+];
+
+STEPS.push({
+  id: 'self',
+  render: () => `${head('How do you see yourself?', "Just your gut feeling. We'll compare with real play later.")}<div class="pop">${SELFQ.map(([k, q, o]) => `<div class="sect" id="sq-${k}"><div class="lab">${q}</div><div class="chips" data-k="${k}">${o.map((x, i) => `<button class="chip ${S.self[k] === i ? 'on' : ''}" data-i="${i}">${x}</button>`).join('')}</div></div>`).join('')}</div>`,
+  bind() {
+    $$('[data-k]').forEach(el => el.onclick = e => {
+      const b = e.target.closest('.chip');
+      if (!b) return;
+      S.self[el.dataset.k] = +b.dataset.i;
+      $$('.chip', el).forEach(c => c.classList.toggle('on', c == b));
+      validate();
+    });
+  },
+  valid: () => 1,
+  opt: 1
+});
+
+// ========================================================
+// BRAIN MINI-GAMES
+// ========================================================
+const stg = h => { $('#stage').innerHTML = `<div class="scr">${h}</div>`; };
+const sh = a => [...a].sort(() => Math.random() - 0.5);
+const now = () => performance.now();
+
+function gameIntro(tag, emo, title, desc, start) {
+  bee.gtext = emo + ' ' + title + '. ' + desc;
+  stg(`<div class="pop"><div class="hero"><span class="badge">${tag}</span><h1 style="margin-top:8px">${emo} ${title}</h1><p>${desc}</p></div><div class="say"><span class="f">🌱</span><span>This is a learning check, not an exam. No pressure!</span></div><button class="btn pri" style="width:100%" id="go">Start ▶</button><button class="btn sec" style="width:100%;margin-top:9px" id="skip-games">Skip all games</button></div>`);
+  $('#go').onclick = start;
+  $('#skip-games').onclick = skipGames;
+}
+
+function skipGames() {
+  dir = 1;
+  idx = STEPS.findIndex(s => s.id == 'result');
+  render();
+}
+
+function setBar(h) { $('#bar').hidden = !h; }
+
+function quiz(items, cb, tag) {
+  let i = 0, ok = 0, t = [], rs = [];
+  const show = () => {
+    const it = items[i];
+    const o = sh(it.o.map((x, j) => [x, j == 0]));
+    const t0 = now();
+    stg(`<div class="pop"><div class="head" style="margin-bottom:8px"><span class="badge">${tag} ${i + 1}/${items.length}</span></div><div class="stagebox"><div style="font-size:60px">${it.e || '🤔'}</div><h2 style="font-size:24px">${it.q}</h2><div class="opts">${o.map(([x, c]) => `<button class="opt" data-c="${c ? 1 : 0}">${x}</button>`).join('')}</div></div></div>`);
+    $$('.opt').forEach(b => b.onclick = () => {
+      $$('.opt').forEach(x => {
+        x.disabled = 1;
+        if (x.dataset.c == '1') x.classList.add('right');
+      });
+      if (b.dataset.c == '1') {
+        sfx.right();
+        bee.react('right');
+        ok++;
+      } else {
+        sfx.wrong();
+        bee.react('wrong');
+        b.classList.add('wrong');
+      }
+      rs.push(b.dataset.c == '1');
+      t.push(now() - t0);
+      setTimeout(() => {
+        i++;
+        i < items.length ? show() : cb(ok / items.length, t, ok, rs);
+      }, 900);
+    });
+  };
+  show();
+}
+
+const WORDS = 'Apple River Tiger Candle Window Rocket Pencil Cloud Garden Bridge Mango Lion Violin Mirror Sailor'.split(' ');
+
+// ========================================================
+// RESULTS & PROFILE SUMMARY
+// ========================================================
+const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
+
+function calc() {
+  const r = S.res, p = x => x == null ? null : Math.round(x * 100);
+  const spdT = ((r.logT || 5000) + (r.acadT || 5000)) / 2;
+  const m = {
+    Memory: p(r.mem),
+    Attention: p(r.att),
+    Observation: p(r.obs),
+    'Logical reasoning': p(r.log),
+    Maths: p(r.maths),
+    Science: p(r.sci)
+  };
+  m.speed = (r.logT == null && r.acadT == null) ? null : Math.round(clamp(100 - (spdT - 3000) / 70));
+  m.rt = Math.round(r.attRT || 0);
+  return m;
+}
+
+function selfGap(m) {
+  const g = (k, a) => S.self[k] == null || a == null || isNaN(a) ? null : SELFQ.find(q => q[0] == k)[3][S.self[k]] - a;
+  const rows = [
+    ['Memory', g('mem', m.Memory)],
+    ['Focus', g('conc', m.Attention)],
+    ['Details', g('det', m.Observation)],
+    ['Confidence', g('conf', (m['Logical reasoning'] + (m.Maths + m.Science) / 2) / 2)]
+  ].filter(x => x[1] != null);
+
+  return rows.map(([k, d]) => `<div class="row" style="margin-bottom:7px"><span class="ic" style="background:${Math.abs(d) <= 20 ? 'var(--ok)' : d > 0 ? 'var(--warn)' : '#e1e0ff'}">${Math.abs(d) <= 20 ? '🎯' : d > 0 ? '🔭' : '🌟'}</span><div><b style="font-size:15px">${k}</b><small>${Math.abs(d) <= 20 ? 'Your view matches your play' : d > 0 ? "You rated yourself higher than you scored. We'll build it up." : "You're better than you think!"}</small></div></div>`).join('');
+}
+
+const OBS = ['Memory accuracy', 'Short-term recall', 'Long-term retention', 'Forgetting rate', 'Attention accuracy', 'Sustained attention', 'Response time', 'Learning speed', 'Concept understanding', 'Problem-solving accuracy', 'Logical reasoning', 'Observation accuracy', 'Error frequency', 'Repeated mistakes', 'Revision performance', 'Knowledge retention', 'Topic mastery', 'Consistency', 'Daily engagement', 'Session completion', 'Skipping frequency', 'Difficulty adaptation', 'Confidence vs accuracy', 'Improvement over time', 'Fatigue signs'];
+const NOW = [0, 1, 4, 5, 6, 7, 8, 9, 10, 11, 12, 22];
+const LV = p => p == null ? { c: '#8a98ad', t: 'Not played', e: '💤' } : p >= 70 ? { c: '#1fae52', t: 'Super!', e: '🌟' } : p >= 40 ? { c: '#f29a0c', t: 'Growing', e: '🌱' } : { c: '#f0443a', t: "Let's practise", e: '💪' };
+const SK = [['Memory', '🧠', 'Memory'], ['Attention', '🎯', 'Focus'], ['Observation', '🔍', 'Look'], ['Logical reasoning', '🧩', 'Logic'], ['Maths', '➗', 'Maths'], ['Science', '🔬', 'Science']];
+const TIPS = {
+  Memory: 'Turn the words into a silly story. Funny pictures stick in your brain! 📖',
+  Attention: 'Take 3 slow breaths, then focus on one thing for 2 minutes. 🌬️',
+  Observation: 'Play "I spy" on your way to school and notice 5 new things. 👀',
+  'Logical reasoning': 'Find patterns in numbers, like the steps on a staircase. 🔢',
+  Maths: 'Ten minutes with Buzzy every day makes numbers friendlier. ➗',
+  Science: 'Ask "why?" about one thing every day. 🔬'
+};
+
+function radar(m) {
+  const cx = 120, cy = 120, R = 78;
+  const pt = (i, p) => {
+    const a = (-90 + i * 60) * Math.PI / 180;
+    return [cx + R * p / 100 * Math.cos(a), cy + R * p / 100 * Math.sin(a)];
+  };
+  const ring = p => SK.map((_, i) => pt(i, p).map(n => n.toFixed(1)).join(',')).join(' ');
+  const data = SK.map(([k], i) => pt(i, m[k] || 0).map(n => n.toFixed(1)).join(',')).join(' ');
+  return `<svg viewBox="0 0 240 240" class="rad" role="img" aria-label="Skill map"><g fill="none" stroke="var(--line)" stroke-width="1.5">${[25, 50, 75, 100].map(p => `<polygon points="${ring(p)}"/>`).join('')}${SK.map((_, i) => `<line x1="120" y1="120" x2="${pt(i, 100)[0].toFixed(1)}" y2="${pt(i, 100)[1].toFixed(1)}"/>`).join('')}</g>
+    <polygon class="rp" points="${data}" fill="rgba(43,184,255,.3)" stroke="#2bb8ff" stroke-width="3" stroke-linejoin="round"/>
+    ${SK.map(([k], i) => { const [x, y] = pt(i, m[k] || 0), l = LV(m[k]); return `<circle class="rd" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${l.c}" stroke="#fff" stroke-width="2" style="animation-delay:${0.9 + i * 0.1}s"/>`; }).join('')}
+    ${SK.map(([k, e, s], i) => { const [x, y] = pt(i, 128), l = LV(m[k]); return `<text x="${x.toFixed(1)}" y="${(y - 2).toFixed(1)}" text-anchor="middle" font-size="15">${e}</text><text x="${x.toFixed(1)}" y="${(y + 12).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" style="fill:${l.c}">${s} ${m[k] == null ? '' : m[k] + '%'}</text>`; }).join('')}</svg>`;
+}
+
+function donut(k, e, s, p) {
+  const l = LV(p), C = 2 * Math.PI * 34;
+  return `<div class="rg"><svg viewBox="0 0 90 90"><circle cx="45" cy="45" r="34" fill="none" stroke="var(--line)" stroke-width="10"/><circle class="rgc" cx="45" cy="45" r="34" fill="none" stroke="${l.c}" stroke-width="10" stroke-linecap="round" transform="rotate(-90 45 45)" stroke-dasharray="${((p || 0) / 100 * C).toFixed(1)} ${C.toFixed(1)}" style="--C:${C.toFixed(1)}"/><text x="45" y="53" text-anchor="middle" font-size="22">${e}</text></svg><b>${s}</b><em style="color:${l.c}">${p == null ? '–' : p + '%'}</em><small>${l.t}</small></div>`;
+}
+
+const hbar = (k, e, p) => {
+  const l = LV(p);
+  return `<div class="met"><b>${e} ${k}</b><em style="color:${l.c}">${p == null ? '–' : p + '%'} ${l.e}</em><div class="mb"><i data-w="${p || 0}" style="background:${l.c}"></i><u></u></div></div>`;
+};
+
+function gauge(p) {
+  const l = LV(p);
+  const pt = q => [100 - 80 * Math.cos(q / 100 * Math.PI), 100 - 80 * Math.sin(q / 100 * Math.PI)];
+  const arc = (a, b, c) => {
+    const A = pt(a), B = pt(b);
+    return `<path d="M${A[0].toFixed(1)} ${A[1].toFixed(1)} A80 80 0 0 1 ${B[0].toFixed(1)} ${B[1].toFixed(1)}" fill="none" stroke="${c}" stroke-width="16"/>`;
+  };
+  return `<svg viewBox="0 0 200 128" class="gau" role="img" aria-label="Learning speed">${arc(0, 40, '#f0443a')}${arc(40, 70, '#f29a0c')}${arc(70, 100, '#1fae52')}<g class="nd" style="transform:rotate(${-90 + (p || 0) * 1.8}deg)"><line x1="100" y1="100" x2="100" y2="34" stroke="var(--hc)" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="9" fill="var(--hc)"/></g><text x="100" y="124" text-anchor="middle" font-size="18" font-weight="700" style="fill:${l.c}">${p == null ? '–' : p + '%'} ${l.e}</text></svg>`;
+}
+
+const trail = (lab, rs) => `<div class="trail"><b>${lab}</b>${(rs || []).map((o, i) => `<span class="${o ? 'y' : 'n'}" style="animation-delay:${0.8 + i * 0.12}s">${o ? '✓' : '✗'}</span>`).join('') || '<small>Not played</small>'}</div>`;
+
+STEPS.push({
+  id: 'result',
+  full: 1,
+  render() {
+    const m = calc();
+    const got = SK.map(x => m[x[0]]).filter(v => v != null);
+    const played = got.length > 0;
+    const sc = Object.keys(S.self).length;
+    const bd = [
+      ['🎨', 'Avatar Artist', Object.keys(S.av.t).filter(k => k != 'bgAuto').length >= 3],
+      ['🤳', 'Selfie Star', !!S.av.photo],
+      ['🧭', 'Brave Explorer', true],
+      ['💬', 'Honest Hero', sc >= 4]
+    ];
+    const earned = bd.filter(x => x[2]).length;
+    const avg = played ? Math.round(got.reduce((a, b) => a + b) / got.length) : null;
+    const lv = avg == null || avg < 40 ? ['Level 1', 'Seedling', '🌱'] : avg < 70 ? ['Level 2', 'Sapling', '🌿'] : ['Level 3', 'Tree', '🌳'];
+    const ranked = SK.filter(x => m[x[0]] != null).sort((x, y) => m[y[0]] - m[x[0]]);
+    const low = ranked.filter(x => m[x[0]] < 50).slice(-3).reverse();
+    const customAnswers = [
+      ['Board', S.otherAnswers.board, S.board === 'Other'],
+      ['Medium of instruction', S.otherAnswers.medium, S.medium === 'Other'],
+      ['Preferred learning language', S.otherAnswers.lang, S.lang === 'Other'],
+      ['Subject studied', S.otherAnswers.subjects, S.subs.includes('Other')],
+      ['Easiest subject', S.otherAnswers.easySubject, S.easy.includes('Other')],
+      ['Difficult subject', S.otherAnswers.hardSubject, S.hard.includes('Other')],
+      ['Favourite subject', S.otherAnswers.enjoySubject, S.enjoy.includes('Other')],
+      ['Easy topic', S.otherAnswers.easyTopic, S.etopics.includes('Other')]
+    ].filter(([, value, on]) => on && value.trim()).map(([l, v]) => [l, v]);
+
+    setTimeout(() => {
+      $$('.mb i').forEach(i => i.style.width = i.dataset.w + '%');
+      confetti(played ? 90 : 30);
+    }, 600);
+
+    return `<div class="pop">${avHTML(S.av, 'xl')}<div style="text-align:center"><h1 style="font-size:30px">${nm()}'s Sprout profile</h1><p style="margin:4px 0 12px;color:var(--mute)">Class ${S.cls || '–'} · ${S.board || 'General'}${S.state ? ' · ' + S.state : ''} · ${S.lang || 'English'} · ${S.time || '15 min'} a day</p></div>
+      <div class="hero"><span class="badge" style="color:var(--coral)">${lv[0]}</span><h1 style="margin-top:8px">${lv[2]} You start as a ${lv[1]}!</h1><p>${played ? `Strongest: <b>${ranked[0][2]}</b>${ranked[1] ? ' and <b>' + ranked[1][2] + '</b>' : ''}.` + (low.length ? ` Buzzy will help you grow <b>${low.map(x => x[2]).join(', ')}</b>.` : ' No weak spots today!') : 'Your profile is ready. Buzzy will keep learning about you as you go!'}</p></div>
+      ${played ? `<div class="sect" style="margin-top:18px"><div class="lab">🗺️ Your brain map</div><div class="gc">${radar(m)}</div><div class="legend"><span><i style="background:#1fae52"></i>Super 70+</span><span><i style="background:#f29a0c"></i>Growing 40-69</span><span><i style="background:#f0443a"></i>Let's practise</span></div></div>
+      <div class="sect"><div class="lab">🔵 Memory, focus and eyes</div><div class="gc rgs">${donut('Memory', '🧠', 'Memory', m.Memory)}${donut('Attention', '🎯', 'Focus', m.Attention)}${donut('Observation', '🔍', 'Observation', m.Observation)}</div></div>
+      <div class="sect"><div class="lab">📊 Thinking and school <small>dashed line = goal 70%</small></div><div class="gc">${hbar('Logic', '🧩', m['Logical reasoning'])}${hbar('Maths', '➗', m.Maths)}${hbar('Science', '🔬', m.Science)}</div></div>
+      <div class="sect"><div class="lab">⚡ Learning speed</div><div class="gc" style="text-align:center">${gauge(m.speed)}<div class="chips" style="justify-content:center"><span class="chip">⏱️ Reaction ${m.rt || '-'} ms</span><span class="chip">🛑 Distraction control ${Math.round((S.res.inhib ?? 1) * 100)}%</span></div></div></div>
+      <div class="sect"><div class="lab">✅ Your answers</div><div class="gc">${trail('🧩 Puzzles', S.res.logRs)}${trail('🎓 School', S.res.acRs)}</div></div>
+      ${low.length ? `<div class="sect"><div class="lab">🔴 Let's grow these together!</div>${low.map(x => `<div class="row tip"><span class="ic" style="background:#f0443a22">${x[1]}</span><div><b>${x[0]} · ${m[x[0]]}%</b><small>${TIPS[x[0]]}</small></div></div>`).join('')}</div>` : `<div class="say"><span class="f">🏆</span><span>No red zones today. Amazing, ${nm()}!</span></div>`}
+      <div class="sect"><div class="lab">You vs the games</div>${selfGap(m) || '<small>You skipped the self check. That is fine.</small>'}</div>` : ''}
+      <div class="sect"><div class="lab">Your stickers <small>${earned} of ${bd.length} won</small></div><div class="stk2">${bd.map(([e, n, o], i) => `<div class="sticker ${o ? '' : 'lock'}" style="animation-delay:${i * 0.1 + 0.6}s"><b>${o ? e : '🔒'}</b>${n}</div>`).join('')}</div></div>
+      <div class="sect"><div class="lab">Your goals</div><div class="chips">${[...S.improve, S.goal].filter(Boolean).map(x => `<span class="chip on" style="animation:none">${x}</span>`).join('') || '<small>None yet</small>'}</div></div>
+      ${customAnswers.length ? `<div class="sect"><div class="lab">Your custom answers</div><div class="chips">${customAnswers.map(([label, value]) => `<span class="chip on" style="animation:none">${label}: ${escHTML(value)}</span>`).join('')}</div></div>` : ''}
+      <button class="btn sec" style="width:100%" id="rst">↺ Start over</button>
+    </div>`;
+  },
+  bind() {
+    $('#rst').onclick = () => location.reload();
+  },
+  valid: () => 1
+});
+
+// ========================================================
+// STEP ENGINE & GRANULAR TUTORING HINTS (NO SKIPPED DETAILS)
+// ========================================================
+let idx = 0, dir = 1;
+const TOTAL = STEPS.findIndex(s => s.id == 'result');
+
+function validate() {
+  clearTimeout(window._vt);
+  window._vt = setTimeout(() => bee.refresh(), 320);
+  const st = STEPS[idx];
+  $('#next').disabled = !(st.valid ? st.valid() : 1);
+}
+
+function render() {
+  const st = STEPS[idx];
+  const full = st.full;
+  const isG = st.game && st.id != 'intro';
+  $('#top').hidden = !!full || !!st.top0;
+  $('#fill').style.width = (idx / TOTAL * 100) + '%';
+  $('#badge').textContent = idx + '/' + TOTAL;
+  $('#back').disabled = idx == 0 || isG || st.id == 'daily';
+  $('#bar').hidden = !!full || isG;
+  $('#next').textContent = st.cta || 'Continue →';
+  $('#skip').hidden = !(st.opt || st.skipTxt);
+  $('#skip').textContent = st.skipTxt || 'Skip for now';
+
+  const h = st.render();
+  if (h != null) $('#stage').innerHTML = `<div class="scr ${dir < 0 ? 'back' : ''}">${h}</div>`;
+  meUpd();
+  st.bind && st.bind();
+  validate();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  bee.arrive(st);
+  revealSoon();
+}
+
+function go(d) {
+  dir = d;
+  sfx.whoosh();
+  bee.dash();
+  const c = $('.scr');
+  const n = () => {
+    idx = clamp(idx + d, 0, STEPS.length - 1);
+    render();
+  };
+  if (c) {
+    c.classList.add('out');
+    setTimeout(n, 230);
+  } else {
+    n();
+  }
+}
+
+$('#next').onclick = () => {
+  if (STEPS[idx].valid && !STEPS[idx].valid()) return;
+  if (idx == 1) confetti(0);
+  go(1);
+};
+$('#back').onclick = () => go(-1);
+$('#skip').onclick = () => {
+  const t = STEPS[idx].skipTo;
+  if (t) {
+    dir = 1;
+    const c = $('.scr');
+    c && c.classList.add('out');
+    setTimeout(() => {
+      idx = STEPS.findIndex(s => s.id == t);
+      render();
+    }, 230);
+  } else {
+    go(1);
+  }
+};
+
+// Confetti & background particles
+const cv = $('#cf'), cx = cv.getContext('2d');
+let P = [], run = 0;
+function fit() {
+  cv.width = innerWidth * devicePixelRatio;
+  cv.height = innerHeight * devicePixelRatio;
+}
+fit();
+addEventListener('resize', fit);
+
+function confetti(n, r) {
+  if (n >= 60) sfx.fanfare();
+  else if (n >= 10) sfx.sparkle();
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const x = r ? r.left + r.width / 2 : innerWidth / 2;
+  const y = r ? r.top + r.height / 2 : innerHeight / 3;
+  const D = devicePixelRatio;
+  const cols = ['#2bb8ff', '#fdd400', '#7ED800', '#F65A30', '#F0509B', '#4749dc'];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, s = (r ? 4 : 8) + Math.random() * 8;
+    P.push({
+      x: x * D, y: y * D,
+      vx: Math.cos(a) * s * D, vy: (Math.sin(a) * s - 5) * D,
+      c: cols[i % 6], w: (6 + Math.random() * 6) * D,
+      l: 90 + Math.random() * 40, r: Math.random() * 6
+    });
+  }
+  if (!run) { run = 1; requestAnimationFrame(tick); }
+}
+
+function tick() {
+  cx.clearRect(0, 0, cv.width, cv.height);
+  P = P.filter(p => p.l-- > 0);
+  P.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.35 * devicePixelRatio;
+    p.vx *= 0.99;
+    p.r += 0.2;
+    cx.save();
+    cx.translate(p.x, p.y);
+    cx.rotate(p.r);
+    cx.fillStyle = p.c;
+    cx.globalAlpha = Math.min(1, p.l / 30);
+    cx.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2);
+    cx.restore();
+  });
+  P.length ? requestAnimationFrame(tick) : (run = 0, cx.clearRect(0, 0, cv.width, cv.height));
+}
+
+// ========================================================
+// STEP-BY-STEP TUTORING HINTS (WALKING THROUGH EVERY DETAIL)
+// ========================================================
+const H = (id, fn) => { STEPS.find(s => s.id == id).hint = fn; };
+
+H('welcome', () => ({
+  el: '#next',
+  text: "Tap me to say hi, then press Let's go!",
+  mood: 'wave',
+  key: 'w',
+  keep: true
+}));
+
+H('who', () => {
+  if (S.name.trim().length <= 1) {
+    return { el: '#f-name', text: "Hi! What's your full name? Type it here.", mood: 'happy', key: 'n' };
+  }
+  if (!S.age) {
+    return { el: '#age', text: `Nice to meet you, ${nm()}! Tap your age.`, mood: 'wink', key: 'a' };
+  }
+  if (!S.cls) {
+    return { el: '#cls', text: 'Great! Which class are you in now?', mood: 'think', key: 'c' };
+  }
+  return { el: '#next', text: `Awesome, ${nm()}! All set — tap Continue.`, mood: 'proud', key: 'ok' };
+});
+
+H('avatar', () => {
+  if (!avDone()) {
+    return {
+      el: '#pan',
+      text: 'Pick a character you love! Then try colors, crowns & selfies.',
+      mood: 'excited',
+      key: 'p',
+      then: { text: 'Tap any character to choose it!' }
+    };
+  }
+  return { el: '#next', text: 'So cool! Customize more or tap Continue.', mood: 'cheer', key: 'd' };
+});
+
+// School: Walks sequentially through Board -> State (if State Board) -> Medium -> Language -> Subjects -> Continue!
+H('school', () => {
+  if (!S.board) {
+    return { el: '#board', text: 'First, pick your school board!', mood: 'think', key: 'sb' };
+  }
+  if (S.board === 'State Board' && S.state.trim().length <= 1) {
+    return { el: '#f-state', text: 'Which state board is your school in?', mood: 'happy', key: 'sst' };
+  }
+  if (!S.medium) {
+    return { el: '#med', text: 'What is your medium of instruction at school?', mood: 'happy', key: 'sm' };
+  }
+  if (!S.lang) {
+    return { el: '#lng', text: 'Which language do you prefer learning in?', mood: 'wink', key: 'sl' };
+  }
+  if (!S.subs.length) {
+    return { el: '#subs', text: 'Pick the subjects you study!', mood: 'excited', key: 'ssub' };
+  }
+  return { el: '#next', text: 'Syllabus matched! Tap Continue.', mood: 'proud', key: 'sok' };
+});
+
+// Goals: Walks sequentially through Improve -> Easiest -> Hardest -> Enjoy -> Struggles -> Time -> Main Goal -> Continue!
+H('goals', () => {
+  if (!S.improve.length) {
+    return { el: '#imp', text: 'What do you want to improve most? Pick up to 3!', mood: 'excited', key: 'gi' };
+  }
+  if (!S.easy.length) {
+    return { el: '#eas', text: 'Which subjects feel easiest for you?', mood: 'happy', key: 'ge' };
+  }
+  if (!S.hard.length) {
+    return { el: '#har', text: 'Which subjects feel trickiest?', mood: 'encourage', key: 'gh' };
+  }
+  if (!S.enjoy.length) {
+    return { el: '#enj', text: 'Which subjects do you enjoy the most?', mood: 'cheer', key: 'gen' };
+  }
+  if (!S.diff.length) {
+    return { el: '#dif', text: 'What makes studying hard sometimes? Pick any!', mood: 'think', key: 'gdif' };
+  }
+  if (!S.time) {
+    return { el: '#tim', text: 'How much time can you learn each day?', mood: 'happy', key: 'gt' };
+  }
+  if (!S.goal) {
+    return { el: '#gl', text: "What's your main goal? Dream big! 🚀", mood: 'encourage', key: 'gg' };
+  }
+  return { el: '#next', text: 'Super choices! Tap Continue.', mood: 'proud', key: 'gdone' };
+});
+
+// Marks: Guides step-by-step if user enters marks, while keeping Skip clearly highlighted if optional
+H('marks', () => {
+  if (S.mode === 'upload') {
+    if (!S.file) {
+      return { el: '#mk', text: 'Tap the cloud to upload your report card, or Skip!', mood: 'wink', key: 'mu1' };
+    }
+    return { el: '#next', text: 'Report card attached! Tap Continue.', mood: 'proud', key: 'mu2' };
+  }
+  const M = S.marks;
+  if (!M.pct && !M.maths && !M.sci && !M.high && !M.low && !M.type) {
+    return {
+      el: '#m-pct',
+      text: 'Enter your overall % here, or tap Skip if you prefer!',
+      mood: 'wink',
+      key: 'mp1',
+      then: { el: '#skip', text: 'No marks handy? Skipping is totally fine!' }
+    };
+  }
+  if (!M.maths || !M.sci) {
+    return { el: '#m-maths', text: 'Add your Maths & Science scores too!', mood: 'happy', key: 'mp2' };
+  }
+  if (!M.high) {
+    return { el: '#m-high', text: 'Which subject did you score highest in?', mood: 'excited', key: 'mp3' };
+  }
+  if (!M.low) {
+    return { el: '#m-low', text: 'And which subject had the lowest score?', mood: 'encourage', key: 'mp4' };
+  }
+  if (!M.type) {
+    return { el: '#m-type', text: 'Which exam type was this?', mood: 'think', key: 'mp5' };
+  }
+  return { el: '#next', text: 'Thanks for sharing! Tap Continue.', mood: 'proud', key: 'mpok' };
+});
+
+// Self-check: Guides through all 6 self-perception questions in order before Continue
+H('self', () => {
+  const nextQ = SELFQ.find(([k]) => S.self[k] == null);
+  if (nextQ) {
+    const [k, q] = nextQ;
+    const cleanQ = q.replace(/^\S+\s/, '');
+    return { el: `#sq-${k}`, text: cleanQ, mood: 'wink', key: 'se_' + k };
+  }
+  return { el: '#next', text: 'All answered! Tap Continue.', mood: 'cheer', key: 'se_ok' };
+});
+
+H('result', () => ({
+  el: null,
+  text: `Wow, ${nm()}! Look at your results. Red just means "let's practise". Every expert started there! 💪`,
+  mood: 'cheer',
+  key: 'r'
+}));
+
+addEventListener('scroll', () => {
+  $('#bg').style.transform = `translateY(${-scrollY * 0.3}px)`;
+}, { passive: true });
+
+let rvT = 0;
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting || e.target._r) return;
+  e.target._r = 1;
+  if (performance.now() - rvT > 120) e.target.classList.add('rev');
+}), { threshold: 0.12 });
+
+function revealSoon() {
+  setTimeout(() => {
+    rvT = performance.now();
+    $$('.scr .sect, .scr .gc').forEach(e => io.observe(e));
+  }, 900);
+}
+
+// Initialize background bubbles, stars, and Buzzy
+(function () {
+  const b = $('#bg');
+  const c = ['#2bb8ff', '#fdd400', '#7ED800', '#F0509B', '#a3a5ff'];
+  for (let i = 0; i < 18; i++) {
+    const e = document.createElement('i');
+    const s = 20 + Math.random() * 60;
+    e.style.cssText = `left:${Math.random() * 100}%;width:${s}px;height:${s}px;background:${c[i % 5]};animation-duration:${14 + Math.random() * 18}s;animation-delay:-${Math.random() * 25}s`;
+    b.append(e);
+  }
+  for (let i = 0; i < 40; i++) {
+    const e = document.createElement('b');
+    e.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;animation-delay:-${Math.random() * 3}s`;
+    b.append(e);
+  }
+})();
+
+bee.init();
+render();
+</script>
+<script type="module" src="./get-details-flow.js"></script>
+</body>
+</html>

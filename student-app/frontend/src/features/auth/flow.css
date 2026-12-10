@@ -1,0 +1,242 @@
+:root {
+  color-scheme: light;
+  font-family: "Nunito Sans", system-ui, sans-serif;
+  color: #07262b;
+  background: #d6f1ff;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px 16px;
+  background:
+    radial-gradient(60% 40% at 15% 0, #d6f1ff, transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, #fff3c4, transparent 70%),
+    #eef8ff;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+a {
+  color: #0b4a9e;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 3px solid #2bb8ff;
+  outline-offset: 3px;
+}
+
+.flow-card {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  padding: clamp(20px, 5vw, 36px);
+  border: 1px solid #cfdfe6;
+  border-radius: 28px;
+  background: rgb(255 255 255 / 90%);
+  box-shadow: 0 14px 40px rgb(11 74 158 / 12%);
+}
+
+.flow-brand {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #0b4a9e;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.flow-card h1 {
+  margin: 0 0 8px;
+  color: #0b4a9e;
+  font: 700 clamp(1.6rem, 5vw, 2rem) / 1.15 Quicksand, system-ui, sans-serif;
+}
+
+.flow-intro {
+  margin: 0 0 22px;
+  color: #4a5a64;
+  line-height: 1.55;
+}
+
+.flow-field {
+  display: grid;
+  gap: 7px;
+  margin: 16px 0;
+}
+
+.flow-field label {
+  font-weight: 750;
+}
+
+.flow-field input,
+.flow-field select,
+.flow-field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 13px;
+  border: 1px solid #cfdfe6;
+  border-radius: 12px;
+  color: #07262b;
+  background: #fff;
+}
+
+.flow-field textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.flow-help {
+  margin: 0;
+  color: #4a5a64;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.flow-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 18px 0;
+  line-height: 1.5;
+}
+
+.flow-check input {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: #0b4a9e;
+}
+
+.flow-button {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 10px;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(135deg, #2bb8ff, #5b6cff);
+  box-shadow: 0 4px 0 #0b4a9e;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+a.flow-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+
+.flow-inline-button {
+  min-height: 32px;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border: 1px dashed #0b4a9e;
+  border-radius: 999px;
+  color: #0b4a9e;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.flow-inline-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.flow-button:disabled {
+  opacity: 0.68;
+  cursor: wait;
+}
+
+.flow-button--secondary {
+  color: #0b4a9e;
+  background: #eef6fb;
+  box-shadow: none;
+}
+
+.flow-link-code {
+  margin: 8px 0;
+  text-align: center;
+}
+
+.flow-link-code code {
+  display: inline-block;
+  padding: 10px 14px;
+  border: 1px dashed #0b4a9e;
+  border-radius: 10px;
+  color: #0b4a9e;
+  background: #fff;
+  font-size: 1.05rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.flow-button[aria-busy="true"]::after {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  margin-left: 10px;
+  border: 2px solid rgb(255 255 255 / 55%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  content: "";
+  vertical-align: -2px;
+  animation: flow-spin 0.7s linear infinite;
+}
+
+.flow-notice,
+.flow-error,
+.flow-success {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  line-height: 1.5;
+}
+
+.flow-notice {
+  color: #33475b;
+  background: #eef6fb;
+}
+
+.flow-error {
+  color: #8d1c24;
+  background: #ffe8e8;
+}
+
+.flow-success {
+  color: #195b30;
+  background: #e4f7ea;
+}
+
+.flow-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-top: 20px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@keyframes flow-spin {
+  to { transform: rotate(360deg); }
+}

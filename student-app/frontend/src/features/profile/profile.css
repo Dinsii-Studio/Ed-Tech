@@ -1,0 +1,148 @@
+/* Profile + Subscription */
+.profile-avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff8d6, #ffc83d 60%, #ff8a1f);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.7), 0 6px 0 rgba(0, 0, 0, 0.25);
+  font-size: 2.8rem;
+}
+
+.profile-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 260px;
+}
+
+.profile-name input {
+  width: 100%;
+  min-width: 0;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.18);
+  font: 800 1.5rem var(--font-head);
+}
+
+.profile-name input:focus {
+  outline: 3px solid rgba(255, 255, 255, 0.7);
+}
+
+.profile-plan {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.profile-plan .ds-tag {
+  color: #fff;
+  background: var(--purple);
+}
+
+.sub-hero__icon {
+  font-size: 3rem;
+  animation: ds-bob 2.4s ease-in-out infinite;
+}
+
+.sub-plans {
+  display: grid;
+  gap: 14px;
+}
+
+.sub-plan {
+  position: relative;
+  padding: 16px;
+  border-radius: 24px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.sub-plan--plus {
+  background: linear-gradient(145deg, var(--purple), var(--purple-2));
+  box-shadow: 0 5px 0 #3c1290;
+}
+
+.sub-plan--family {
+  color: #3a2400;
+  background: linear-gradient(145deg, #ffb300, #ff7b00);
+  box-shadow: 0 5px 0 #a64800;
+}
+
+.sub-plan--family .ds-muted {
+  color: #5c3a00;
+}
+
+.sub-plan.is-current {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.sub-plan h2 {
+  margin: 0;
+}
+
+.sub-plan__tag {
+  position: absolute;
+  top: -10px;
+  right: 14px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  color: var(--gold-ink);
+  background: var(--gold);
+  font: 800 0.68rem var(--font-head);
+  letter-spacing: 0.08em;
+}
+
+.sub-plan__price {
+  margin: 6px 0 2px;
+}
+
+.sub-plan__price b {
+  font: 800 2rem var(--font-head);
+}
+
+.sub-plan ul {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sub-plan--family .ds-btn {
+  color: #ffd84a;
+  background: #3a2400;
+  box-shadow: 0 5px 0 #1f1300;
+}
+
+.sub-plan--plus .ds-btn {
+  color: var(--purple-2);
+  background: #fff;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.25);
+}
+
+.sub-faq {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.sub-faq summary {
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sub-faq p {
+  margin: 6px 0 0;
+}
+
+@media (min-width: 900px) {
+  .sub-plans {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

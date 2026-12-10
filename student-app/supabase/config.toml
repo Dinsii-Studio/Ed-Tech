@@ -1,0 +1,4 @@
+# Local Supabase CLI settings will be added with database-owner approval.
+# No project ID, schema, or database connection is configured in this foundation.
+[functions.health]
+verify_jwt = false

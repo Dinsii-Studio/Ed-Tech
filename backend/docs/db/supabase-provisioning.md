@@ -1,0 +1,305 @@
+# Supabase provisioning: preflight, emulation and run order
+
+Audience: the person who approves and runs database provisioning on the Supabase
+development project, and reviewers of the bootstrap.
+Status as of 2026-12-09: nothing has been run on Supabase. This page describes
+what to check first and what the local tests already prove.
+
+## 1. Read-only preflight (run this first)
+
+`scripts/supabase_preflight_readonly.sql` is a single SELECT over the system
+catalogs and privilege functions. It writes nothing, creates nothing and grants
+nothing. A CI test runs it inside a READ ONLY transaction to prove that.
+
+**How to run it**
+1. Open the Supabase Dashboard SQL Editor for the **development** project.
+2. Paste the whole file and run it as the default `postgres` role.
+3. Copy the 30-row result table back for review. It contains role names, object
+   names and privilege flags only: no passwords, keys or row data.
+
+| Row | What it tells us | Needed for a clean bootstrap |
+|---|---|---|
+| 01–03 | PostgreSQL version, current user, database | **16 or later** (17.x expected), `postgres`, `postgres`. On 15 or older the bootstrap stops at its second statement and changes nothing (section 3a). |
+| 04 | The administrator's attributes | `superuser=f createrole=t`. The bootstrap needs no SUPERUSER and no BYPASSRLS. |
+| 05 | `createrole_self_grant` | Informational. Whatever it is, the bootstrap sets it to empty for its own transaction, so creating the roles never gives the administrator SET or INHERIT on them. |
+| 06 | `password_encryption` | `scram-sha-256` (the bootstrap passes SCRAM verifiers) |
+| 07–08 | Database owner; CREATE on the database | CREATE = `true` (the administrator creates schemas `app` and `identity_anchor`) |
+| 09–11 | Owner of `public`; USAGE and CREATE on it WITH GRANT OPTION | Both `true`. If not, the bootstrap stops at its assertions with "dinsii_migrator lacks USAGE and CREATE on schema public". |
+| 12 | The administrator's default privileges | Informational. The bootstrap revokes anything they grant on the anchor. |
+| 13–17 | Ownership of `auth`; REFERENCES on `auth.users`; the auth owner's USAGE | 16 = `true` (the anchor's foreign key) and 17 = `true` |
+| 18 | `log_statement` | Informational. With SCRAM verifiers, no plaintext password is ever logged. |
+| 19–20 | Existing `dinsii*` roles; existing `app` and `identity_anchor` schemas | `none` on a first run |
+| 21–23 | Name clashes in `public`, all `public` tables, and foreign keys from `public` to `auth.users` | 21 = `none`. Anything in 21 makes migration 001 fail and roll back. 22 and 23 show whether the legacy attendance migrations were applied. |
+| 24 | Event triggers | Informational (Supabase's own triggers will also fire on Dinsii DDL) |
+| 25 | Non-internal triggers on `auth.users`: name, enabled state, function, whether it is SECURITY DEFINER, its owner | `none` expected. A sign-up trigger (for example one that inserts into a `public.profiles` table) would fire on every new Supabase user and could collide with Dinsii's `profiles` and identity anchor; review it before the bootstrap. The anchor's own foreign-key triggers are internal and not listed. `MISSING` means there is no `auth.users`. |
+| 26 | Functions defined in schema `public`: signature, kind, owner, SECURITY DEFINER, owning extension | Informational. Dinsii defines no functions in `public` (its helpers live in `app`), so everything here belongs to someone else. A SECURITY DEFINER function here deserves a look. |
+| 27 | Roles without CREATEROLE or SUPERUSER that can use the administrator's rights (by inheriting them, or by `SET ROLE` to a role that does) | **`none`**. This is exactly the bootstrap's ADMIN OPTION rule (section 3). Any name here means the bootstrap will refuse with `can use the ADMIN OPTION that postgres holds`; stop and decide before provisioning. Reports `n/a` on PostgreSQL 15 or older. |
+| 28 | Direct members of the administrator: name, ADMIN OPTION, CREATEROLE, SUPERUSER, grantor | Informational context for row 27. Members that are themselves CREATEROLE or SUPERUSER administrators are permitted. |
+| 29 | Existing memberships into or out of any `dinsii*` role | `none` on a first run. On a re-run, see the membership rules in section 3. |
+| 30 | `shared_preload_libraries` | Informational. On Supabase this normally includes `supautils`, which changes what the `postgres` role may do (for example role creation). `not visible or empty` is also acceptable. |
+
+## 2. Emulation used by the tests and CI
+
+Hosted Supabase cannot be reproduced exactly, so the tests reproduce its
+restrictions. `tests/bootstrap/00_supabase_stubs.sql` is run by a superuser that
+plays Supabase's `supabase_admin`. It creates:
+
+- `anon`, `authenticated`, `service_role`.
+- Schema `auth`, owned by the superuser, and `auth.users`, owned by
+  `supabase_auth_admin`, which has USAGE on `auth`.
+- **`supabase_postgres_emu`**, a stand-in for Supabase's `postgres`. It has
+  `LOGIN CREATEROLE` and is NOT a superuser, with no BYPASSRLS. It also has:
+  - CREATE on the database, **without** the grant option;
+  - USAGE and CREATE on `public` **with** the grant option;
+  - USAGE on `auth`, **without** the grant option;
+  - SELECT and REFERENCES on `auth.users`, **without** the grant option.
+
+Every integration test database is bootstrapped by `supabase_postgres_emu`
+(`tests/integration/conftest.py`). CI also runs the real script through real
+`psql` as that role, twice, and checks that a missing variable fails. The tests
+confirm the emulation is faithful:
+- the role cannot run `ALTER ROLE … NOSUPERUSER`, which is the failure the old
+  bootstrap would have hit;
+- it cannot `SET ROLE` to the migrator;
+- it keeps no usable membership in any Dinsii role: only the ADMIN OPTION that
+  PostgreSQL records for a role's creator (section 3).
+
+**Where the emulation may differ from hosted Supabase** (preflight rows 04, 07–11
+and 16 settle each point):
+- the exact grant options of hosted `postgres`;
+- whether hosted `postgres` has BYPASSRLS (the bootstrap does not need it);
+- the database owner.
+
+## 3. What the bootstrap now guarantees
+
+Everything in this section is verified on local PostgreSQL 17.12 and 16.16 by
+the emulation above, not on Supabase (2026-12-09).
+
+- **PostgreSQL 16 or later.** The membership rules below rely on the per-grant
+  INHERIT and SET options that PostgreSQL 16 introduced.
+- **One transaction.** It ends with an assertion block. Any silent no-op, such as
+  a GRANT reduced to a WARNING, becomes an error and rolls the whole run back.
+- **Name resolution pinned.** The first statement is
+  `SET LOCAL search_path = pg_catalog, pg_temp`. `dinsii_migrator` holds CREATE
+  on `public`, so without this a function, operator or type it planted there
+  could run with the administrator's rights on a re-run, or falsify the
+  assertions. The setting is transaction-local: it ends at COMMIT or ROLLBACK
+  and never reaches another session.
+- **Roles created with explicit attributes.** Every safe attribute is stated
+  when the role is created. Existing roles are checked, never altered. An unsafe
+  existing role stops the run. All three roles must be NOSUPERUSER, NOCREATEDB,
+  NOCREATEROLE, NOREPLICATION, NOBYPASSRLS and NOINHERIT; `dinsii_migrator` and
+  `dinsii_api` must be LOGIN and `dinsii_system` NOLOGIN.
+- **Memberships checked in both directions.** Every row of `pg_auth_members`
+  that involves a Dinsii role counts, whoever granted it.
+
+  | Membership | Rule |
+  |---|---|
+  | `dinsii_api` → `dinsii_system` | Required, with SET and without INHERIT or ADMIN, in every row. `dinsii_api` can `SET LOCAL ROLE dinsii_system` but holds none of its rights, and cannot grant itself INHERIT. |
+  | ADMIN OPTION alone (no INHERIT, no SET) on a Dinsii role | Permitted only for a role with CREATEROLE or SUPERUSER that is not a Dinsii role, and only if no other role without CREATEROLE or SUPERUSER can use it (see below). |
+  | Anything else | Refused. No role, the administrator included, may inherit or `SET ROLE` to `dinsii_migrator`, `dinsii_api` or `dinsii_system`. No Dinsii role may be a member of any other role, predefined roles such as `pg_read_all_data` included. |
+
+  **Why the ADMIN exception exists.** Since PostgreSQL 16, creating a role as a
+  non-superuser records the creator as a member of it WITH ADMIN OPTION. On
+  Supabase, `postgres` therefore necessarily holds that on all three roles, and
+  it is how the administrator manages their passwords. ADMIN alone confers none
+  of the role's privileges and no `SET ROLE`. It does let its holder, and any
+  role that inherits from the holder or can `SET ROLE` to a role that does, grant
+  itself SET later. So every role that can use it must be an administrator too.
+- **Existing memberships are never re-granted.** `GRANT` on an existing
+  membership silently rewrites its INHERIT and SET options. The bootstrap grants
+  `dinsii_system` to `dinsii_api` only when the two have no membership at all;
+  an existing one is judged by the assertions, not repaired.
+- **No plaintext passwords.** It takes SCRAM-SHA-256 verifiers
+  (`scripts/scram_verifier.py`), so no password reaches the server, its logs or
+  psql's output. Plaintext values, equal verifiers and fewer than 4096
+  iterations are refused.
+- **Schema `app` without database-level CREATE.** The administrator creates
+  `app` owned by `dinsii_migrator`, using a SET membership that it takes for
+  that one statement and returns immediately. Migration 000 only verifies the
+  schema and its owner, so **no Dinsii role holds CREATE on the database**.
+- **Identity anchor.** The anchor is created and locked down as described in
+  [identity-anchor.md](identity-anchor.md). No Dinsii role gets any privilege on `auth`.
+
+## 3a. When the bootstrap refuses
+
+A refusal is the intended outcome whenever something is not exactly as above.
+The whole run is one transaction, so nothing from it remains: no role, password,
+role setting, membership, schema, table, grant or policy. With
+`-v ON_ERROR_STOP=1`, psql exits with a non-zero status (3).
+
+| What you see | Cause | What to do |
+|---|---|---|
+| `bootstrap verification failed; nothing was committed`, with a DETAIL line for every problem found | The assertion block, for example `role dinsii_api has an unsafe attribute: INHERIT`, `unexpected membership: <role> holds dinsii_migrator with SET; only ADMIN OPTION alone is permitted`, or `unexpected membership: <role> can use the ADMIN OPTION that postgres holds on dinsii_api` | A person reviews each line and decides. The script never repairs an existing role or membership. Re-run only after the cause is resolved. |
+| `permission denied to alter role` or `permission denied to grant role "dinsii_migrator"`, with `Only roles with the SUPERUSER attribute may …` | A Dinsii role is SUPERUSER. The non-superuser administrator may not touch it, so PostgreSQL stops the run before the assertions. | Treat it as a compromised or misconfigured role. Run under a superuser, the assertion block reports it as `has an unsafe attribute: SUPERUSER`. |
+| `unrecognized configuration parameter "createrole_self_grant"` | PostgreSQL 15 or older (checked locally on 15.20) | Not supported. The project must run PostgreSQL 16 or later. |
+| `migrator_verifier and api_verifier must be SCRAM-SHA-256 verifiers …`, `… at least 4096 iterations`, or `… must differ` | A plaintext password or a weak or reused verifier | Regenerate with `scripts/scram_verifier.py`. Values are never echoed in the message. |
+
+**Not yet known for hosted Supabase.** If any role without CREATEROLE or
+SUPERUSER inherits from `postgres` or can `SET ROLE` to it, the bootstrap will
+refuse with the `can use the ADMIN OPTION` message. Preflight row 27 applies the
+same test beforehand (row 28 lists the direct members of `postgres`), so a
+refusal is visible before anything is attempted. A non-empty row 27 needs a
+decision before provisioning. Nothing here has been run on Supabase.
+
+## 4. Supabase Auth settings the API depends on
+
+Check these in the Supabase Dashboard (Authentication → Sign In / Providers)
+before any real user signs in. The API does not rely on them alone, but they
+keep Supabase Auth from issuing sessions the API would have to refuse.
+
+| Setting | Required value | What the API does regardless |
+|---|---|---|
+| Anonymous sign-ins | **Off** | Every token with `is_anonymous: true` gets 403 `anonymous_not_allowed` on every route. The claim is required: a missing, null or non-boolean value is an invalid token (401), so only an explicit `false` is accepted. |
+| Confirm email | **On** | `POST /me/bootstrap` never stores the token's `email` in `profiles.email`. |
+
+**Why the email is not stored.** A Supabase access token carries `email` but no
+trustworthy confirmation flag. `email_confirmed_at` is not an access-token claim,
+and `user_metadata` (including `email_verified`) can be edited by the user
+themselves. Storing the token's email under the unique `profiles_email_uq` index
+would let an unconfirmed sign-up claim another person's address, and lock the
+real owner out of bootstrap with 409. So the API fails closed: `profiles.email`
+stays NULL. `GET /me` still shows the token's email, read from the token, not
+from the database.
+
+Filling `profiles.email` later needs a confirmation source the API can trust,
+for example a server-side lookup of the user's `email_confirmed_at` through the
+Supabase Auth admin API. That is a separate, approved change; it is not built.
+
+## 5. Run order for a future, approved provisioning run
+
+This is for reference only. Each step needs its own approval. The project
+reference of `dinsii-studio-dev` is `fipatjxwpbmcvllbyxyl` (confirmed from the
+dashboard URL). Check it against the dashboard again before every run.
+
+### Accounts
+
+| Account | Used for | Never used for |
+|---|---|---|
+| `postgres.<project-ref>` (Supabase's administrator, not a superuser) | Step 3 only: `scripts/db_bootstrap.sql`. The read-only preflight runs as `postgres` in the Dashboard SQL Editor (section 1). | Alembic, `docs/db-checks.sql`, the API |
+| `dinsii_migrator.<project-ref>` | Step 4 (`alembic upgrade`) and step 5 (`docs/db-checks.sql`) | The API at runtime |
+| `dinsii_api.<project-ref>` | Step 6 onwards: the API and the read-only smoke test | Migrations, diagnostics |
+
+### TLS and passwords for every `psql` step
+
+Every `psql` command below connects to the **Shared Session Pooler**,
+`aws-1-ap-south-1.pooler.supabase.com`, port **5432**, database `postgres`. It
+verifies the server certificate against the project's CA certificate, which is
+downloaded from Project Settings → Database → SSL configuration and stored
+**outside the repository**. The connection comes entirely from libpq
+environment variables. No connection string, password or certificate path
+appears in a command line, and no password is stored in a variable, a file or
+`.env`. With `PGPASSWORD` unset, `-W` makes `psql` prompt for the password
+without echoing it.
+
+```powershell
+# Once per PowerShell session. Placeholders only; no secrets here.
+Remove-Item Env:PGPASSWORD -ErrorAction SilentlyContinue   # never set it
+$env:PGHOST        = "aws-1-ap-south-1.pooler.supabase.com"
+$env:PGPORT        = "5432"                                  # Session Pooler; never 6543
+$env:PGDATABASE    = "postgres"
+$env:PGSSLMODE     = "verify-full"                           # never require/prefer
+$env:PGSSLROOTCERT = "$env:USERPROFILE\.dinsii\supabase-root-ca.crt"
+```
+
+`verify-full` checks both the certificate chain and that the certificate names
+`aws-1-ap-south-1.pooler.supabase.com`. If `psql` reports a certificate or host
+name error, **stop**. Do not weaken `PGSSLMODE` to get past it.
+
+### Steps
+
+1. Review the preflight result (section 1) and the Auth settings (section 4).
+2. Generate two verifiers locally. `scripts/scram_verifier.py` prompts for each
+   password without echo and prints only the verifier, which stays in this
+   PowerShell session's memory and is never written to disk. Store the two
+   passwords themselves in the secret store, never in `.env`.
+   ```powershell
+   $migratorVerifier = python scripts/scram_verifier.py   # prompts: dinsii_migrator password
+   $apiVerifier      = python scripts/scram_verifier.py   # prompts: dinsii_api password
+   ```
+3. **Bootstrap, as `postgres.<project-ref>`** (writes: three roles, schemas
+   `app` and `identity_anchor`, the anchor table). One transaction; a failure
+   leaves nothing behind.
+   ```powershell
+   $env:PGUSER = "postgres.<project-ref>"
+   psql -X -W -v ON_ERROR_STOP=1 -v migrator_verifier="$migratorVerifier" -v api_verifier="$apiVerifier" -f scripts/db_bootstrap.sql
+   Remove-Variable migratorVerifier, apiVerifier
+   ```
+   Success means `psql` exits 0 and the last thing it prints is `COMMIT`.
+4. **Migrations, as `dinsii_migrator.<project-ref>`** (writes: DDL). Alembic
+   does not use the `PG*` variables or `.env`; it reads its own process
+   variables and refuses anything but the approved Session Pooler host, port
+   5432, the user `dinsii_migrator.<ref of DINSII_SUPABASE_URL>` and
+   `verify-full`. It also refuses every role but `dinsii_migrator`, and
+   migrations 001–004 check the role in SQL too. Its URL holds the password, so
+   build it from a hidden prompt and remove it when done:
+   ```powershell
+   $env:DINSII_SUPABASE_URL              = "https://<project-ref>.supabase.co"
+   $env:DINSII_ALEMBIC_ALLOW_REMOTE_HOST = "aws-1-ap-south-1.pooler.supabase.com"
+   $env:DINSII_DATABASE_SSL_MODE         = "verify-full"
+   $env:DINSII_DATABASE_SSL_ROOT_CERT    = $env:PGSSLROOTCERT
+   $pw = Read-Host -AsSecureString "dinsii_migrator password"
+   $plain = [System.Net.NetworkCredential]::new("", $pw).Password
+   $env:DINSII_DATABASE_URL_MIGRATOR = "postgresql://dinsii_migrator.<project-ref>:$([uri]::EscapeDataString($plain))@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
+   Remove-Variable plain, pw
+   alembic upgrade head
+   Remove-Item Env:DINSII_DATABASE_URL_MIGRATOR, Env:DINSII_ALEMBIC_ALLOW_REMOTE_HOST
+   ```
+   Review `alembic upgrade head --sql` offline first. Success means
+   `alembic current` (same variables) shows `004_curriculum (head)`.
+5. **Catalog checks, as `dinsii_migrator.<project-ref>`, and only as that
+   role** (read-only):
+   ```powershell
+   $env:PGUSER = "dinsii_migrator.<project-ref>"
+   psql -X -W -v ON_ERROR_STOP=1 -f docs/db-checks.sql
+   ```
+   Do not run them as `postgres`, in the Dashboard SQL Editor, or as any other
+   administrator. The file opens a `READ ONLY` transaction, pins
+   `search_path` to `pg_catalog, pg_temp` for it, and ends with `ROLLBACK`, so
+   it writes nothing and an operator or function planted in `public` cannot
+   change a result. That pin covers name resolution only; it does not make the
+   file safe to run as an administrator, because `dinsii_migrator` can create
+   objects in `public`. The run is valid only if `psql` exits 0, every block
+   printed, and the last thing it printed is `ROLLBACK`. Every check must return zero rows.
+   The checks that scan `public` look only at Dinsii relations (owned by a Dinsii
+   role, or tied to a table on the explicit Dinsii list), so unrelated objects in
+   the shared schema, such as the legacy attendance tables, are not findings.
+   The last block, `unrelated_public_objects`, is marked `-- info:`: it lists
+   those unrelated objects for review, and rows there are expected.
+   Five checks re-verify, after provisioning, what the bootstrap asserted, so
+   that later drift is caught too (section 5a).
+6. Point the API at `dinsii_api.<project-ref>` (`docs/db/supabase-connection.md`)
+   and run the opt-in, read-only `tests/supabase_smoke` test as that role.
+   Afterwards, clear the session: `Remove-Item Env:PGUSER, Env:PGHOST, Env:PGPORT,
+   Env:PGDATABASE, Env:PGSSLMODE, Env:PGSSLROOTCERT`.
+
+## 5a. Role, membership and ownership checks in `docs/db-checks.sql`
+
+The bootstrap refuses an unsafe role setup only at the moment it runs. These
+checks look for the same problems at any later time, for example after someone
+alters a role by hand. Like every check, each must return zero rows; each row
+names what is wrong. They read only the system catalogs, so the migrator can
+run them, and run them it must (step 5): the whole file runs as
+`dinsii_migrator` in a read-only transaction with `search_path` pinned.
+
+| Check | Finding when | Row shows |
+|---|---|---|
+| `dinsii_roles_missing_or_privileged` | A Dinsii role is missing, or has SUPERUSER, BYPASSRLS, CREATEDB, CREATEROLE, REPLICATION or INHERIT; or an unexpected `dinsii_` role exists | role; `unsafe attributes: …` listing each one |
+| `system_role_can_log_in` | `dinsii_system` has LOGIN (only it must be NOLOGIN: the API and Alembic log in as the other two) | role |
+| `api_system_membership_not_set_only` | `dinsii_api` is not a member of `dinsii_system`, or any membership row has INHERIT, lacks SET, or has ADMIN | `missing: …` or `options must be SET only, found: …`; grantor |
+| `unexpected_dinsii_role_memberships` | Any other membership into or out of a Dinsii role, by the rules in section 3, including a role holding SET on `dinsii_migrator` and `dinsii_api` as a member of `pg_read_all_data` | member; role; grantor; the rule broken |
+| `runtime_roles_own_objects` | `dinsii_api` or `dinsii_system` owns anything in this database, in any schema (`public`, `app` or another): a table, view, sequence, function or procedure (SECURITY DEFINER or not), type, domain or schema, or the database itself | owner; the object, e.g. `table app.x`, `function public.f()`, `schema s` |
+
+**Not a finding:** the ADMIN OPTION alone that an administrator (CREATEROLE or
+SUPERUSER) holds on a Dinsii role, which PostgreSQL 16+ records for the role's
+creator (`postgres` on Supabase). It becomes a finding if a role without
+CREATEROLE or SUPERUSER can use it, by inheriting from the administrator or by
+`SET ROLE` to a role that does. Grants to and policies for the runtime roles
+are not ownership and are not reported by `runtime_roles_own_objects`.
+
+**Limits.** `runtime_roles_own_objects` sees the current database and shared
+objects only: run the file in each database. Role attributes and memberships
+are cluster-wide and are the same in every database. The membership check
+judges who can use an administrator's ADMIN OPTION, not who can act as the
+administrator itself. These checks are tested on local PostgreSQL 17 only; none
+has been run on Supabase.

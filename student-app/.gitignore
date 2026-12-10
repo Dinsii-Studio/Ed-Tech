@@ -1,0 +1,20 @@
+# Local environment configuration
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+
+# Tooling and operating-system files
+.DS_Store
+Thumbs.db
+.vscode/
+*.log
+
+# Supabase local development state
+supabase/.temp/

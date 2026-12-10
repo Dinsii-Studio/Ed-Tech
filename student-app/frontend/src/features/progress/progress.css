@@ -1,0 +1,233 @@
+/* Progress page */
+.progress-body {
+  display: grid;
+  gap: 12px;
+}
+
+.progress-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.progress-summary h2 {
+  margin: 0 0 4px;
+}
+
+.progress-summary .ds-ring__fg {
+  stroke: var(--purple);
+}
+
+.progress-subject {
+  padding: 0;
+  overflow: hidden;
+}
+
+.progress-subject summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.progress-subject summary::-webkit-details-marker {
+  display: none;
+}
+
+.progress-subject__emoji {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--accent), color-mix(in srgb, var(--accent) 50%, #000));
+  font-size: 1.5rem;
+}
+
+.progress-subject__name {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+
+.progress-subject__name small {
+  color: var(--sub);
+}
+
+.progress-subject .ds-bar > i {
+  background: var(--accent);
+}
+
+.progress-subject__pc {
+  color: var(--gold);
+  font: 800 1.1rem var(--font-head);
+}
+
+.progress-chapters {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 14px;
+  list-style: none;
+}
+
+.progress-chapters li {
+  display: grid;
+  grid-template-columns: 26px 1fr 64px 34px;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+.progress-chapters b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress-chapters em {
+  color: var(--sub);
+  font-style: normal;
+  font-weight: 800;
+  text-align: right;
+}
+
+.progress-chapters li.is-done em {
+  color: #7ff0b0;
+}
+
+.progress-subject > .ds-btn {
+  width: calc(100% - 28px);
+  margin: 10px 14px 14px;
+}
+
+.progress-skill {
+  border-top: 1px solid var(--line);
+}
+
+.progress-skill summary {
+  display: grid;
+  grid-template-columns: 28px 90px 1fr 34px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.progress-skill summary::-webkit-details-marker {
+  display: none;
+}
+
+.progress-skill em {
+  font: 800 1rem var(--font-head);
+  font-style: normal;
+  text-align: right;
+}
+
+.progress-skill p {
+  margin: 0 0 10px 38px;
+}
+
+.progress-bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 160px;
+}
+
+.progress-bars::before {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--goal) * 0.78 + 22px);
+  left: 0;
+  border-top: 2px dashed rgba(255, 255, 255, 0.3);
+  content: "";
+}
+
+.progress-bars__day {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  height: 100%;
+}
+
+.progress-bars__day i {
+  display: block;
+  width: 100%;
+  max-width: 34px;
+  max-height: 78%;
+  border-radius: 10px 10px 4px 4px;
+  background: linear-gradient(180deg, #c58bff, var(--purple));
+}
+
+.progress-bars__day.is-today i {
+  background: linear-gradient(180deg, #ffd84a, var(--gold-2));
+}
+
+.progress-bars__day small,
+.progress-bars__day span {
+  color: var(--sub);
+  font: 800 0.68rem var(--font-head);
+}
+
+.progress-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.progress-badge {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 12px 8px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+  text-align: center;
+}
+
+.progress-badge span {
+  font-size: 1.8rem;
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+
+.progress-badge small {
+  color: var(--sub);
+}
+
+.progress-badge.is-on {
+  color: var(--gold-ink);
+  background: linear-gradient(160deg, #fff3c4, var(--gold));
+}
+
+.progress-badge.is-on span {
+  filter: none;
+  opacity: 1;
+}
+
+.progress-badge.is-on small {
+  color: #6b4d00;
+}
+
+@media (max-width: 380px) {
+  .progress-skill summary {
+    grid-template-columns: 24px 70px 1fr 30px;
+  }
+
+  .progress-chapters li {
+    grid-template-columns: 22px 1fr 44px 30px;
+  }
+}

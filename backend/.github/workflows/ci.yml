@@ -1,0 +1,117 @@
+# Lint, types, unit tests, and the database suite against a disposable PostgreSQL 17.
+#
+# The database runs inside this job only. No Supabase project, remote database
+# or repository secret is used: the admin password is generated per run.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pip check
+
+      - name: Lint
+        run: |
+          ruff check .
+          # Formatting is enforced on the database foundation (legacy modules predate it).
+          ruff format --check scripts/scram_verifier.py app/core/db_connection.py app/db/base.py app/db/session.py app/db/roles.py app/db/orm app/domain migrations tests/unit tests/integration tests/supabase_smoke
+
+      - name: Types
+        run: mypy
+
+      - name: Start disposable PostgreSQL 17
+        run: |
+          pg_password="$(openssl rand -hex 24)"
+          echo "::add-mask::${pg_password}"
+          docker run -d --name dinsii-ci-pg -e POSTGRES_PASSWORD="${pg_password}" \
+            -v "${PWD}:/repo:ro" -p 127.0.0.1:5432:5432 postgres:17
+          for _ in $(seq 1 30); do
+            docker exec dinsii-ci-pg pg_isready -U postgres -q && break
+            sleep 2
+          done
+          docker exec dinsii-ci-pg pg_isready -U postgres
+          echo "DINSII_TEST_PG_ADMIN_URL=postgresql://postgres:${pg_password}@127.0.0.1:5432/postgres" >> "$GITHUB_ENV"
+
+      - name: Bootstrap through psql as a Supabase-like non-superuser
+        # supabase_postgres_emu is NOT a superuser and has no BYPASSRLS, like Supabase's
+        # `postgres` (tests/bootstrap/00_supabase_stubs.sql). The real psql client runs
+        # the real script, twice (idempotence); a missing variable must fail non-zero.
+        run: |
+          set -euo pipefail
+          for name in admin migrator api; do
+            value="$(openssl rand -hex 24)"
+            echo "::add-mask::${value}"
+            verifier="$(printf '%s\n' "${value}" | python scripts/scram_verifier.py)"
+            echo "::add-mask::${verifier}"
+            declare "${name}_pw=${value}" "${name}_verifier=${verifier}"
+          done
+          su_psql() { docker exec dinsii-ci-pg psql -U postgres -v ON_ERROR_STOP=1 -q "$@"; }
+          su_psql -c "CREATE DATABASE dinsii_psql_bootstrap"
+          su_psql -d dinsii_psql_bootstrap -f /repo/tests/bootstrap/00_supabase_stubs.sql
+          su_psql -c "ALTER ROLE supabase_postgres_emu PASSWORD '${admin_verifier}'"
+          admin_psql() {
+            docker exec -e PGPASSWORD="${admin_pw}" dinsii-ci-pg psql -h 127.0.0.1 \
+              -U supabase_postgres_emu -d dinsii_psql_bootstrap -v ON_ERROR_STOP=1 -q "$@"
+          }
+          for run in 1 2; do
+            admin_psql -v migrator_verifier="${migrator_verifier}" \
+              -v api_verifier="${api_verifier}" -f /repo/scripts/db_bootstrap.sql > /dev/null
+          done
+          if admin_psql -v api_verifier="${api_verifier}" -f /repo/scripts/db_bootstrap.sql \
+              > /dev/null 2>&1; then
+            echo "bootstrap without migrator_verifier should have failed" >&2
+            exit 1
+          fi
+          admin_psql -c "SELECT current_user, rolsuper FROM pg_roles WHERE rolname = current_user"
+          su_psql -c "DROP DATABASE dinsii_psql_bootstrap"
+
+      - name: Tests (unit, API, migrations, RLS, constraints)
+        # The integration suite runs the Supabase-like stubs (as the superuser),
+        # scripts/db_bootstrap.sql (as the NON-superuser supabase_postgres_emu) and
+        # `alembic upgrade head` (as dinsii_migrator), in fresh databases.
+        # DINSII_REQUIRE_DB_TESTS=1: a missing database URL fails the suite
+        # instead of skipping it (tests/integration/conftest.py).
+        run: pytest -q -p no:cacheprovider
+        env:
+          DINSII_REQUIRE_DB_TESTS: "1"
+
+      - name: Offline migration SQL renders
+        run: alembic upgrade head --sql > /dev/null
+        env:
+          DINSII_DATABASE_URL_MIGRATOR: postgresql://dinsii_migrator@127.0.0.1:5432/offline
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          docker run --rm -v "${PWD}:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 \
+            detect --source /repo --no-banner --redact --verbose

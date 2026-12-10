@@ -1,0 +1,449 @@
+/* Learn tab: chapter trail + dark styling for the existing catalog. */
+.learn-hub {
+  display: grid;
+  gap: 20px;
+  width: min(100%, 760px);
+  margin: 0 auto;
+}
+
+/* ---------- trail ---------- */
+.journey {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  overflow: hidden;
+  border-radius: 32px;
+  background:
+    radial-gradient(circle at 20% 12%, color-mix(in srgb, var(--accent) 22%, transparent) 0 120px, transparent 121px),
+    radial-gradient(circle at 85% 70%, color-mix(in srgb, var(--accent) 18%, transparent) 0 150px, transparent 151px),
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, #1b1040), #160c36);
+  box-shadow: 0 -5px 0 var(--accent) inset, 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+
+.journey-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 24px;
+  color: #fff;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 60%, #000), var(--accent));
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 40%, #000);
+}
+
+.journey-banner h1 {
+  margin: 2px 0 6px;
+  font-size: clamp(1.15rem, 4.5vw, 1.5rem);
+}
+
+.journey-banner .ds-eyebrow {
+  display: block;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.9);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.journey-banner__emoji {
+  font-size: 2.2rem;
+  animation: ds-bob 2.4s ease-in-out infinite;
+}
+
+.journey-banner__info {
+  flex: 1;
+  min-width: 0;
+}
+
+.journey-banner__arrow {
+  flex: none;
+  width: 40px;
+  height: 44px;
+  border: 0;
+  border-radius: 14px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.22);
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.journey-banner__arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.journey-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.journey-trail {
+  position: relative;
+  height: 560px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journey-trail__path {
+  position: absolute;
+  top: 10px;
+  left: 0;
+  width: 100%;
+  height: 500px;
+  overflow: visible;
+}
+
+.journey-trail__bg,
+.journey-trail__fill {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.journey-trail__bg {
+  stroke: rgba(255, 255, 255, 0.18);
+  stroke-width: 12;
+  stroke-dasharray: 1 16;
+}
+
+.journey-trail__fill {
+  stroke: var(--accent);
+  stroke-width: 12;
+  filter: drop-shadow(0 0 6px var(--accent));
+  transition: stroke-dasharray 800ms ease;
+}
+
+.journey-node {
+  position: absolute;
+  top: calc(60px + var(--i) * 100px);
+  left: var(--x);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transform: translate(-50%, -50%);
+  animation: journey-pop 500ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation-delay: calc(var(--i) * 70ms);
+}
+
+.journey-node__disc {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 65%, #fff), var(--accent) 55%);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--accent) 45%, #000), inset 0 3px 0 rgba(255, 255, 255, 0.4);
+  font-size: 2rem;
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+
+.journey-node__disc:active {
+  transform: translateY(4px);
+}
+
+.journey-node.is-locked .journey-node__disc {
+  color: var(--muted);
+  background: #3a2c6e;
+  box-shadow: 0 6px 0 #241850;
+  font-size: 1.5rem;
+}
+
+.journey-node.is-current .journey-node__disc {
+  width: 84px;
+  height: 84px;
+  animation: journey-breathe 1.7s ease-in-out infinite;
+}
+
+.journey-node.is-current .journey-node__disc::before {
+  position: absolute;
+  inset: -8px;
+  border: 4px solid var(--gold);
+  border-radius: 50%;
+  content: "";
+  animation: journey-ring 1.9s ease-out infinite;
+}
+
+.journey-node.is-chest .journey-node__disc {
+  border-radius: 24px;
+}
+
+.journey-node__tick {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--gold-ink);
+  background: var(--gold);
+  box-shadow: 0 2px 0 #b86b00;
+  font: 800 0.85rem var(--font-head);
+  font-style: normal;
+}
+
+.journey-node__label {
+  padding: 2px 10px;
+  border-radius: 99px;
+  color: #1b0f3d;
+  background: #fff;
+  font: 700 0.8rem var(--font-head);
+  white-space: nowrap;
+}
+
+.journey-node.is-locked .journey-node__label {
+  color: var(--sub);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.journey-node__stars {
+  font-size: 0.7rem;
+}
+
+.journey-node__start {
+  position: absolute;
+  top: -46px;
+  padding: 5px 14px;
+  border-radius: 99px;
+  color: var(--purple-2);
+  background: #fff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+  font: 800 0.85rem var(--font-head);
+  letter-spacing: 0.06em;
+  pointer-events: none;
+  animation: journey-hop 1.1s ease-in-out infinite;
+}
+
+.journey-tip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.journey-tip span {
+  font-size: 1.8rem;
+}
+
+.journey-tip p {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* ---------- step sheets ---------- */
+.journey-idea,
+.journey-video {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 20px;
+  border-radius: 24px;
+  color: #fff;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 55%, #10062e), var(--accent));
+  text-align: center;
+}
+
+.journey-idea span,
+.journey-video__emoji {
+  font-size: 3.2rem;
+}
+
+.journey-idea h3 {
+  margin: 0;
+}
+
+.journey-video {
+  min-height: 170px;
+  align-content: center;
+}
+
+.journey-video__caption {
+  margin: 0;
+  font-weight: 700;
+}
+
+.journey-chest {
+  justify-self: center;
+  width: 140px;
+  height: 140px;
+  border: 0;
+  border-radius: 32px;
+  background: radial-gradient(circle, rgba(255, 200, 61, 0.45), transparent 70%);
+  font-size: 5.5rem;
+  cursor: pointer;
+  animation: ds-bob 2.2s ease-in-out infinite;
+}
+
+.journey-chest.is-hit {
+  animation: journey-hit 400ms cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+.journey-chest__dots {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.journey-chest__dots i {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.journey-chest__dots i.is-on {
+  border-color: #fff;
+  background: var(--gold);
+  box-shadow: 0 0 12px var(--gold);
+}
+
+.journey-chest__hint {
+  font-weight: 700;
+  text-align: center;
+}
+
+@keyframes journey-pop { from { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } }
+@keyframes journey-breathe { 50% { transform: translateY(-4px) scale(1.06); } }
+@keyframes journey-ring { from { opacity: 0.8; transform: scale(0.85); } to { opacity: 0; transform: scale(1.35); } }
+@keyframes journey-hop { 50% { transform: translateY(-8px); } }
+@keyframes journey-hit {
+  0% { transform: scale(1.2, 0.8); }
+  45% { transform: scale(0.9, 1.15) translateY(-12px); }
+  100% { transform: none; }
+}
+
+/* ---------- existing catalog, dark theme ---------- */
+.learn-hub__catalog {
+  display: grid;
+  gap: 8px;
+}
+
+.learn-hub__heading {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.app-shell--student .learn-page__intro,
+.app-shell--student .learn-selection,
+.app-shell--student .learn-lesson,
+.app-shell--student .learn-error,
+.app-shell--student .learn-mastery,
+.app-shell--student .learn-quiz,
+.app-shell--student .learn-quiz__question,
+.app-shell--student .learn-qa,
+.app-shell--student .learn-card,
+.app-shell--student .learn-empty,
+.app-shell--student .learn-loading {
+  border-color: var(--line);
+  color: var(--ink);
+  background: linear-gradient(160deg, var(--card-2), var(--card));
+  box-shadow: none;
+}
+
+.app-shell--student .learn-card {
+  border-radius: 18px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3), inset 0 0 0 1px var(--line);
+}
+
+.app-shell--student .learn-card:hover {
+  border-color: var(--purple);
+  background: var(--card-2);
+}
+
+.app-shell--student .learn-page__intro h1 {
+  font-size: 1.3rem;
+}
+
+.app-shell--student .learn-page__eyebrow,
+.app-shell--student .learn-quiz__progress-label {
+  color: var(--gold);
+}
+
+.app-shell--student .learn-page__description,
+.app-shell--student .learn-selection__description,
+.app-shell--student .learn-lesson__description,
+.app-shell--student .learn-card__description,
+.app-shell--student .learn-mastery__detail,
+.app-shell--student .learn-activity-list,
+.app-shell--student .learn-qa__answer,
+.app-shell--student .learn-quiz__question label,
+.app-shell--student .learn-quiz__feedback {
+  color: var(--sub);
+}
+
+.app-shell--student .learn-breadcrumb__link {
+  color: var(--gold);
+}
+
+.app-shell--student .learn-breadcrumb__link:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.app-shell--student .learn-quiz__notice {
+  color: var(--gold-ink);
+  background: var(--gold);
+}
+
+.app-shell--student .learn-quiz__prompt {
+  color: var(--ink);
+}
+
+.app-shell--student .learn-quiz__button {
+  color: #fff;
+  background: linear-gradient(135deg, var(--purple), var(--purple-2));
+  box-shadow: 0 4px 0 #3c1290;
+}
+
+.app-shell--student .learn-quiz__answer {
+  border-color: var(--line);
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.app-shell--student .learn-quiz__review-item {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.app-shell--student .learn-quiz__feedback--correct {
+  color: #7ff0b0;
+}
+
+.app-shell--student .learn-quiz__feedback--incorrect,
+.app-shell--student .learn-quiz__feedback--error,
+.app-shell--student .learn-error p,
+.app-shell--student .learn-activity__error {
+  color: #ffadb7;
+}
+
+.app-shell--student .learn-player {
+  background: #0b0620;
+}
+
+@media (max-width: 380px) {
+  .journey-node__disc {
+    width: 62px;
+    height: 62px;
+    font-size: 1.7rem;
+  }
+
+  .journey-node.is-current .journey-node__disc {
+    width: 72px;
+    height: 72px;
+  }
+
+  .journey-banner__arrow {
+    width: 32px;
+  }
+}
