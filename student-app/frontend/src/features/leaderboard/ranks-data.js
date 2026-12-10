@@ -16,9 +16,15 @@ export const leaguePlayers = [
 
 export const leagues = ['🥉', '🥈', '🥇', '💠', '🔮', '💎'];
 export const CURRENT_LEAGUE = 2;
+export const CURRENT_LEAGUE_NAME = 'Gold League';
 export const PROMOTE_COUNT = 5;
 export const DEMOTE_COUNT = 3;
 export const MY_WEEKLY_BASE = 300;
+
+/** The signed-in student as a standings row (weekly XP is sample base + today's XP). */
+export function studentEntry(state) {
+  return { id: 'me', name: 'You', avatar: state.avatar, weekly: MY_WEEKLY_BASE + state.xpToday, total: state.xp };
+}
 
 /** Sorted standings for a tab: 'league' (weekly), 'friends' (weekly), 'all' (total). */
 export function standings(tab, me, players = leaguePlayers) {

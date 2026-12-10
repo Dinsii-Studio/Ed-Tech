@@ -13,7 +13,7 @@ after linking and draft consent, a parent can prepare a second-parent invitation
 No invite message is sent and no account or relationship is persisted.
 
 Student and parent hash routes render separate app shells. The student app is a
-dark-purple, gamified dashboard adapted from the HTML prototype: Today (mission,
+gamified dashboard in the login page's light sky-blue and orange theme: Today (mission,
 buddy, brain teaser, daily spin, daily chest), Learn (chapter trail + catalog),
 Cognitive games, Ranks, Progress, Shop, Profile and Subscription. A mock student
 login now opens `#/student/today` directly; parent flows still go through

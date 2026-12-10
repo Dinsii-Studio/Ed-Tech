@@ -1,5 +1,5 @@
 /** Daily lucky spin (demo). One free spin per session; prizes go to the mock store. */
-import { pickSpinPrize, spinPrizes } from './today-data.js';
+import { nextSticker, pickSpinPrize, spinPrizes } from './today-data.js';
 import { addRewards, getState, markSpinUsed } from '../../shared/state/student-store.js';
 import { button, celebrate, confetti, el, openSheet, prefersReducedMotion, sfx, toast } from '../../shared/components/ui.js';
 
@@ -53,13 +53,14 @@ export function openSpinWheel({ onDone } = {}) {
         const ticker = duration ? setInterval(() => sfx('tap'), 280) : null;
         setTimeout(() => {
           clearInterval(ticker);
+          const sticker = prize.kind === 'sticker' ? nextSticker(getState().stickers) : null;
           markSpinUsed(prize);
           const rewards = { xp: prize.xp, diamonds: prize.diamonds };
           const level = rewards.xp || rewards.diamonds ? addRewards({ ...rewards, reason: 'spin' }) : null;
           result.replaceChildren(
             el('span', 'spin-result__icon', prize.icon),
             el('small', 'ds-eyebrow', 'YOU WON'),
-            el('h3', '', prize.kind === 'freeze' ? 'A streak freeze!' : prize.kind === 'sticker' ? 'A new sticker + 5 XP!' : prize.label),
+            el('h3', '', prize.kind === 'freeze' ? 'A streak freeze!' : prize.kind === 'sticker' ? (sticker ? `${sticker.icon} ${sticker.name} sticker + 5 XP!` : 'Album complete! +5 XP') : prize.label),
           );
           const collect = button('COLLECT', 'ds-btn', () => { close(); onDone?.(prize); });
           result.append(collect);
