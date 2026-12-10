@@ -78,3 +78,54 @@ test('no secrets or database URLs in the frontend', () => {
     assert.doesNotMatch(text, /sb_secret_|service_role_key\s*[:=]\s*['"][^'"]+/i, f);
   }
 });
+
+test('titles and summaries are used when the server sends them', () => {
+  const [c] = Live.mapConcepts([item('k1', 'syn-a', 'draft', { title_en: 'Rational numbers', summary_en: 'p/q' })], NOW);
+  assert.equal(c.n, 'Rational numbers');
+  assert.equal(c.ds, 'p/q');
+  assert.equal(c.id, 'syn-a');
+});
+
+const opt = (text, ok) => ({ id: text, order_no: 1, text, is_correct: ok });
+const q = n => ({ id: 'q' + n, order_no: n, prompt: 'Is 3 < 7/2?', explanation: 'x', options: [opt('Yes', true), opt('No', false)] });
+const FULL = {
+  title_en: 'Rational numbers', summary_en: 'p/q',
+  video: { provider: 'youtube', external_id: 'abc', duration_s: 300 },
+  key_points: [1, 2, 3].map(n => ({ order_no: n, text: 'point ' + n })),
+  questions: [1, 2, 3, 4, 5].map(q),
+};
+
+test('readiness mirrors the publish rules', () => {
+  assert.ok(Live.readiness(FULL).every(r => r.ok));
+  const bad = Live.readiness({ ...FULL, video: null, key_points: [], questions: [q(1), { ...q(2), options: [opt('a', true), opt('b', true)] }] });
+  assert.deepEqual(bad.map(r => r.ok), [true, false, false, false, false]);
+  assert.ok(Live.readiness({}).every(r => !r.ok));
+});
+
+test('preview escapes lesson text and marks the correct option', () => {
+  const html = Live.previewHtml({ ...FULL, title_en: '<img src=x onerror=alert(1)>' });
+  assert.ok(!html.includes('<img'));
+  assert.ok(html.includes('&lt;img'));
+  assert.ok(html.includes('Is 3 &lt; 7/2?'), 'maths is escaped, not stripped');
+  assert.ok(html.includes('✓ Yes <small>(correct)</small>'));
+  assert.ok(html.includes('https://www.youtube.com/watch?v=abc'));
+});
+
+test('preview says plainly when the server sends no lesson content', () => {
+  assert.equal(Live.hasContentFields({ id: 'k', code: 'syn' }), false);
+  assert.match(Live.previewHtml({ id: 'k', code: 'syn' }), /does not send lesson content/);
+});
+
+test('every CMS page loads config.js, then api.js, then live.js', () => {
+  for (const page of ['index.html', 'auth.html']) {
+    const html = fs.readFileSync(path.join(__dirname, '..', 'frontend', page), 'utf8');
+    const at = f => html.indexOf('<script src="js/' + f + '"></script>');
+    assert.ok(at('config.js') > -1 && at('config.js') < at('api.js'), page + ': config.js before api.js');
+    if (page === 'index.html') assert.ok(at('api.js') < at('live.js'), 'api.js before live.js');
+  }
+});
+
+test('config.js is git-ignored', () => {
+  const ignore = fs.readFileSync(path.join(__dirname, '..', '.gitignore'), 'utf8');
+  assert.match(ignore, /^frontend\/js\/config\.js$/m);
+});

@@ -5,10 +5,14 @@
  *   1. checks the session and reads roles from GET /me (the server decides the role);
  *   2. loads concepts from GET /cms/concepts and maps them into the CMS's concept list;
  *   3. sends review actions to POST /cms/content/concepts/{id}/transitions;
- *   4. refuses actions that have no backend endpoint yet, instead of faking them.
+ *   4. refuses actions that have no backend endpoint yet, instead of faking them;
+ *   5. shows a read-only lesson preview from GET /cms/concepts/{id} in the concept sheet,
+ *      so a publisher reads the content (title, video, key points, questions with the
+ *      correct option) before publishing. Fields the server does not send yet are shown
+ *      as missing, never invented.
  *
  * Map (API -> CMS concept object, see index.html `C`):
- *   code -> id and n (titles need concept_translations, not migrated yet)
+ *   code -> id; title_en (when the server sends it) or code -> n; summary_en -> ds
  *   difficulty -> d, est_minutes -> m, status -> st (draft: dr; in_review/approved: rev;
  *   published: pub; archived: hidden), placements -> ch and s, prerequisite_ids -> pre.
  */
@@ -26,6 +30,9 @@
 
   // Server text goes into innerHTML in a few legacy templates without esc(); keep it inert.
   const plain = v => String(v == null ? '' : v).replace(/[<>&"'`]/g, '');
+  // Lesson text can contain maths such as "3 < 7/2": escape it rather than strip it.
+  const escHtml = v => String(v == null ? '' : v).replace(/[&<>"'`]/g, ch =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' })[ch]);
 
   function relative(iso, nowMs) {
     const t = Date.parse(iso);
@@ -49,14 +56,14 @@
       return {
         i,
         id: plain(item.code),
-        n: plain(item.code),
+        n: plain(item.title_en || item.code),
         d: item.difficulty,
         m: item.est_minutes,
         st: STATUS[item.status],
         u: (item.status === 'approved' ? 'Approved · ' : '') + relative(item.updated_at, nowMs),
         ch: placements.map(p =>
           plain(p.board + ' · Class ' + p.grade + ' · ' + p.subject_name + ' · Ch ' + p.chapter_order)),
-        ds: '',
+        ds: plain(item.summary_en || ''),
         kp: [],
         tr: [0, 0, 0, 0],
         s: plain(first ? first.subject_name : 'Unlinked'),
@@ -67,6 +74,70 @@
         apiStatus: item.status,
       };
     });
+  }
+
+  /* Pure: what the publish check will require, from a concept detail response.
+     Rules from FOUNDER_PLATFORM_EXECUTION_PLAN §9: title, one video, 3–8 key points,
+     at least 5 questions each with exactly one correct option. The server enforces them;
+     this only tells the reviewer what is missing. */
+  function readiness(detail) {
+    const d = detail || {};
+    const kp = Array.isArray(d.key_points) ? d.key_points : null;
+    const qs = Array.isArray(d.questions) ? d.questions : null;
+    const oneCorrect = q => Array.isArray(q.options) && q.options.filter(o => o.is_correct === true).length === 1;
+    return [
+      { label: 'Title', ok: !!(d.title_en && String(d.title_en).trim()) },
+      { label: 'Video', ok: !!(d.video && d.video.external_id) },
+      { label: '3–8 key points', ok: !!kp && kp.length >= 3 && kp.length <= 8 },
+      { label: '5+ questions', ok: !!qs && qs.length >= 5 },
+      { label: 'One correct option each', ok: !!qs && qs.length > 0 && qs.every(oneCorrect) },
+    ];
+  }
+
+  /* Pure: true when the server sent any lesson content fields at all. */
+  function hasContentFields(detail) {
+    return !!detail && ['title_en', 'summary_en', 'video', 'key_points', 'questions'].some(k => k in detail);
+  }
+
+  function videoLink(video) {
+    if (!video || !video.external_id) return '';
+    const id = encodeURIComponent(String(video.external_id));
+    if (video.provider === 'youtube') return 'https://www.youtube.com/watch?v=' + id;
+    if (video.provider === 'vimeo') return 'https://vimeo.com/' + id;
+    return '';
+  }
+
+  /* Pure: preview HTML for one concept detail. Every server value is escaped. */
+  function previewHtml(detail) {
+    const tags = readiness(detail).map(r =>
+      '<span class="tg" style="' + (r.ok ? 'color:var(--ok);border-color:var(--ok)' : '') + '">' + (r.ok ? '✓' : '○') + ' ' + r.label + '</span>').join('');
+    let html = '<div class="eb">Lesson preview · read only</div>';
+    if (!hasContentFields(detail)) {
+      return html + '<p class="note">The server does not send lesson content for this concept yet. Title, video, key points and questions appear here once the backend returns them from GET /cms/concepts/{id}. Check the import file before publishing.</p>' +
+        '<div class="eb">Publish check</div><div class="tn">' + tags + '</div>';
+    }
+    const d = detail;
+    html += '<h3 style="font:400 28px \'Instrument Serif\';margin:4px 0">' + escHtml(d.title_en || 'Untitled') + '</h3>';
+    html += '<p class="lead" style="font-size:14px;margin:4px 0 10px">' + (d.summary_en ? escHtml(d.summary_en) : 'No summary.') + '</p>';
+    html += '<div class="eb">Publish check</div><div class="tn">' + tags + '</div>';
+    const v = d.video, link = videoLink(v);
+    html += '<div class="eb">Video</div>' + (v && v.external_id
+      ? '<p class="note">' + escHtml(v.provider || 'video') + ' · ' + escHtml(v.external_id) +
+        (v.duration_s ? ' · ' + Math.round(Number(v.duration_s) / 60) + ' min' : '') +
+        (link ? ' · <a href="' + escHtml(link) + '" target="_blank" rel="noopener noreferrer">Open video</a>' : '') + '</p>'
+      : '<p class="note">No video yet.</p>');
+    const kp = Array.isArray(d.key_points) ? d.key_points : [];
+    html += '<div class="eb">Key points · ' + kp.length + '</div>' + (kp.length
+      ? '<ol style="margin:0 0 8px 18px;padding:0">' + kp.map(k => '<li style="margin:4px 0">' + escHtml(k && k.text) + '</li>').join('') + '</ol>'
+      : '<p class="note">No key points yet.</p>');
+    const qs = Array.isArray(d.questions) ? d.questions : [];
+    html += '<div class="eb">Questions · ' + qs.length + ' · correct option shown to staff only</div>' + (qs.length
+      ? qs.map((q, n) => '<div class="cd" style="padding:12px 16px;margin:8px 0"><b>' + (n + 1) + '. ' + escHtml(q.prompt) + '</b>' +
+          '<ul style="list-style:none;margin:8px 0 0;padding:0">' + (q.options || []).map(o =>
+            '<li style="margin:3px 0;' + (o.is_correct ? 'color:var(--ok);font-weight:500' : '') + '">' + (o.is_correct ? '✓ ' : '○ ') + escHtml(o.text) + (o.is_correct ? ' <small>(correct)</small>' : '') + '</li>').join('') + '</ul>' +
+          (q.explanation ? '<p class="note" style="margin:6px 0 0">Why: ' + escHtml(q.explanation) + '</p>' : '') + '</div>').join('')
+      : '<p class="note">No questions yet.</p>');
+    return html;
   }
 
   /* Pure: the review queue (in_review and approved concepts). */
@@ -83,7 +154,7 @@
     return [];
   }
 
-  let client = null, canPublish = false, busy = false;
+  let client = null, canPublish = false, busy = false, previewSeq = 0, displayName = '';
   const config = () => root.DINSII_CONFIG || { mode: 'demo' };
 
   function getClient() {
@@ -156,6 +227,45 @@
     }
   }
 
+  /* Wraps the CMS's sheet(i) so live mode shows the server's lesson content read-only. */
+  function installPreview() {
+    const original = root.sheet;
+    if (typeof original !== 'function') return;
+    root.sheet = function (i) {
+      original(i);
+      const concept = C[i];
+      const box = root.document.querySelector('#ov .sh');
+      if (!concept || !box) return;
+      // Editing has no backend endpoint yet: make the demo editing controls inert.
+      box.querySelectorAll('[contenteditable]').forEach(el => el.setAttribute('contenteditable', 'false'));
+      box.querySelectorAll('[data-add],[data-edit],[data-del]').forEach(el => { el.hidden = true; });
+      // The demo's completeness, language and key-point blocks have no server data behind
+      // them; the preview below replaces them.
+      box.querySelectorAll('.eb').forEach(eb => {
+        if (!/^(Lesson completeness|Languages|Key points)/.test(eb.textContent)) return;
+        let next = eb.nextElementSibling;
+        while (next && (next.classList.contains('tn') || next.classList.contains('kp'))) {
+          const gone = next; next = next.nextElementSibling; gone.remove();
+          if (gone.classList.contains('tn')) break;
+        }
+        eb.remove();
+      });
+      const slot = root.document.createElement('div');
+      slot.id = 'live-preview';
+      slot.style.marginTop = '18px';
+      slot.innerHTML = '<div class="eb">Lesson preview</div><p class="note">Loading from the server…</p>';
+      box.appendChild(slot);
+      const seq = ++previewSeq;
+      getClient().getConcept(concept.apiId).then(detail => {
+        if (seq !== previewSeq || !slot.isConnected) return;
+        slot.innerHTML = previewHtml(detail);
+      }).catch(e => {
+        if (seq !== previewSeq || !slot.isConnected) return;
+        slot.innerHTML = '<div class="eb">Lesson preview</div><p class="note">Could not load the preview: ' + escHtml(e && e.message || 'request failed') + '</p>';
+      });
+    };
+  }
+
   function installHandlers() {
     const doc = root.document;
     doc.addEventListener('click', e => {
@@ -164,6 +274,13 @@
       if (g(UNSUPPORTED)) {
         e.stopImmediatePropagation(); e.preventDefault();
         return root.toast('Not available yet: the backend has no endpoint for this action.');
+      }
+      if ((a = g('[data-pv]'))) {
+        e.stopImmediatePropagation();
+        const item = Q.find(x => x.id === +a.dataset.pv);
+        const concept = item && C.find(c => c.apiId === item.apiId);
+        if (concept) root.sheet(concept.i);
+        return;
       }
       if ((a = g('[data-pq]'))) {
         e.stopImmediatePropagation();
@@ -219,12 +336,14 @@
         return false;
       }
       canPublish = root.DinsiiApi.canPublishFromMe(me);
+      displayName = plain(me && me.full_name || '').split(' ')[0] || '';
       try { root.sessionStorage.setItem('dinsii-role', role); } catch (_) {}
       /* global can, ACT */
       can.pub = () => canPublish;
       can.edit = () => true;
       ACT.length = 0;
       const count = await reload();
+      installPreview();
       installHandlers();
       if (!count) setTimeout(() => root.toast('No concepts yet. Content enters through the import script.'), 400);
       return true;
@@ -238,8 +357,12 @@
   return {
     boot,
     isLive,
-    signOut: () => { try { getClient().signOut(); } catch (_) {} },
+    signOut: async () => { try { await getClient().signOut(); } catch (_) {} },
+    displayName: () => displayName,
     mapConcepts,
+    readiness,
+    hasContentFields,
+    previewHtml,
     reviewQueue,
     publishPlan,
   };

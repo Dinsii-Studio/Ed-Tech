@@ -1,0 +1,33 @@
+# CMS: static site with Node built-in tests. No dependencies, no secrets.
+name: cms
+
+on:
+  push:
+    branches: [main]
+    paths: ["cms/**", ".github/workflows/cms.yml"]
+  pull_request:
+    paths: ["cms/**", ".github/workflows/cms.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cms-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cms
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Tests
+        run: npm test
+      - name: config.js must never be committed
+        run: test -z "$(git ls-files frontend/js/config.js)"

@@ -237,7 +237,55 @@
       await supabaseToken('password', { email, password });
     }
 
-    function signOut() { store.clear(); }
+    // Revokes this session's refresh token at Supabase (scope=local: other devices stay
+    // signed in), then clears local state. Local state is cleared even if the call fails.
+    async function signOut() {
+      const session = store.get();
+      store.clear();
+      if (mode !== 'live' || !session || !session.access_token) return;
+      try {
+        await timedFetch(config.supabaseUrl.replace(/\/$/, '') + '/auth/v1/logout?scope=local', {
+          method: 'POST',
+          headers: { apikey: config.supabaseAnonKey, Authorization: 'Bearer ' + session.access_token },
+          credentials: 'omit',
+        });
+      } catch (_) { /* best effort: the token still expires on its own */ }
+    }
+
+    // Sends a Supabase password-reset email. Always resolves the same way so the page
+    // cannot reveal whether an account exists.
+    async function requestPasswordReset(email, redirectTo) {
+      if (mode !== 'live') throw new ApiError(0, 'not_live', 'Password reset is available only in live mode.');
+      const url = config.supabaseUrl.replace(/\/$/, '') + '/auth/v1/recover' +
+        (redirectTo ? '?redirect_to=' + encodeURIComponent(redirectTo) : '');
+      try {
+        await timedFetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: config.supabaseAnonKey },
+          body: JSON.stringify({ email }),
+          credentials: 'omit',
+        });
+      } catch (_) { /* same answer either way */ }
+    }
+
+    // Sets a new password with the short-lived recovery token from the reset link, then
+    // revokes that recovery session so the user signs in again with the new password.
+    async function updatePassword(recoveryToken, password) {
+      if (mode !== 'live') throw new ApiError(0, 'not_live', 'Password reset is available only in live mode.');
+      const base = config.supabaseUrl.replace(/\/$/, '') + '/auth/v1';
+      const headers = { 'Content-Type': 'application/json', apikey: config.supabaseAnonKey, Authorization: 'Bearer ' + recoveryToken };
+      const response = await timedFetch(base + '/user', { method: 'PUT', headers, body: JSON.stringify({ password }), credentials: 'omit' });
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403) {
+          throw new ApiError(401, 'reset_link_expired', 'This reset link is invalid or has expired. Request a new one.');
+        }
+        if (response.status === 422) {
+          throw new ApiError(422, 'weak_password', 'Choose a different password: it must be at least 8 characters and not one you used before.');
+        }
+        throw new ApiError(response.status, 'reset_failed', 'Could not update the password. Try again.');
+      }
+      try { await timedFetch(base + '/logout?scope=local', { method: 'POST', headers, credentials: 'omit' }); } catch (_) {}
+    }
 
     async function listAllConcepts() {
       const items = [];
@@ -260,6 +308,9 @@
       hasSession: () => mode !== 'demo' && !!(store.get() || {}).access_token,
       me: () => request('GET', '/me'),
       listAllConcepts,
+      getConcept: conceptId => request('GET', '/cms/concepts/' + encodeURIComponent(conceptId)),
+      requestPasswordReset,
+      updatePassword,
       transition: (conceptId, action, note) =>
         request('POST', '/cms/content/concepts/' + encodeURIComponent(conceptId) + '/transitions',
           { body: note ? { action, note } : { action } }),
@@ -308,6 +359,27 @@
       const m = /^mock-user:(.+)$/.exec(token || '');
       return m ? users[m[1]] || null : null;
     };
+    // Lesson content in the planned detail shape (FOUNDER_PLATFORM_EXECUTION_PLAN §10, C1).
+    // Only two synthetic concepts carry it, so the preview's "not ready" path is exercised too.
+    const mcq = (n, prompt, options, correct, explanation) => ({
+      id: '00000000-0000-4000-b000-0000000000' + n, order_no: Number(n.slice(-1)) || 1, prompt, explanation,
+      options: options.map((text, k) => ({ id: '00000000-0000-4000-c000-0000000' + n + '0' + k, order_no: k + 1, text, is_correct: k === correct })),
+    });
+    const content = {
+      'syn-maths-rational-numbers': {
+        title_en: 'Rational numbers', summary_en: 'Numbers that can be written as p/q, where q ≠ 0.',
+        video: { provider: 'youtube', external_id: 'synthetic-v1', duration_s: 420 },
+        key_points: ['A rational number is p/q with q ≠ 0.', 'Every integer is rational.', 'Rational numbers are closed under addition.'].map((text, k) => ({ order_no: k + 1, text })),
+        questions: [1, 2, 3, 4, 5].map(k => mcq('1' + k, 'Synthetic question ' + k + ': is 3 < 7/2?', ['Yes', 'No'], 0, 'Because 7/2 = 3.5.')),
+      },
+      'syn-maths-linear-equations': {
+        title_en: 'Linear equations in one variable', summary_en: 'Solving ax + b = c.',
+        video: null,
+        key_points: [{ order_no: 1, text: 'Do the same thing to both sides.' }],
+        questions: [mcq('21', 'Solve x + 2 = 5.', ['2', '3', '7'], 1, 'Subtract 2 from both sides.')],
+      },
+    };
+    const detail = c => Object.assign(pub(c), content[c.code] || {});
     const audit = [];
     const err = (status, code, message, details) => ({ status, body: { error: { code, message, details: details || null } } });
     const pub = c => { const { _updated_by, ...rest } = c; return rest; };
@@ -336,6 +408,11 @@
           const all = concepts.filter(c => (!status || c.status === status) && (!after || c.code > after)).sort((a, b) => a.code < b.code ? -1 : 1);
           const items = all.slice(0, limit);
           return { status: 200, body: { items: items.map(pub), next_cursor: all.length > limit ? items[items.length - 1].code : null } };
+        }
+        const d = /^\/cms\/concepts\/([^/]+)$/.exec(path);
+        if (method === 'GET' && d) {
+          const c = concepts.find(x => x.id === decodeURIComponent(d[1]));
+          return c ? { status: 200, body: detail(c) } : err(404, 'not_found', 'Concept not found.');
         }
         const t = /^\/cms\/content\/concepts\/([^/]+)\/transitions$/.exec(path);
         if (method === 'POST' && t) {

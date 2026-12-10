@@ -246,3 +246,63 @@ test('mock: unknown accounts and short passwords cannot sign in', async () => {
   await assert.rejects(client.signIn('someone@example.test', 'password-123'), e => e.code === 'invalid_credentials');
   await assert.rejects(client.signIn('editor@example.test', 'short'), e => e.code === 'invalid_credentials');
 });
+
+test('sign-out revokes the Supabase session and clears it even if revoke fails', async () => {
+  const storage = memoryStorage();
+  storage.setItem(Api.SESSION_KEY, JSON.stringify({ access_token: 'tok-9', refresh_token: 'ref-9', expires_at: 9e15 }));
+  const { client, calls } = liveClient(() => { throw new Error('offline'); }, { storage });
+  await client.signOut();
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, 'https://example-ref.supabase.co/auth/v1/logout?scope=local');
+  assert.equal(calls[0].init.method, 'POST');
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer tok-9');
+  assert.equal(calls[0].init.headers.apikey, 'public-anon-key');
+  assert.equal(storage.getItem(Api.SESSION_KEY), null);
+  await client.signOut(); // no session left: no second call
+  assert.equal(calls.length, 1);
+});
+
+test('password reset: one request, same answer whether or not the account exists', async () => {
+  const { client, calls } = liveClient(() => response(400, { msg: 'User not found' }));
+  await client.requestPasswordReset('nobody@example.test', 'https://cms.example.test/auth.html');
+  assert.equal(calls[0].url, 'https://example-ref.supabase.co/auth/v1/recover?redirect_to=' + encodeURIComponent('https://cms.example.test/auth.html'));
+  assert.deepEqual(JSON.parse(calls[0].init.body), { email: 'nobody@example.test' });
+  assert.equal(calls[0].init.headers.Authorization, undefined);
+});
+
+test('password update uses the recovery token, then revokes it', async () => {
+  const { client, calls } = liveClient(() => response(200, {}));
+  await client.updatePassword('recovery-tok', 'new-password-1');
+  assert.equal(calls[0].url, 'https://example-ref.supabase.co/auth/v1/user');
+  assert.equal(calls[0].init.method, 'PUT');
+  assert.equal(calls[0].init.headers.Authorization, 'Bearer recovery-tok');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { password: 'new-password-1' });
+  assert.equal(calls[1].url, 'https://example-ref.supabase.co/auth/v1/logout?scope=local');
+  const expired = liveClient(() => response(401, {})).client;
+  await assert.rejects(expired.updatePassword('old', 'new-password-1'), e => e.code === 'reset_link_expired');
+  const weak = liveClient(() => response(422, {})).client;
+  await assert.rejects(weak.updatePassword('t', 'new-password-1'), e => e.code === 'weak_password');
+});
+
+test('getConcept reads GET /cms/concepts/{id}', async () => {
+  const storage = memoryStorage();
+  storage.setItem(Api.SESSION_KEY, JSON.stringify({ access_token: 'tok-1', expires_at: 9e15 }));
+  const { client, calls } = liveClient(() => response(200, { id: 'a b' }), { storage });
+  await client.getConcept('a b');
+  assert.equal(calls[0].url, 'http://localhost:8000/api/v1/cms/concepts/a%20b');
+  assert.equal(calls[0].init.method, 'GET');
+});
+
+test('mock: concept detail carries content for staff and 404s for unknown ids', async () => {
+  const server = Api.createMockServer();
+  const editor = await mockAs('editor@example.test', server);
+  const all = await editor.listAllConcepts();
+  const full = await editor.getConcept(all.find(c => c.code === 'syn-maths-rational-numbers').id);
+  assert.equal(full.title_en, 'Rational numbers');
+  assert.equal(full.questions.length, 5);
+  assert.ok(full.questions.every(q => q.options.filter(o => o.is_correct).length === 1));
+  const bare = await editor.getConcept(all.find(c => c.code === 'syn-maths-unlinked').id);
+  assert.equal('title_en' in bare, false);
+  assert.equal('_updated_by' in bare, false);
+  await assert.rejects(editor.getConcept('00000000-0000-4000-a000-000000000099'), e => e.status === 404);
+});
