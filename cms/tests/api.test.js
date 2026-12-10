@@ -195,6 +195,9 @@ test('CMS role comes only from server roles', () => {
   assert.equal(Api.cmsRoleFromMe(me(['super_admin'])), 'sa');
   assert.equal(Api.cmsRoleFromMe(me(['content_editor'])), 'ce');
   assert.equal(Api.cmsRoleFromMe(me(['content_publisher'])), 'ce');
+  assert.equal(Api.cmsRoleFromMe(me(['mentor'])), 'mn');
+  assert.equal(Api.cmsRoleFromMe(me(['org_admin'])), 'mn');
+  assert.equal(Api.cmsRoleFromMe(me(['mentor', 'content_editor'])), 'ce');
   assert.equal(Api.cmsRoleFromMe(me(['parent'])), null);
   assert.equal(Api.cmsRoleFromMe(me([])), null);
   assert.equal(Api.canPublishFromMe(me(['content_editor'])), false);
@@ -239,6 +242,15 @@ test('mock: completeness, reject note and non-staff', async () => {
   const parent = await mockAs('parent@example.test', server);
   assert.equal(Api.cmsRoleFromMe(await parent.me()), null);
   await assert.rejects(parent.listAllConcepts(), e => e.status === 403);
+});
+
+test('mock: a mentor gets the Admin / mentor workspace but no CMS or people endpoints', async () => {
+  const mentor = await mockAs('mentor@example.test', Api.createMockServer());
+  const me = await mentor.me();
+  assert.equal(Api.cmsRoleFromMe(me), 'mn');
+  assert.equal(Api.canPublishFromMe(me), false);
+  await assert.rejects(mentor.listAllConcepts(), e => e.status === 403);
+  await assert.rejects(mentor.listStudents({}), e => e.status === 403);
 });
 
 test('mock: unknown accounts and short passwords cannot sign in', async () => {
@@ -331,7 +343,7 @@ test('mock: staff and students are super-admin only, paged and audited', async (
   }
   const admin = await mockAs('admin@example.test', server);
   const staff = (await admin.listStaff()).items;
-  assert.deepEqual(staff.map(s => s.roles[0]).sort(), ['content_editor', 'content_publisher', 'super_admin']);
+  assert.deepEqual(staff.map(s => s.roles[0]).sort(), ['content_editor', 'content_publisher', 'mentor', 'super_admin'], 'staff includes mentors, as GET /cms/staff does');
   assert.ok(staff.every(s => Object.keys(s).sort().join() === 'created_at,full_name,id,roles'));
   const first = await admin.listStudents({ limit: 5 });
   const second = await admin.listStudents({ limit: 5, after: first.next_cursor });

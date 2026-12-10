@@ -353,24 +353,9 @@ const WS=(()=>{
     Object.assign(V,V2);V.dashboard=()=>role==='sa'?V2.saDash():role==='mn'?V2.mnDash():V2.cmDash();V.parents=()=>role==='mn'?V2.parents():baseParents();
     // dashboard drill-down targets get a "Back to dashboard" button while opened from a dashboard card
     ['allstu','staff','batches','attendance'].forEach(k=>{const f=V[k];V[k]=()=>backBar()+f()});
-    // Live mode (MVP): show only views backed by the API: concepts and the review workflow for
-    // content staff, plus the read-only Staff and All Students lists for super admins only
-    // (GET /cms/staff, GET /cms/students; the server also answers 403 to anyone else).
-    // Batches, attendance, analytics, parents and media are sample data with no backend yet;
-    // hiding them keeps demo figures from being read as real ones.
-    if(live){const LV=['dashboard','curriculum','reviews'],LR=['ce','sa'],SAV=['staff','allstu'];
-      NAV.forEach(g=>{g[1]=g[1].filter(x=>LV.includes(x[0])||SAV.includes(x[0])).map(x=>[x[0],x[1],x[2],SAV.includes(x[0])?['sa']:LR])});
-      for(let k=NAV.length-1;k>=0;k--)if(!NAV[k][1].length)NAV.splice(k,1);
-      FLAT.length=0;FLAT.push(...NAV.flatMap(g=>g[1]));Object.keys(RL).forEach(k=>delete RL[k]);FLAT.forEach(x=>RL[x[0]]=x[3]);
-      const nm=DinsiiLive.displayName?DinsiiLive.displayName():'',baseCur=V.curriculum;
-      V.dashboard=()=>V2.cmDash().replace(', Ananya.',nm?', '+nm+'.':'.').replace('awaiting a super admin','awaiting a publisher')
-        .replace(/<div class="cd" style="margin-top:16px"><div class="ch"><h3>Quick actions<\/h3>[\s\S]*$/,'');
-      V.curriculum=()=>baseCur().replace('<button class="bt" data-new>＋ New concept</button>','')
-        .replace(/<h3 style="font:400 30px 'Instrument Serif';margin:28px 0 12px">Browse by board<\/h3><div id="cx">[\s\S]*$/,'')
-        .replace('Click a concept to open it · sample data','Click a concept to preview it · live data from the server. New content enters through the import script.');
-      // Read-only, no contact buttons, no invite, no demo data: only what the server returns.
-      V.staff=()=>ph('People','Staff','Staff accounts and their roles · live data from the server, read only.','profiles · user_roles')+DinsiiLive.peopleView('staff');
-      V.allstu=()=>ph('Management','All Students','Every student, minimal fields · live data from the server, read only.','students')+DinsiiLive.peopleView('students')}
+    // Mock/live mode: same views and dock as demo mode; DinsiiLive fills the parts the API backs
+    // and marks the rest with the Demo data badge (js/live.js, decorate).
+    if(live&&DinsiiLive.decorate)DinsiiLive.decorate({V,V2,role,demo,kpi});
     // top bar: role badge + sign out; dev-only switcher stays hidden unless ?dev=1
     const sl=$('#role');sl.hidden=!dev;sl.value=role;sl.title='Development only. Not authorization.';
     sl.insertAdjacentHTML('beforebegin',`<span class="pl" id="rc" style="cursor:default">${TAG[role]}</span><button class="pl" id="so">Sign out</button>`);

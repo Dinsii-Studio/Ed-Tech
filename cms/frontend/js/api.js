@@ -106,11 +106,14 @@
 
   /* ---------- CMS role from the verified /me response ---------- */
   // The CMS UI has three workspaces: sa (super admin), ce (content), mn (mentor).
-  // Mentor / batch / attendance data is not in the backend yet, so no backend role maps to mn.
+  // Mentor / batch / attendance data is not in the backend yet: the mn workspace shows its
+  // demo-mode views with the Demo data badge until a reviewed migration adds mentor reads.
   function cmsRoleFromMe(me) {
     const roles = new Set(((me && me.roles) || []).map(r => r.role));
     if (roles.has('super_admin')) return 'sa';
     if (roles.has('content_publisher') || roles.has('content_editor')) return 'ce';
+    // Admin / mentor workspace: existing database roles mentor and org_admin (no new role).
+    if (roles.has('mentor') || roles.has('org_admin')) return 'mn';
     return null;
   }
   function canPublishFromMe(me) {
@@ -344,6 +347,7 @@
       'publisher@example.test': { id: '00000000-0000-4000-8000-000000000002', name: 'Synthetic Publisher', roles: ['content_publisher'] },
       'admin@example.test': { id: '00000000-0000-4000-8000-000000000003', name: 'Synthetic Admin', roles: ['super_admin'] },
       'parent@example.test': { id: '00000000-0000-4000-8000-000000000004', name: 'Synthetic Parent', roles: ['parent'] },
+      'mentor@example.test': { id: '00000000-0000-4000-8000-000000000005', name: 'Synthetic Mentor', roles: ['mentor'] },
     };
     // Same shape as GET /cms/students: minimal fields, synthetic names, oldest first.
     const students = Array.from({ length: 12 }, (_, k) => ({
@@ -422,7 +426,7 @@
           if (!user.roles.includes('super_admin')) return err(403, 'forbidden', 'Only a super admin can view staff and students.');
           if (path === '/cms/staff') {
             const items = Object.values(users)
-              .filter(u => u.roles.some(r => ['super_admin', 'content_publisher', 'content_editor'].includes(r)))
+              .filter(u => u.roles.some(r => ['super_admin', 'org_admin', 'mentor', 'content_publisher', 'content_editor'].includes(r)))
               .map(u => ({ id: u.id, full_name: u.name, roles: u.roles.slice(), created_at: '2026-12-01T09:00:00Z' }));
             return { status: 200, body: { items } };
           }

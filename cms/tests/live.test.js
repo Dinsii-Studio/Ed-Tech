@@ -157,12 +157,97 @@ test('staff and student tables escape server text and show only minimal fields',
   assert.match(Live.staffTableHtml([]), /provision_staff/);
 });
 
-test('live mode shows Staff and All Students to super admins only', () => {
+test('live mode keeps every demo-mode view and dock: workspaces.js only hands over to decorate', () => {
   const ws = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'js', 'workspaces.js'), 'utf8');
-  const block = ws.slice(ws.indexOf('if(live){'), ws.indexOf('// top bar'));
-  assert.match(block, /LV=\['dashboard','curriculum','reviews'\]/);
-  assert.match(block, /SAV=\['staff','allstu'\]/);
-  assert.match(block, /SAV\.includes\(x\[0\]\)\?\['sa'\]:LR/);
-  assert.match(block, /V\.staff=\(\)=>[^\n]*DinsiiLive\.peopleView\('staff'\)/);
-  assert.match(block, /V\.allstu=\(\)=>[^\n]*DinsiiLive\.peopleView\('students'\)/);
+  assert.match(ws, /if\(live&&DinsiiLive\.decorate\)DinsiiLive\.decorate\(\{V,V2,role,demo,kpi\}\);/);
+  assert.ok(!/LV=\[|SAV=\[|NAV\.forEach\(g=>\{g\[1\]=g\[1\]\.filter/.test(ws), 'no live-mode filtering of views or dock icons');
+});
+
+test('index.html is the approved demo layout plus the live script tags and boot', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'frontend', 'index.html'), 'utf8');
+  assert.ok(!html.includes('data-pv'), 'review queue rows keep the demo-mode buttons only');
+  assert.match(html, /DinsiiLive\.boot\(\)\.then\(ok=>\{if\(ok&&WS\.install\(\)\)render\(\)\}\)/);
+});
+
+const DEMO = '<span class="bd rev">Demo data</span>';
+const kpi = (l, v, sub) => `<div class="cd ws-k"><div class="eb">${l}</div><b>${v}</b><small>${sub || ''}</small></div>`;
+const SA_DASH = '<h2>Good evening, Raihan.</h2>' + kpi('Students', 48, 'all batches') + kpi('Admins / mentors', 5, '4 active') +
+  kpi('Content managers', 2, 'in Staff') + kpi('Active batches', 4, '') + kpi('Present today', 30, '70% of marked') +
+  kpi('Absent today', 9, '3 not marked') + kpi('Attendance', '77%', 'present ÷ marked') + kpi('Learning progress', '64%', '5 improving');
+
+test('Platform Overview: live people counts, Demo data badge on the cards with no backend', () => {
+  const html = Live.liveSaDash(SA_DASH, { students: 12, mentors: 0, content: 3 }, DEMO, 'Asha');
+  assert.ok(html.includes('Good evening, Asha.'));
+  assert.ok(html.includes(kpi('Students', 12, 'live · all students')));
+  assert.ok(html.includes(kpi('Admins / mentors', 0, 'live · from Staff')));
+  assert.ok(html.includes(kpi('Content managers', 3, 'live · from Staff')));
+  assert.ok(html.includes(kpi('Active batches', 4, DEMO)), 'demo value kept, badge added');
+  assert.ok(html.includes(kpi('Attendance', '77%', 'present ÷ marked ' + DEMO)));
+  assert.ok(html.includes(kpi('Learning progress', '64%', '5 improving ' + DEMO)));
+  assert.ok(!html.includes('>48<') && !html.includes('Raihan'), 'no demo people figures left');
+  assert.ok(Live.liveSaDash(SA_DASH, null, DEMO, '').includes(kpi('Students', '…', 'live · all students')), 'loading');
+  assert.ok(Live.liveSaDash(SA_DASH, false, DEMO, '').includes(kpi('Students', '—', 'could not load · all students')), 'failed');
+});
+
+test('people counts: mentors and org admins, content editors and publishers', () => {
+  const staff = [{ roles: ['super_admin'] }, { roles: ['content_publisher'] }, { roles: ['content_editor'] },
+    { roles: ['content_editor'] }, { roles: ['mentor'] }, { roles: ['org_admin', 'mentor'] }];
+  assert.deepEqual(Live.peopleCounts(staff, 12), { students: 12, mentors: 2, content: 3 });
+  assert.deepEqual(Live.peopleCounts(null, 0), { students: 0, mentors: 0, content: 0 });
+});
+
+test('recent content activity comes from the live concept list, newest first, escaped', () => {
+  const now = Date.parse('2026-12-10T17:00:00Z');
+  const rows = Live.activityFeed([
+    { code: 'c1', title_en: 'Closure', status: 'published', updated_at: '2026-12-10T16:50:00Z' },
+    { code: 'c2', title_en: '<b>Number line</b>', status: 'in_review', updated_at: '2026-12-10T16:58:00Z' },
+    { code: 'c3', status: 'approved', updated_at: '2026-12-10T14:00:00Z' },
+    { code: 'c4', title_en: 'Old', status: 'archived', updated_at: '2026-12-10T16:59:00Z' },
+  ], now, 5);
+  assert.deepEqual(rows, [
+    ['bNumber line/b', 'submitted for review', '2m ago'],
+    ['Closure', 'published', '10m ago'],
+    ['c3', 'approved', '3h ago'],
+  ]);
+  assert.equal(Live.activityFeed([], now).length, 1, 'never blank');
+});
+
+test('views without a backend get the Demo data badge once, after their description', () => {
+  const view = '<div class="eb">Content management</div><h2>Media Library</h2><p class="lead" style="margin:10px 0 12px">Videos and images.</p><div class="tn"></div>';
+  const marked = Live.markDemo(view, DEMO);
+  assert.ok(marked.includes('Videos and images. ' + DEMO + '</p>'));
+  assert.equal(Live.markDemo(marked, DEMO), marked, 'not twice');
+});
+
+test('decorate: super admin keeps every view; live ones replaced, the rest badged', () => {
+  global.ph = (g, t, d) => `<div class="eb">${g}</div><h2>${t}</h2><p class="lead">${d}</p>`;
+  const V = {
+    dashboard: () => 'dash', curriculum: () => '<p class="lead">Click a concept to open it · sample data</p><h3 style="x">Browse by board</h3>',
+    reviews: () => '<p class="lead">Queue</p>', media: () => '<p class="lead">Media.</p>', audit: () => '<p class="lead">Audit.</p>',
+    staff: () => '<button class="bt o" data-v="dashboard" style="margin:0 0 18px">← Back to dashboard</button><p class="lead">demo staff</p>',
+    allstu: () => '<p class="lead">demo students</p>',
+  };
+  const V2 = { saDash: () => SA_DASH, cmDash: () => 'Good day, Ananya. awaiting a super admin' };
+  Live.decorate({ V, V2, role: 'sa', demo: DEMO });
+  try {
+    assert.equal(V.dashboard(), 'dash');
+    assert.equal(V.reviews(), '<p class="lead">Queue</p>', 'review queue is live: no badge');
+    assert.ok(V.media().includes(DEMO) && V.audit().includes(DEMO));
+    assert.ok(V.curriculum().includes('· live data') && V.curriculum().includes('Browse by board ' + DEMO));
+    const staff = V.staff();
+    assert.ok(staff.startsWith('<button class="bt o" data-v="dashboard"'), 'Back to dashboard kept');
+    assert.ok(staff.includes('id="live-people"') && !staff.includes('demo staff') && !staff.includes(DEMO));
+    assert.ok(V.allstu().includes('id="live-people"') && !V.allstu().includes('Back to dashboard'));
+    assert.ok(V2.saDash().includes(kpi('Students', '…', 'live · all students')));
+    assert.ok(V2.cmDash().includes('awaiting a publisher'));
+  } finally { delete global.ph; }
+});
+
+test('decorate: admin / mentor keeps the demo views, all badged, none replaced', () => {
+  const V = { dashboard: () => '<p class="lead">My batch</p>' + DEMO, mystu: () => '<p class="lead">Mine</p>', parents: () => '<p class="lead">P</p>' };
+  const V2 = { saDash: () => 'sa', cmDash: () => 'cm', mnDash: () => 'mn' };
+  Live.decorate({ V, V2, role: 'mn', demo: DEMO });
+  assert.equal(V.dashboard(), '<p class="lead">My batch</p>' + DEMO);
+  assert.ok(V.mystu().includes(DEMO) && V.parents().includes(DEMO));
+  assert.equal(V2.saDash(), 'sa');
 });

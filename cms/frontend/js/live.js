@@ -11,7 +11,12 @@
  *      correct option) before publishing. Fields the server does not send yet are shown
  *      as missing, never invented. A REPLACE_ME video id counts as no video.
  *   6. for a super admin, fills the read-only Staff and All Students views from
- *      GET /cms/staff and GET /cms/students (see peopleView).
+ *      GET /cms/staff and GET /cms/students (see peopleView), and the Students, Admins /
+ *      mentors and Content managers cards of the Platform Overview with live counts;
+ *   7. keeps every demo-mode view and dock icon for each role (decorate): views the API
+ *      does not back yet keep their demo content and carry the "Demo data" badge, so a
+ *      sample figure is never read as a measured one. "Recent content activity" is built
+ *      from the live concept list (status and time of each concept's last change).
  *
  * Map (API -> CMS concept object, see index.html `C`):
  *   code -> id; title_en (when the server sends it) or code -> n; summary_en -> ds
@@ -194,7 +199,7 @@
   let peopleSeq = 0, studentsState = { items: [], cursor: null };
 
   async function fillPeople(kind, seq, append) {
-    const box = root.document.querySelector('#live-people');
+    const box = root.document ? root.document.querySelector('#live-people') : null;
     const stale = () => seq !== peopleSeq || !box || !box.isConnected;
     if (!box) return;
     try {
@@ -222,6 +227,66 @@
     return '<div id="live-people" data-kind="' + (kind === 'staff' ? 'staff' : 'students') + '"><p class="note">Loading from the server…</p></div>';
   }
 
+  /* Pure: "Recent content activity" rows [title, what happened, when], newest first, from
+     GET /cms/concepts items. Content staff cannot read the audit log (super admin only), so
+     the feed shows each concept's current status and the time of its last change. */
+  const ACTIVITY = { draft: 'saved as a draft', in_review: 'submitted for review', approved: 'approved', published: 'published' };
+  function activityFeed(items, nowMs, n) {
+    const rows = (Array.isArray(items) ? items : [])
+      .filter(i => ACTIVITY[i.status] && Number.isFinite(Date.parse(i.updated_at)))
+      .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
+      .slice(0, n || 12)
+      .map(i => [plain(i.title_en || i.code), ACTIVITY[i.status], relative(i.updated_at, nowMs)]);
+    return rows.length ? rows : [['No content activity yet', 'New content enters through the import script.', '']];
+  }
+
+  /* Pure: Platform Overview counts from GET /cms/staff items and the student total. */
+  function peopleCounts(staff, students) {
+    const list = Array.isArray(staff) ? staff : [];
+    const has = (m, roles) => (Array.isArray(m.roles) ? m.roles : []).some(r => roles.includes(r));
+    return {
+      students,
+      mentors: list.filter(m => has(m, ['mentor', 'org_admin'])).length,
+      content: list.filter(m => has(m, ['content_editor', 'content_publisher'])).length,
+    };
+  }
+
+  const reEsc = t => t.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  /* Pure: replace the value (and optionally the subtitle) of one dashboard card, matched by
+     its label. sub receives the current subtitle HTML. */
+  function setKpi(html, label, value, sub) {
+    const re = new RegExp('(<div class="eb">' + reEsc(label) + '</div><b>)[^<]*(</b><small>)([\\s\\S]*?)(</small>)');
+    return html.replace(re, (m, a, b, old, c) => {
+      const keep = m.slice(a.length, m.length - b.length - old.length - c.length);
+      return a + (value == null ? keep : value) + b + (sub ? sub(old) : old) + c;
+    });
+  }
+
+  /* Pure: the demo Platform Overview with live people counts. counts: object (loaded),
+     null (still loading) or false (failed). Cards with no backend yet get the Demo data badge. */
+  function liveSaDash(html, counts, badge, name) {
+    const v = k => counts ? String(counts[k]) : counts === null ? '…' : '—';
+    const live = () => counts === false ? 'could not load' : 'live';
+    let out = html.replace(', Raihan.', name ? ', ' + plain(name) + '.' : '.');
+    out = setKpi(out, 'Students', v('students'), () => live() + ' · all students');
+    out = setKpi(out, 'Admins / mentors', v('mentors'), () => live() + ' · from Staff');
+    out = setKpi(out, 'Content managers', v('content'), () => live() + ' · from Staff');
+    for (const label of ['Active batches', 'Present today', 'Absent today', 'Attendance', 'Learning progress']) {
+      out = setKpi(out, label, null, old => (old ? old + ' ' : '') + badge);
+    }
+    return out;
+  }
+
+  /* Pure: adds the Demo data badge to a view that has no backend yet (once, after the
+     view's description), unless the view already carries it. */
+  function markDemo(html, badge) {
+    if (typeof html !== 'string' || html.indexOf('Demo data') !== -1) return html;
+    const i = html.indexOf('<p class="lead"');
+    if (i < 0) return badge + html;
+    const j = html.indexOf('</p>', i);
+    return html.slice(0, j) + ' ' + badge + html.slice(j);
+  }
+
   /* Pure: the review queue (in_review and approved concepts). */
   function reviewQueue(concepts) {
     return concepts
@@ -236,7 +301,7 @@
     return [];
   }
 
-  let client = null, canPublish = false, busy = false, previewSeq = 0, displayName = '';
+  let client = null, canPublish = false, busy = false, previewSeq = 0, displayName = '', cmsRole = null, counts = null;
   const config = () => root.DINSII_CONFIG || { mode: 'demo' };
 
   function getClient() {
@@ -278,14 +343,24 @@
       .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
       .slice(0, 5)
       .map(i => [plain(i.code), 'Status: ' + i.status.replace('_', ' '), STATUS[i.status], relative(i.updated_at, Date.now())]));
+    /* global ACT */
+    ACT.splice(0, ACT.length, ...activityFeed(items, Date.now(), 12));
     LIVE.pub = 0;
     return mapped.length;
   }
 
-  function note(text) {
-    /* global ACT */
-    ACT.unshift(['You', text, 'just now']);
-    ACT.length = Math.min(ACT.length, 12);
+  /* Super admin: live counts for the Platform Overview. Reads GET /cms/staff and pages of
+     GET /cms/students (each page is recorded in the server's audit log, as for the list). */
+  async function loadCounts() {
+    const staff = (await getClient().listStaff()).items || [];
+    let total = 0, after = null;
+    for (let page = 0; page < 100; page++) {
+      const result = await getClient().listStudents({ after, limit: 100 });
+      total += (result.items || []).length;
+      after = result.next_cursor || null;
+      if (!after) break;
+    }
+    return peopleCounts(staff, total);
   }
 
   async function run(actions, concept, reason) {
@@ -294,7 +369,6 @@
     try {
       for (const action of actions) {
         await getClient().transition(concept.apiId, action, action === 'reject' ? reason : undefined);
-        note(action + ' ' + concept.n);
       }
       await reload();
       root.toast(actions[actions.length - 1] === 'publish' ? 'Published · ' + concept.n : 'Saved · ' + concept.n);
@@ -363,13 +437,6 @@
         e.stopImmediatePropagation(); e.preventDefault();
         return root.toast('Not available yet: the backend has no endpoint for this action.');
       }
-      if ((a = g('[data-pv]'))) {
-        e.stopImmediatePropagation();
-        const item = Q.find(x => x.id === +a.dataset.pv);
-        const concept = item && C.find(c => c.apiId === item.apiId);
-        if (concept) root.sheet(concept.i);
-        return;
-      }
       if ((a = g('[data-pq]'))) {
         e.stopImmediatePropagation();
         const item = Q.find(x => x.id === +a.dataset.pq);
@@ -423,16 +490,23 @@
         root.location.replace('auth.html?denied=1');
         return false;
       }
+      cmsRole = role;
       canPublish = root.DinsiiApi.canPublishFromMe(me);
       displayName = plain(me && me.full_name || '').split(' ')[0] || '';
       try { root.sessionStorage.setItem('dinsii-role', role); } catch (_) {}
-      /* global can, ACT */
+      /* global can */
       can.pub = () => canPublish;
-      can.edit = () => true;
-      ACT.length = 0;
+      can.edit = () => role !== 'mn';
+      installHandlers();
+      // Admin / mentor: the CMS concept endpoints are for content staff only, and mentor
+      // data has no backend yet, so the mentor workspace keeps its demo data (badged).
+      if (role === 'mn') return true;
       const count = await reload();
       installPreview();
-      installHandlers();
+      if (role === 'sa') {
+        loadCounts().then(c => { counts = c; }, () => { counts = false; })
+          .then(() => { /* global view */ if (view === 'dashboard') root.render(); });
+      }
       if (!count) setTimeout(() => root.toast('No concepts yet. Content enters through the import script.'), 400);
       return true;
     } catch (e) {
@@ -442,8 +516,47 @@
     }
   }
 
+  /* Called by WS.install() in mock/live mode, after the role's views and dock are set up.
+     ws: { V, V2, role, demo } from workspaces.js. Every demo-mode view stays; only the parts
+     the API backs are replaced, and the rest get the Demo data badge. */
+  function decorate(ws) {
+    const { V, V2, role, demo } = ws;
+    const liveViews = role === 'mn' ? [] : ['dashboard', 'curriculum', 'reviews'].concat(role === 'sa' ? ['staff', 'allstu'] : []);
+    if (role === 'sa') {
+      const base = V2.saDash;
+      V2.saDash = () => liveSaDash(base(), counts, demo, displayName);
+    }
+    if (role !== 'mn') {
+      const baseCm = V2.cmDash, baseCur = V.curriculum;
+      V2.cmDash = () => baseCm().replace(', Ananya.', displayName ? ', ' + displayName + '.' : '.')
+        .replace('awaiting a super admin', 'awaiting a publisher');
+      V.curriculum = () => baseCur().replace('Click a concept to open it · sample data', 'Click a concept to open it · live data')
+        .replace('>Browse by board</h3>', '>Browse by board ' + demo + '</h3>');
+    }
+    if (role === 'sa') {
+      // Same header as before, body from the server. Keeps the "Back to dashboard" button
+      // that workspaces.js adds when the view is opened from a dashboard card.
+      const back = f => { const m = /^<button class="bt o" data-v="dashboard"[^>]*>[^<]*<\/button>/.exec(f()); return m ? m[0] : ''; };
+      const baseStaff = V.staff, baseStu = V.allstu;
+      /* global ph */
+      V.staff = () => back(baseStaff) + ph('People', 'Staff', 'Staff accounts and their roles · live data from the server, read only.', 'profiles · user_roles') + peopleView('staff');
+      V.allstu = () => back(baseStu) + ph('Management', 'All Students', 'Every student, minimal fields · live data from the server, read only.', 'students') + peopleView('students');
+    }
+    Object.keys(V).forEach(k => {
+      if (liveViews.includes(k) || typeof V[k] !== 'function') return;
+      const f = V[k];
+      V[k] = (...args) => markDemo(f(...args), demo);
+    });
+  }
+
   return {
     boot,
+    decorate,
+    activityFeed,
+    peopleCounts,
+    setKpi,
+    liveSaDash,
+    markDemo,
     isLive,
     signOut: async () => { try { await getClient().signOut(); } catch (_) {} },
     displayName: () => displayName,

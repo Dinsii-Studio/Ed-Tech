@@ -363,7 +363,7 @@ async function liveSignIn(email, pass){
 if (LIVE_AUTH) {
   const banner = document.querySelector('.demo span:last-child');
   if (banner) banner.innerHTML = API.mode === 'mock'
-    ? '<b>Mock API.</b> Synthetic accounts only: editor@, publisher@, admin@ or parent@example.test with any 8+ character password.'
+    ? '<b>Mock API.</b> Synthetic accounts only: editor@, publisher@, admin@, mentor@ or parent@example.test with any 8+ character password.'
     : '<b>Staff sign-in.</b> Your workspace is set by your account’s role on the server.';
   const q = new URLSearchParams(location.search);
   if (q.get('expired') || q.get('denied')) {
