@@ -21,9 +21,16 @@ Rules
 * Four-eyes: ``submit`` records the submitter in ``concepts.updated_by``;
   ``approve`` is refused when the approver is that submitter. Rows created by
   an import script with ``updated_by`` NULL have no recorded submitter.
-* Completeness (checked on ``submit`` and ``publish``): the concept is linked
-  to at least one chapter. Titles and key points live in tables the Database
-  Execution Plan defers (docs/db/INITIAL_AUDIT.md S3), so they are not checked.
+* Completeness. ``submit``: the concept is linked to at least one chapter.
+  ``publish``: that, plus the lesson content of migration 005: a title, one
+  video, 3 to 8 key points, at least 5 questions, each with exactly one correct
+  option. Every failed check is one ``details`` entry of the 422
+  ``completeness_failed`` error (``completeness_failures``).
+* Publishing a concept also publishes its non-archived video and questions in
+  the same transaction; learners see them only once both are published (RLS).
+* The answer key (``question_options.is_correct``) is not readable by
+  dinsii_api (column grants, migration 005). After the staff check, it is read
+  as dinsii_system, whose policy also requires a content-staff caller.
 * Every transition writes one ``audit_log`` row (as dinsii_system, the only
   role with INSERT there) in the same transaction as the status change.
 * The concept row is locked (``FOR UPDATE``) so two reviewers cannot both
@@ -42,6 +49,7 @@ from sqlalchemy import text
 
 from app.db.roles import system_role
 from app.db.session import Database, RequestContext
+from app.domain.cms.people import StaffMember, StudentPage, list_staff, list_students
 from app.domain.errors import (
     ApproverIsAuthorError,
     CompletenessError,
@@ -75,10 +83,18 @@ TRANSITIONS: dict[str, _Rule] = {
 
 MAX_PAGE_SIZE = 100
 
+# Publish rules for lesson content (FOUNDER_PLATFORM_EXECUTION_PLAN §9; the CMS
+# preview shows the same checklist).
+MIN_KEY_POINTS = 3
+MAX_KEY_POINTS = 8
+MIN_QUESTIONS = 5
+# Import files may carry this until real video ids are known; never publishable.
+PLACEHOLDER_VIDEO_ID = "REPLACE_ME"
+
 LIST_CONCEPTS_SQL = text(
     """
-    SELECT k.id, k.code, k.difficulty, k.est_minutes, k.status, k.organization_id,
-           k.updated_at
+    SELECT k.id, k.code, k.title_en, k.summary_en, k.difficulty, k.est_minutes, k.status,
+           k.organization_id, k.updated_at
     FROM concepts k
     WHERE (CAST(:status AS text) IS NULL OR k.status = CAST(:status AS text))
       AND (CAST(:after AS text) IS NULL OR k.code > CAST(:after AS text))
@@ -113,8 +129,59 @@ PREREQUISITES_SQL = text(
     """
 )
 
+VIDEO_SQL = text(
+    """
+    SELECT provider, external_id, duration_s
+    FROM concept_videos
+    WHERE concept_id = :id AND status <> 'archived'
+    """
+)
+
+KEY_POINTS_SQL = text(
+    "SELECT order_no, text_en FROM concept_key_points WHERE concept_id = :id ORDER BY order_no"
+)
+
+QUESTIONS_SQL = text(
+    """
+    SELECT id, order_no, prompt_en, explanation_en
+    FROM questions
+    WHERE concept_id = :id AND status <> 'archived'
+    ORDER BY order_no
+    """
+)
+
+# Only the columns dinsii_api may read: never is_correct (migration 005).
+OPTIONS_SQL = text(
+    """
+    SELECT id, question_id, order_no, text_en
+    FROM question_options
+    WHERE question_id = ANY (:question_ids)
+    ORDER BY question_id, order_no
+    """
+)
+
+# Runs as dinsii_system (system_role), after the content-staff check.
+ANSWER_KEY_SQL = text(
+    "SELECT id FROM question_options WHERE question_id = ANY (:question_ids) AND is_correct"
+)
+
+PUBLISH_VIDEO_SQL = text(
+    """
+    UPDATE concept_videos SET status = 'published', updated_by = :actor
+    WHERE concept_id = :id AND status NOT IN ('published', 'archived')
+    """
+)
+
+PUBLISH_QUESTIONS_SQL = text(
+    """
+    UPDATE questions SET status = 'published', updated_by = :actor
+    WHERE concept_id = :id AND status NOT IN ('published', 'archived')
+    """
+)
+
 LOCK_CONCEPT_SQL = text(
-    "SELECT id, status, updated_by, organization_id FROM concepts WHERE id = :id FOR UPDATE"
+    "SELECT id, status, updated_by, organization_id, title_en "
+    "FROM concepts WHERE id = :id FOR UPDATE"
 )
 
 COUNT_PLACEMENTS_SQL = text("SELECT count(*) FROM chapter_concepts WHERE concept_id = :id")
@@ -160,6 +227,51 @@ class CmsConcept:
     updated_at: datetime
     placements: tuple[Placement, ...]
     prerequisite_ids: tuple[UUID, ...]
+    title_en: str | None = None
+    summary_en: str | None = None
+
+
+@dataclass(frozen=True)
+class Video:
+    provider: str
+    external_id: str
+    duration_s: int | None
+
+
+@dataclass(frozen=True)
+class KeyPoint:
+    order_no: int
+    text: str
+
+
+@dataclass(frozen=True)
+class Option:
+    id: UUID
+    order_no: int
+    text: str
+    is_correct: bool
+
+
+@dataclass(frozen=True)
+class Question:
+    id: UUID
+    order_no: int
+    prompt: str
+    explanation: str | None
+    options: tuple[Option, ...]
+
+
+@dataclass(frozen=True)
+class Lesson:
+    video: Video | None
+    key_points: tuple[KeyPoint, ...]
+    questions: tuple[Question, ...]
+
+
+@dataclass(frozen=True)
+class CmsConceptDetail:
+    concept: CmsConcept
+    lesson: Lesson
 
 
 @dataclass(frozen=True)
@@ -240,9 +352,112 @@ async def _load_concepts(
             updated_at=row["updated_at"],
             placements=tuple(placements.get(row["id"], ())),
             prerequisite_ids=tuple(prerequisites.get(row["id"], ())),
+            title_en=row["title_en"],
+            summary_en=row["summary_en"],
         )
         for row in rows
     ]
+
+
+async def load_lesson(ctx: RequestContext, concept_id: UUID) -> Lesson:
+    """Video, key points and questions with options. Caller must be content staff."""
+    session = ctx.session
+    video_row = (await session.execute(VIDEO_SQL, {"id": concept_id})).mappings().first()
+    key_points = tuple(
+        KeyPoint(order_no=row["order_no"], text=row["text_en"])
+        for row in (await session.execute(KEY_POINTS_SQL, {"id": concept_id})).mappings()
+    )
+    question_rows = (await session.execute(QUESTIONS_SQL, {"id": concept_id})).mappings().all()
+    options: dict[UUID, list[tuple[UUID, int, str]]] = {}
+    correct: set[UUID] = set()
+    if question_rows:
+        question_ids = [row["id"] for row in question_rows]
+        for row in (await session.execute(OPTIONS_SQL, {"question_ids": question_ids})).mappings():
+            options.setdefault(row["question_id"], []).append(
+                (row["id"], row["order_no"], row["text_en"])
+            )
+        async with system_role(session):
+            correct = set(
+                (await session.execute(ANSWER_KEY_SQL, {"question_ids": question_ids})).scalars()
+            )
+    return Lesson(
+        video=(
+            Video(
+                provider=video_row["provider"],
+                external_id=video_row["external_id"],
+                duration_s=video_row["duration_s"],
+            )
+            if video_row is not None
+            else None
+        ),
+        key_points=key_points,
+        questions=tuple(
+            Question(
+                id=row["id"],
+                order_no=row["order_no"],
+                prompt=row["prompt_en"],
+                explanation=row["explanation_en"],
+                options=tuple(
+                    Option(id=oid, order_no=order_no, text=text_, is_correct=oid in correct)
+                    for oid, order_no, text_ in options.get(row["id"], ())
+                ),
+            )
+            for row in question_rows
+        ),
+    )
+
+
+def completeness_failures(
+    *, linked_chapters: int, title_en: str | None = None, lesson: Lesson | None = None
+) -> list[dict[str, str]]:
+    """Failed checks, one ``details`` entry each. ``lesson`` None means submit rules only.
+
+    Messages are fixed text and counts: never content, names or database text.
+    """
+    failures: list[dict[str, str]] = []
+    if linked_chapters == 0:
+        failures.append(
+            {"check": "linked_to_chapter", "message": "Link the concept to at least one chapter."}
+        )
+    if lesson is None:
+        return failures
+    if not (title_en and title_en.strip()):
+        failures.append({"check": "title", "message": "Add a title."})
+    if lesson.video is None:
+        failures.append({"check": "video", "message": "Add one video."})
+    elif lesson.video.external_id.upper() == PLACEHOLDER_VIDEO_ID:
+        failures.append({"check": "video", "message": "Replace the placeholder video id."})
+    count = len(lesson.key_points)
+    if not MIN_KEY_POINTS <= count <= MAX_KEY_POINTS:
+        failures.append(
+            {
+                "check": "key_points",
+                "message": f"Add {MIN_KEY_POINTS} to {MAX_KEY_POINTS} key points "
+                f"(this concept has {count}).",
+            }
+        )
+    count = len(lesson.questions)
+    if count < MIN_QUESTIONS:
+        failures.append(
+            {
+                "check": "questions",
+                "message": f"Add at least {MIN_QUESTIONS} questions (this concept has {count}).",
+            }
+        )
+    wrong = [
+        str(q.order_no)
+        for q in lesson.questions
+        if sum(1 for option in q.options if option.is_correct) != 1
+    ]
+    if wrong:
+        failures.append(
+            {
+                "check": "one_correct_option",
+                "message": "Give each question exactly one correct option "
+                f"(question {', '.join(wrong)}).",
+            }
+        )
+    return failures
 
 
 class CmsService:
@@ -271,7 +486,24 @@ class CmsService:
                 next_cursor=items[-1].code if has_more and items else None,
             )
 
-    async def get_concept(self, user_id: UUID, concept_id: UUID) -> CmsConcept:
+    async def list_staff(self, user_id: UUID) -> tuple[StaffMember, ...]:
+        """Profiles with a staff role (super_admin only; see app/domain/cms/people.py)."""
+        async with self._database.request(user_id) as ctx:
+            return await list_staff(ctx)
+
+    async def list_students(
+        self,
+        user_id: UUID,
+        *,
+        after: UUID | None = None,
+        limit: int = 50,
+        request_id: str | None = None,
+    ) -> StudentPage:
+        """Keyset page of students (super_admin only); every read is audited."""
+        async with self._database.request(user_id) as ctx:
+            return await list_students(ctx, after=after, limit=limit, request_id=request_id)
+
+    async def get_concept(self, user_id: UUID, concept_id: UUID) -> CmsConceptDetail:
         async with self._database.request(user_id) as ctx:
             _authorize(ctx)
             items = await _load_concepts(
@@ -279,7 +511,7 @@ class CmsService:
             )
             if not items:
                 raise NotFoundError("Concept not found.")
-            return items[0]
+            return CmsConceptDetail(concept=items[0], lesson=await load_lesson(ctx, concept_id))
 
     async def transition_concept(
         self,
@@ -314,16 +546,12 @@ class CmsService:
                 linked = (
                     await ctx.session.execute(COUNT_PLACEMENTS_SQL, {"id": concept_id})
                 ).scalar_one()
-                if linked == 0:
-                    raise CompletenessError(
-                        "The concept is not ready.",
-                        details=[
-                            {
-                                "check": "linked_to_chapter",
-                                "message": "Link the concept to at least one chapter.",
-                            }
-                        ],
-                    )
+                lesson = await load_lesson(ctx, concept_id) if action == "publish" else None
+                failures = completeness_failures(
+                    linked_chapters=linked, title_en=row["title_en"], lesson=lesson
+                )
+                if failures:
+                    raise CompletenessError("The concept is not ready.", details=failures)
 
             updated_at = (
                 await ctx.session.execute(
@@ -331,6 +559,10 @@ class CmsService:
                     {"status": rule.target, "actor": ctx.user_id, "id": concept_id},
                 )
             ).scalar_one()
+            if action == "publish":
+                params = {"id": concept_id, "actor": ctx.user_id}
+                await ctx.session.execute(PUBLISH_VIDEO_SQL, params)
+                await ctx.session.execute(PUBLISH_QUESTIONS_SQL, params)
 
             async with system_role(ctx.session):
                 await ctx.session.execute(

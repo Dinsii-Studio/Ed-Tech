@@ -158,6 +158,35 @@ def test_cms_concept_detail_and_not_found(
     assert _get(api, f"/cms/concepts/{uuid4()}", world.editor).status_code == 404
 
 
+def test_cms_concept_detail_includes_the_lesson_and_answer_key(
+    api: tuple[TestClient, TokenFactory], world: World
+) -> None:
+    body = _get(api, f"/cms/concepts/{world.k_draft}", world.editor).json()
+    assert body["title_en"] == "Synthetic lesson"
+    assert body["summary_en"] == "Synthetic summary."
+    assert body["video"] == {
+        "provider": "youtube",
+        "external_id": "synVideo0001",
+        "duration_s": 300,
+    }
+    assert [k["order_no"] for k in body["key_points"]] == [1, 2, 3]
+    assert body["key_points"][0]["text"] == "Synthetic key point 1"
+    assert [q["order_no"] for q in body["questions"]] == [1, 2, 3, 4, 5]
+    for question in body["questions"]:
+        assert question["prompt"].startswith("Synthetic question")
+        assert question["explanation"] == "Synthetic explanation."
+        assert [o["is_correct"] for o in question["options"]] == [False, True, False, False]
+        assert [o["text"] for o in question["options"]] == [f"Option {m}" for m in range(1, 5)]
+
+    empty = _get(api, f"/cms/concepts/{world.k_pub2}", world.editor).json()
+    assert empty["title_en"] is None and empty["video"] is None
+    assert empty["key_points"] == [] and empty["questions"] == []
+
+    items = {i["id"]: i for i in _get(api, "/cms/concepts", world.editor).json()["items"]}
+    assert items[str(world.k_draft)]["title_en"] == "Synthetic lesson"
+    assert "questions" not in items[str(world.k_draft)]
+
+
 def test_cms_and_student_app_agree_on_published_concepts(
     api: tuple[TestClient, TokenFactory], world: World
 ) -> None:
@@ -225,6 +254,17 @@ def test_full_workflow_with_four_eyes_and_audit(
     assert rows[0]["actor_id"] == world.editor and rows[0]["actor_role"] == "content_editor"
     assert rows[0]["request_id"] == "req-1"
     assert rows[1]["actor_id"] == world.publisher
+
+    # Publishing published the lesson's video and questions with the concept.
+    children = asyncio.run(
+        _fetch(
+            handle.admin_url,
+            "SELECT status FROM concept_videos WHERE concept_id = $1 "
+            "UNION ALL SELECT status FROM questions WHERE concept_id = $1",
+            concept,
+        )
+    )
+    assert [r["status"] for r in children] == ["published"] * 6
 
 
 def test_submitter_cannot_approve_own_submission(
@@ -307,6 +347,41 @@ def test_incomplete_concept_fails_checks(
     assert error["details"] == [
         {"check": "linked_to_chapter", "message": "Link the concept to at least one chapter."}
     ]
+
+
+def test_publish_requires_the_lesson_and_lists_every_failed_check(
+    writable: tuple[DbHandle, World, TestClient, TokenFactory],
+) -> None:
+    handle, world, client, tokens = writable
+    bare = uuid4()
+
+    async def insert() -> None:
+        async with connect(handle.admin_url) as conn:
+            await conn.execute(
+                "INSERT INTO concepts (id, code, difficulty, est_minutes, status) "
+                "VALUES ($1, 'syn-concept-bare', 1, 5, 'draft')",
+                bare,
+            )
+            await conn.execute(
+                "INSERT INTO chapter_concepts (chapter_id, concept_id, order_no) "
+                "VALUES ($1, $2, 9)",
+                world.ch_pub,
+                bare,
+            )
+
+    asyncio.run(insert())
+    # submit checks only the chapter link, so a bare concept can go to review.
+    assert _transition(client, tokens, world.editor, bare, "submit").status_code == 200
+    assert _transition(client, tokens, world.publisher, bare, "approve").status_code == 200
+    response = _transition(client, tokens, world.publisher, bare, "publish")
+    assert response.status_code == 422
+    error = response.json()["error"]
+    assert error["code"] == "completeness_failed"
+    assert [d["check"] for d in error["details"]] == ["title", "video", "key_points", "questions"]
+    status = asyncio.run(
+        _fetch(handle.admin_url, "SELECT status FROM concepts WHERE id = $1", bare)
+    )
+    assert status[0]["status"] == "approved"
 
 
 def test_archive_and_restore(

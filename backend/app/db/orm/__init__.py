@@ -1,6 +1,16 @@
 """SQLAlchemy models mirroring the Alembic-migrated schema (never create_all)."""
 
-from app.db.orm.curriculum import Chapter, ChapterConcept, Concept, ConceptPrerequisite, Subject
+from app.db.orm.curriculum import (
+    Chapter,
+    ChapterConcept,
+    Concept,
+    ConceptKeyPoint,
+    ConceptPrerequisite,
+    ConceptVideo,
+    Question,
+    QuestionOption,
+    Subject,
+)
 from app.db.orm.identity import (
     Board,
     Consent,
@@ -31,7 +41,9 @@ __all__ = [
     "Chapter",
     "ChapterConcept",
     "Concept",
+    "ConceptKeyPoint",
     "ConceptPrerequisite",
+    "ConceptVideo",
     "ConfigEpoch",
     "ConfigItem",
     "ConfigVersion",
@@ -45,6 +57,8 @@ __all__ = [
     "Organization",
     "ParentStudentLink",
     "Profile",
+    "Question",
+    "QuestionOption",
     "Student",
     "Subject",
     "UserRole",

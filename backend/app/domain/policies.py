@@ -37,3 +37,22 @@ def can_manage_content(roles: Iterable[str]) -> bool:
 
 def can_publish_content(roles: Iterable[str]) -> bool:
     return bool(CONTENT_PUBLISHER_ROLES & set(roles))
+
+
+# Roles that make a profile "staff" for the CMS staff list (user_roles CHECK in 001,
+# minus parent and student).
+STAFF_ROLES = frozenset(
+    {"super_admin", "org_admin", "mentor", "content_editor", "content_publisher"}
+)
+
+# Roles scripts/provision_staff.py may grant. mentor opens the CMS Admin / Mentor
+# workspace (sample data until mentor reads exist; it grants no data access: no RLS
+# policy reads it yet). org_admin has no CMS or API use yet, so it is refused.
+PROVISIONABLE_STAFF_ROLES = frozenset(
+    {"super_admin", "content_publisher", "content_editor", "mentor"}
+)
+
+
+def can_view_people(roles: Iterable[str]) -> bool:
+    """Blueprint §14.4 "Students"/"Staff": platform-wide lists are super_admin only."""
+    return "super_admin" in set(roles)

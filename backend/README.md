@@ -270,7 +270,7 @@ The legacy `db/migrations/*.sql` attendance files are unchanged and are not run 
 | Engine, request transaction, RLS context | `app/db/session.py` |
 | System-role writes | `app/db/roles.py` (`SET LOCAL ROLE dinsii_system`) |
 | ORM models (mirror only; never create tables) | `app/db/orm/` |
-| Schema changes, grants and policies | `migrations/versions/000–004` (Alembic) |
+| Schema changes, grants and policies | `migrations/versions/000–006` (Alembic) |
 | Role bootstrap (one time, per environment) | `scripts/db_bootstrap.sql` (SCRAM verifiers from `scripts/scram_verifier.py`) |
 | Supabase read-only preflight | `scripts/supabase_preflight_readonly.sql` ([docs/db/supabase-provisioning.md](docs/db/supabase-provisioning.md)) |
 
@@ -358,6 +358,41 @@ Alembic refuses remote hosts unless `DINSII_ALEMBIC_ALLOW_REMOTE_HOST` names the
 | `POST /consent` | Blocked (see schema-notes). |
 | child login | Blocked (see schema-notes). |
 | onboarding | Blocked (see schema-notes). |
+| `GET /api/v1/cms/concepts`, `GET /api/v1/cms/concepts/{id}` | Built (content staff). The detail includes the lesson: `title_en`, `summary_en`, `video`, `key_points`, `questions` with options and `is_correct`. |
+| `GET /api/v1/cms/staff` | Built (super_admin only): `{items: [{id, full_name, roles, created_at}]}`. No email or phone. |
+| `GET /api/v1/cms/students` | Built (super_admin only): keyset pages of `{id, display_name, board, grade, status, created_at}` (`after` = previous `next_cursor`). Every call writes an audit_log row. |
+| `POST /api/v1/cms/content/concepts/{id}/transitions` | Built. `publish` requires a title, one real video, 3–8 key points and 5+ questions with exactly one correct option each. |
+
+### Importing lesson content
+
+`scripts/import_content.py` loads one chapter of lessons from a JSON file (format `dinsii-content/1`; example: [content/demo/class8_maths_ch1_rational_numbers.json](content/demo/class8_maths_ch1_rational_numbers.json), synthetic demo content). It runs as `dinsii_api` on behalf of a content publisher, so RLS, the approval lock and the audit trail apply. Concepts are upserted as drafts. Approved and published concepts are never changed. The board, grade and subject must already exist.
+
+```powershell
+$env:DINSII_DATABASE_URL_API = "postgresql://dinsii_api:<password>@127.0.0.1:55432/dinsii_local"
+python scripts/import_content.py content/demo/class8_maths_ch1_rational_numbers.json --actor <publisher profile id> --dry-run
+python scripts/import_content.py content/demo/class8_maths_ch1_rational_numbers.json --actor <publisher profile id>
+```
+
+### Staff accounts and demo data (scripts)
+
+There is no admin UI for these. Both scripts run as `dinsii_api` (least privilege; RLS and the audit log apply) and support `--dry-run`. Each docstring explains the role choice.
+
+1. Create the user in the Supabase dashboard (Authentication → Users → Add user, email and password). Copy its UUID.
+2. Link it to Dinsii. The first super_admin needs no `--actor`; every later run names an existing super_admin:
+
+   ```powershell
+   python scripts/provision_staff.py <auth user uuid> --name "Full Name" --role super_admin
+   python scripts/provision_staff.py <auth user uuid> --name "Full Name" --role content_publisher --actor <super_admin uuid>
+   ```
+
+   Only `super_admin`, `content_publisher`, `content_editor` and `mentor` are accepted. `mentor` opens the CMS Admin / Mentor workspace (sample data, badged) and grants no data access yet; an account with both `mentor` and a content role opens the mentor workspace.
+3. Seed the synthetic demo data (board CBSE, grade 8, language en, subject maths, the "Demo School (synthetic)" organization and 12 fake students without logins), then import content:
+
+   ```powershell
+   python scripts/seed_demo.py --actor <super_admin uuid> --dry-run
+   python scripts/seed_demo.py --actor <super_admin uuid>
+   python scripts/import_content.py content/demo/class8_maths_ch1_rational_numbers.json --actor <super_admin uuid>
+   ```
 
 ### Tests
 
@@ -406,7 +441,7 @@ administrative process needs it. Never send a service-role key to a client.
 >
 > - The current Dinsii database foundation is created only by
 >   `scripts/db_bootstrap.sql` followed by the Alembic migrations
->   `migrations/versions/000_baseline.py` to `004_curriculum.py`. See
+>   `migrations/versions/000_baseline.py` to `006_people_admin.py`. See
 >   [Six-step MVP database foundation](#six-step-mvp-database-foundation-local-postgresql-17),
 >   [docs/db/supabase-provisioning.md](docs/db/supabase-provisioning.md) and
 >   [docs/db/supabase-connection.md](docs/db/supabase-connection.md).
