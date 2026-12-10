@@ -20,7 +20,8 @@ API_READABLE_TABLES = (
     "organizations", "profiles", "user_roles", "boards", "grades", "languages", "students",
     "parent_student_links", "invitations", "consent_documents", "consents", "audit_log",
     "activity_log", "config_items", "config_versions", "config_epoch", "subjects", "chapters",
-    "concepts", "chapter_concepts", "concept_prerequisites",
+    "concepts", "chapter_concepts", "concept_prerequisites", "concept_videos", "concept_key_points",
+    "questions", "question_options",
 )  # fmt: skip
 
 
@@ -350,3 +351,125 @@ async def test_system_role_can_append_audit_and_activity(migrated: DbHandle, wor
             "VALUES ($1, 'test', TIMESTAMPTZ '2027-01-02 00:00:00+00')",
             world.student_a,
         )
+
+
+# --- Lesson content (migration 005) ------------------------------------------
+
+
+async def test_learner_reads_published_lesson_but_never_the_answer_key(
+    migrated: DbHandle, world: World
+) -> None:
+    async with api_tx(migrated, world.child_a_user) as conn:
+        videos = await conn.fetch("SELECT concept_id FROM concept_videos")
+        assert {r["concept_id"] for r in videos} == {world.k_pub}
+        points = await conn.fetch("SELECT DISTINCT concept_id FROM concept_key_points")
+        assert {r["concept_id"] for r in points} == {world.k_pub}
+        questions = await conn.fetch("SELECT DISTINCT concept_id FROM questions")
+        assert {r["concept_id"] for r in questions} == {world.k_pub}
+        # Option text is readable for the published lesson (5 questions x 4 options).
+        assert await conn.fetchval("SELECT count(*) FROM question_options") == 20
+        assert await conn.fetchval("SELECT count(text_en) FROM question_options") == 20
+    for query in (
+        "SELECT is_correct FROM question_options",
+        "SELECT * FROM question_options",
+        "SELECT id FROM question_options WHERE is_correct",
+        "SELECT count(*) FROM question_options GROUP BY is_correct",
+    ):
+        async with api_tx(migrated, world.child_a_user) as conn:
+            with pytest.raises(asyncpg.InsufficientPrivilegeError):
+                await conn.fetch(query)
+
+
+async def test_staff_cannot_read_the_answer_key_as_dinsii_api_either(
+    migrated: DbHandle, world: World
+) -> None:
+    async with api_tx(migrated, world.publisher) as conn:
+        with pytest.raises(asyncpg.InsufficientPrivilegeError):
+            await conn.fetch("SELECT is_correct FROM question_options")
+
+
+async def test_answer_key_through_dinsii_system_needs_content_staff(
+    migrated: DbHandle, world: World
+) -> None:
+    sql = "SELECT count(*) FROM question_options WHERE is_correct"
+    async with api_tx(migrated, world.editor, system=True) as conn:
+        assert await conn.fetchval(sql) == 10  # k_pub and k_draft, 5 questions each
+    for person in (world.child_a_user, world.parent_a, world.stranger, None):
+        async with api_tx(migrated, person, system=True) as conn:
+            assert await conn.fetchval(sql) == 0, person
+    async with api_tx(migrated, world.editor, system=True) as conn:
+        with pytest.raises(asyncpg.InsufficientPrivilegeError):
+            await conn.fetch("SELECT text_en FROM question_options")  # system: key only
+
+
+async def test_draft_lesson_is_invisible_to_learners(migrated: DbHandle, world: World) -> None:
+    async with api_tx(migrated, world.parent_a) as conn:
+        for table in ("concept_videos", "concept_key_points", "questions"):
+            rows = await conn.fetch(f"SELECT 1 FROM {table} WHERE concept_id = $1", world.k_draft)
+            assert rows == [], table
+    async with api_tx(migrated, world.editor) as conn:
+        for table in ("concept_videos", "concept_key_points", "questions"):
+            rows = await conn.fetch(f"SELECT 1 FROM {table} WHERE concept_id = $1", world.k_draft)
+            assert rows, table
+
+
+async def test_one_correct_option_per_question(migrated: DbHandle, world: World) -> None:
+    async with admin_tx(migrated) as conn:
+        question = await conn.fetchval(
+            "SELECT id FROM questions WHERE concept_id = $1 AND order_no = 1", world.k_draft
+        )
+        with pytest.raises(asyncpg.UniqueViolationError):
+            await conn.execute(
+                "UPDATE question_options SET is_correct = true "
+                "WHERE question_id = $1 AND order_no = 1",
+                question,
+            )
+
+
+async def test_editor_writes_draft_lesson_but_not_a_published_one(
+    migrated: DbHandle, world: World
+) -> None:
+    insert = "INSERT INTO concept_key_points (concept_id, order_no, text_en) VALUES ($1, 9, 'new')"
+    async with api_tx(migrated, world.editor) as conn:
+        await conn.execute(insert, world.k_draft)
+        question = await conn.fetchval(
+            "SELECT id FROM questions WHERE concept_id = $1 AND order_no = 1", world.k_draft
+        )
+        # Writing the answer key needs no SELECT on is_correct.
+        await conn.execute(
+            "UPDATE question_options SET is_correct = false WHERE question_id = $1", question
+        )
+        await conn.execute(
+            "UPDATE question_options SET is_correct = true WHERE question_id = $1 AND order_no = 3",
+            question,
+        )
+    async with api_tx(migrated, world.editor) as conn:
+        with pytest.raises(asyncpg.InsufficientPrivilegeError):
+            await conn.execute(insert, world.k_pub)
+    async with api_tx(migrated, world.editor) as conn:
+        for sql in (
+            "UPDATE concept_key_points SET text_en = 'x' WHERE concept_id = $1",
+            "UPDATE questions SET prompt_en = 'x' WHERE concept_id = $1",
+            "UPDATE concept_videos SET external_id = 'x' WHERE concept_id = $1",
+            "DELETE FROM concept_key_points WHERE concept_id = $1",
+        ):
+            assert (await conn.execute(sql, world.k_pub)).endswith(" 0"), sql
+    async with api_tx(migrated, world.publisher) as conn:
+        await conn.execute(insert, world.k_pub)
+
+
+async def test_concept_rows_lock_after_approval_unless_publisher(
+    migrated: DbHandle, world: World
+) -> None:
+    async with api_tx(migrated, world.editor) as conn:
+        with pytest.raises(asyncpg.InsufficientPrivilegeError, match="only by a publisher"):
+            await conn.execute("UPDATE concepts SET title_en = 'x' WHERE id = $1", world.k_pub)
+    async with api_tx(migrated, world.editor) as conn:
+        await conn.execute("UPDATE concepts SET title_en = 'x' WHERE id = $1", world.k_draft)
+        # The row lock the CMS service takes still sees an approved/published concept.
+        assert (
+            await conn.fetchval("SELECT status FROM concepts WHERE id = $1 FOR UPDATE", world.k_pub)
+            == "published"
+        )
+    async with api_tx(migrated, world.publisher) as conn:
+        await conn.execute("UPDATE concepts SET title_en = 'y' WHERE id = $1", world.k_pub)

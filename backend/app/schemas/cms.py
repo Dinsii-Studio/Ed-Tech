@@ -24,10 +24,11 @@ class PlacementResponse(BaseModel):
 
 
 class CmsConceptResponse(BaseModel):
-    """Titles are not available until concept_translations exists (INITIAL_AUDIT S3)."""
+    """One concept in a CMS list. English title from migration 005 (null until written)."""
 
     id: UUID
     code: str
+    title_en: str | None = None
     difficulty: int
     est_minutes: int
     status: ContentStatus
@@ -35,6 +36,47 @@ class CmsConceptResponse(BaseModel):
     updated_at: datetime
     placements: list[PlacementResponse]
     prerequisite_ids: list[UUID]
+
+
+class VideoResponse(BaseModel):
+    provider: Literal["youtube", "vimeo"]
+    external_id: str
+    duration_s: int | None = None
+
+
+class KeyPointResponse(BaseModel):
+    order_no: int
+    text: str
+
+
+class OptionResponse(BaseModel):
+    """`is_correct` is the answer key: content staff only (never a learner endpoint)."""
+
+    id: UUID
+    order_no: int
+    text: str
+    is_correct: bool
+
+
+class QuestionResponse(BaseModel):
+    id: UUID
+    order_no: int
+    prompt: str
+    explanation: str | None = None
+    options: list[OptionResponse]
+
+
+class CmsConceptDetailResponse(CmsConceptResponse):
+    """One concept with its lesson content, for the CMS preview (task BE-03).
+
+    Archived videos and questions are left out. `video` is null and the lists
+    are empty when nothing has been written yet.
+    """
+
+    summary_en: str | None = None
+    video: VideoResponse | None = None
+    key_points: list[KeyPointResponse]
+    questions: list[QuestionResponse]
 
 
 class CmsConceptPageResponse(BaseModel):

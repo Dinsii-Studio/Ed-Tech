@@ -358,6 +358,18 @@ Alembic refuses remote hosts unless `DINSII_ALEMBIC_ALLOW_REMOTE_HOST` names the
 | `POST /consent` | Blocked (see schema-notes). |
 | child login | Blocked (see schema-notes). |
 | onboarding | Blocked (see schema-notes). |
+| `GET /api/v1/cms/concepts`, `GET /api/v1/cms/concepts/{id}` | Built (content staff). The detail includes the lesson: `title_en`, `summary_en`, `video`, `key_points`, `questions` with options and `is_correct`. |
+| `POST /api/v1/cms/content/concepts/{id}/transitions` | Built. `publish` requires a title, one real video, 3–8 key points and 5+ questions with exactly one correct option each. |
+
+### Importing lesson content
+
+`scripts/import_content.py` loads one chapter of lessons from a JSON file (format `dinsii-content/1`; example: [content/demo/class8_maths_ch1_rational_numbers.json](content/demo/class8_maths_ch1_rational_numbers.json), synthetic demo content). It runs as `dinsii_api` on behalf of a content publisher, so RLS, the approval lock and the audit trail apply. Concepts are upserted as drafts. Approved and published concepts are never changed. The board, grade and subject must already exist.
+
+```powershell
+$env:DINSII_DATABASE_URL_API = "postgresql://dinsii_api:<password>@127.0.0.1:55432/dinsii_local"
+python scripts/import_content.py content/demo/class8_maths_ch1_rational_numbers.json --actor <publisher profile id> --dry-run
+python scripts/import_content.py content/demo/class8_maths_ch1_rational_numbers.json --actor <publisher profile id>
+```
 
 ### Tests
 
@@ -406,7 +418,7 @@ administrative process needs it. Never send a service-role key to a client.
 >
 > - The current Dinsii database foundation is created only by
 >   `scripts/db_bootstrap.sql` followed by the Alembic migrations
->   `migrations/versions/000_baseline.py` to `004_curriculum.py`. See
+>   `migrations/versions/000_baseline.py` to `005_lesson_content.py`. See
 >   [Six-step MVP database foundation](#six-step-mvp-database-foundation-local-postgresql-17),
 >   [docs/db/supabase-provisioning.md](docs/db/supabase-provisioning.md) and
 >   [docs/db/supabase-connection.md](docs/db/supabase-connection.md).

@@ -18,7 +18,17 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPECTED_CHAIN = ["000_baseline", "001_identity", "002_platform", "003_rls", "004_curriculum"]
+EXPECTED_CHAIN = [
+    "000_baseline",
+    "001_identity",
+    "002_platform",
+    "003_rls",
+    "004_curriculum",
+    "005_lesson_content",
+]
+# DELETE is granted to dinsii_api only for re-ordering (chapter_concepts) and for
+# editing the parts of a draft lesson (005); content itself is archived.
+API_DELETE_TABLES = {"chapter_concepts", "concept_key_points", "question_options"}
 MIGRATION_FILES = sorted((ROOT / "migrations" / "versions").glob("*.py"))
 
 
@@ -44,7 +54,7 @@ def downgrade_sql() -> str:
 
 def test_history_is_linear_with_one_head() -> None:
     script = ScriptDirectory.from_config(_config())
-    assert script.get_heads() == ["004_curriculum"]
+    assert script.get_heads() == ["005_lesson_content"]
     chain = [rev.revision for rev in reversed(list(script.walk_revisions("base", "heads")))]
     assert chain == EXPECTED_CHAIN
 
@@ -65,7 +75,7 @@ def _created_tables(sql: str) -> set[str]:
 
 def test_every_created_table_has_rls_enabled_and_forced(upgrade_sql: str) -> None:
     tables = _created_tables(upgrade_sql)
-    assert len(tables) == 23
+    assert len(tables) == 27
     for table in tables:
         assert f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY" in upgrade_sql, table
         assert f"ALTER TABLE {table} FORCE ROW LEVEL SECURITY" in upgrade_sql, table
@@ -107,7 +117,7 @@ def test_api_role_cannot_delete_or_truncate_application_tables(upgrade_sql: str)
         privileges, table = grant
         assert "TRUNCATE" not in privileges.upper()
         if "DELETE" in privileges.upper():
-            assert table == "chapter_concepts", table
+            assert table in API_DELETE_TABLES, table
 
 
 def test_append_only_tables_have_triggers_and_no_update_grants(upgrade_sql: str) -> None:
@@ -148,6 +158,83 @@ def test_secret_keys_are_not_imported_by_db_or_domain_code() -> None:
             text = path.read_text(encoding="utf-8")
             assert "service_role_key" not in text, path
             assert "SECRET_KEY" not in text, path
+
+
+def test_answer_key_is_never_readable_by_the_api_role(upgrade_sql: str) -> None:
+    """005: learners and staff share dinsii_api, so is_correct is hidden by privileges."""
+    api_grants = re.findall(r"GRANT ([^;]*?) ON TABLE question_options TO dinsii_api;", upgrade_sql)
+    selects = [g for g in api_grants if g.startswith("SELECT")]
+    assert selects == ["SELECT (id, question_id, order_no, text_en, created_at, updated_at)"]
+    assert all("is_correct" not in g for g in selects)
+    # No table-level SELECT (which would include every column) on question_options.
+    assert "GRANT SELECT ON TABLE question_options" not in upgrade_sql
+    assert not re.search(r"GRANT SELECT, [^;]* ON TABLE question_options", upgrade_sql)
+    # Staff read it only through dinsii_system, behind a staff-only policy.
+    assert (
+        "GRANT SELECT (id, question_id, is_correct) ON TABLE question_options TO dinsii_system;"
+        in upgrade_sql
+    )
+    policy = re.search(
+        r"CREATE POLICY question_options_answer_key_staff ON question_options [^;]+;", upgrade_sql
+    )
+    assert policy is not None
+    assert "FOR SELECT TO dinsii_system" in policy.group(0)
+    assert "r.user_id = (SELECT app.current_user_id())" in policy.group(0)
+    assert "'content_editor','content_publisher','super_admin'" in policy.group(0)
+    # dinsii_system gets nothing else on the lesson tables.
+    for table in ("concept_videos", "concept_key_points", "questions"):
+        assert not re.search(rf"ON TABLE {table} TO dinsii_system", upgrade_sql), table
+
+
+def test_one_correct_option_per_question_is_a_partial_unique_index(upgrade_sql: str) -> None:
+    assert (
+        "CREATE UNIQUE INDEX question_options_one_correct ON question_options (question_id) "
+        "WHERE is_correct"
+    ) in upgrade_sql
+
+
+def test_lesson_learner_reads_need_a_published_concept(upgrade_sql: str) -> None:
+    for table in ("concept_videos", "concept_key_points", "questions"):
+        policy = re.search(rf"CREATE POLICY {table}_select ON {table} [^;]+;", upgrade_sql)
+        assert policy is not None, table
+        body = policy.group(0)
+        assert f"k.id = {table}.concept_id AND k.status = 'published'" in body, table
+        assert body.endswith("OR (SELECT app.is_content_staff()));"), table
+    options = re.search(r"CREATE POLICY question_options_select ON [^;]+;", upgrade_sql)
+    assert options is not None
+    assert "q.status = 'published' AND k.status = 'published'" in options.group(0)
+
+
+def test_lesson_writes_are_locked_after_approval_unless_publisher(upgrade_sql: str) -> None:
+    lock = "k.status NOT IN ('approved','published')) OR (SELECT app.is_publisher()))"
+    for table in ("concept_videos", "concept_key_points", "questions", "question_options"):
+        writes = re.findall(
+            rf"CREATE POLICY {table}_staff_(?:insert|update|delete) ON {table} [^;]+;",
+            upgrade_sql,
+        )
+        expected = 3 if table in API_DELETE_TABLES else 2
+        assert len(writes) == expected, table
+        for statement in writes:
+            assert "(SELECT app.is_content_staff())" in statement, statement
+            assert statement.count(lock) == statement.count("CHECK (") + statement.count(
+                "USING ("
+            ), statement
+    # The concept row itself: a trigger on the OLD row, not a restrictive policy
+    # (which would also hide the row from SELECT ... FOR UPDATE).
+    assert "CREATE TRIGGER concepts_lock_after_approval BEFORE UPDATE ON concepts" in upgrade_sql
+    assert "IF OLD.status IN ('approved','published') THEN" in upgrade_sql
+    assert "AS RESTRICTIVE FOR UPDATE TO dinsii_api" not in upgrade_sql
+
+
+def test_lesson_downgrade_removes_columns_trigger_and_function(downgrade_sql: str) -> None:
+    for statement in (
+        "DROP TRIGGER IF EXISTS concepts_lock_after_approval ON concepts",
+        "DROP FUNCTION IF EXISTS app.concept_lock_after_approval()",
+        "ALTER TABLE concepts DROP COLUMN IF EXISTS summary_en",
+        "ALTER TABLE concepts DROP COLUMN IF EXISTS title_en",
+        "ALTER TABLE chapters DROP COLUMN IF EXISTS title_en",
+    ):
+        assert statement in downgrade_sql, statement
 
 
 def test_profiles_update_is_column_level_and_deletion_is_one_way(upgrade_sql: str) -> None:

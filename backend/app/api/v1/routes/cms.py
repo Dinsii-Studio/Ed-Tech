@@ -5,14 +5,19 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.deps import get_cms_service, get_user_id
-from app.domain.cms.service import CmsConcept, CmsService
+from app.domain.cms.service import CmsConcept, CmsConceptDetail, CmsService
 from app.schemas.cms import (
+    CmsConceptDetailResponse,
     CmsConceptPageResponse,
     CmsConceptResponse,
     ContentStatus,
+    KeyPointResponse,
+    OptionResponse,
     PlacementResponse,
+    QuestionResponse,
     TransitionRequest,
     TransitionResponse,
+    VideoResponse,
 )
 from app.schemas.errors import ErrorResponse
 
@@ -31,6 +36,7 @@ def _concept(item: CmsConcept) -> CmsConceptResponse:
     return CmsConceptResponse(
         id=item.id,
         code=item.code,
+        title_en=item.title_en,
         difficulty=item.difficulty,
         est_minutes=item.est_minutes,
         status=item.status,
@@ -41,6 +47,40 @@ def _concept(item: CmsConcept) -> CmsConceptResponse:
     )
 
 
+def _detail(detail: CmsConceptDetail) -> CmsConceptDetailResponse:
+    lesson = detail.lesson
+    video = lesson.video
+    return CmsConceptDetailResponse(
+        **_concept(detail.concept).model_dump(),
+        summary_en=detail.concept.summary_en,
+        video=(
+            VideoResponse(
+                provider=video.provider,  # validated against the Literal; CHECK in 005
+                external_id=video.external_id,
+                duration_s=video.duration_s,
+            )
+            if video is not None
+            else None
+        ),
+        key_points=[KeyPointResponse(order_no=k.order_no, text=k.text) for k in lesson.key_points],
+        questions=[
+            QuestionResponse(
+                id=q.id,
+                order_no=q.order_no,
+                prompt=q.prompt,
+                explanation=q.explanation,
+                options=[
+                    OptionResponse(
+                        id=o.id, order_no=o.order_no, text=o.text, is_correct=o.is_correct
+                    )
+                    for o in q.options
+                ],
+            )
+            for q in lesson.questions
+        ],
+    )
+
+
 @router.get(
     "/concepts",
     response_model=CmsConceptPageResponse,
@@ -48,8 +88,8 @@ def _concept(item: CmsConcept) -> CmsConceptResponse:
     description=(
         "Keyset pagination ordered by `code`: pass the previous page's `next_cursor` "
         "as `after`. Includes chapter placements and prerequisite ids for the "
-        "curriculum graph. Titles are not available until the translation tables "
-        "are approved and migrated."
+        "curriculum graph. `title_en` is null until a title is written; lesson content "
+        "is on `GET /cms/concepts/{id}`."
     ),
     responses=_ERRORS,
 )
@@ -68,16 +108,21 @@ async def list_concepts(
 
 @router.get(
     "/concepts/{concept_id}",
-    response_model=CmsConceptResponse,
-    summary="One concept, any status (content staff)",
+    response_model=CmsConceptDetailResponse,
+    summary="One concept with its lesson content, any status (content staff)",
+    description=(
+        "Adds `title_en`, `summary_en`, `video`, `key_points` and `questions` (with "
+        "options and the answer key `is_correct`) for the CMS preview. Archived videos "
+        "and questions are left out."
+    ),
     responses={**_ERRORS, 404: {"model": ErrorResponse, "description": "Concept not found."}},
 )
 async def get_concept(
     concept_id: UUID,
     user_id: UUID = Depends(get_user_id),
     service: CmsService = Depends(get_cms_service),
-) -> CmsConceptResponse:
-    return _concept(await service.get_concept(user_id, concept_id))
+) -> CmsConceptDetailResponse:
+    return _detail(await service.get_concept(user_id, concept_id))
 
 
 @router.post(
@@ -91,7 +136,10 @@ async def get_concept(
         "`restore` (archived → draft). All but `submit` need content_publisher or "
         "super_admin. The submitter cannot approve their own submission. Each "
         "transition writes an audit_log row. Only `concepts` is supported in this "
-        "milestone."
+        "milestone. `submit` needs a chapter link; `publish` also needs a title, one "
+        "video, 3–8 key points and at least 5 questions with exactly one correct option "
+        "each (422 `completeness_failed`, one `details` entry per failed check), and "
+        "publishes the concept's video and questions with it."
     ),
     responses={
         **_ERRORS,
