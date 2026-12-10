@@ -45,9 +45,12 @@ STAFF_ROLES = frozenset(
     {"super_admin", "org_admin", "mentor", "content_editor", "content_publisher"}
 )
 
-# Roles scripts/provision_staff.py may grant. org_admin and mentor have no CMS or
-# API use yet, so they are refused until they do.
-PROVISIONABLE_STAFF_ROLES = frozenset({"super_admin", "content_publisher", "content_editor"})
+# Roles scripts/provision_staff.py may grant. mentor opens the CMS Admin / Mentor
+# workspace (sample data until mentor reads exist; it grants no data access: no RLS
+# policy reads it yet). org_admin has no CMS or API use yet, so it is refused.
+PROVISIONABLE_STAFF_ROLES = frozenset(
+    {"super_admin", "content_publisher", "content_editor", "mentor"}
+)
 
 
 def can_view_people(roles: Iterable[str]) -> bool:

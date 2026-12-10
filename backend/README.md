@@ -385,7 +385,7 @@ There is no admin UI for these. Both scripts run as `dinsii_api` (least privileg
    python scripts/provision_staff.py <auth user uuid> --name "Full Name" --role content_publisher --actor <super_admin uuid>
    ```
 
-   Only `super_admin`, `content_publisher` and `content_editor` are accepted.
+   Only `super_admin`, `content_publisher`, `content_editor` and `mentor` are accepted. `mentor` opens the CMS Admin / Mentor workspace (sample data, badged) and grants no data access yet; an account with both `mentor` and a content role opens the mentor workspace.
 3. Seed the synthetic demo data (board CBSE, grade 8, language en, subject maths, the "Demo School (synthetic)" organization and 12 fake students without logins), then import content:
 
    ```powershell

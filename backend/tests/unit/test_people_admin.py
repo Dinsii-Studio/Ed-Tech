@@ -59,8 +59,14 @@ def test_only_super_admin_views_people() -> None:
         assert not can_view_people([role])
 
 
-def test_provisionable_roles_are_exactly_the_three_cms_roles() -> None:
-    assert PROVISIONABLE_STAFF_ROLES == {"super_admin", "content_publisher", "content_editor"}
+def test_provisionable_roles_are_exactly_the_cms_roles() -> None:
+    assert PROVISIONABLE_STAFF_ROLES == {
+        "super_admin",
+        "content_publisher",
+        "content_editor",
+        "mentor",
+    }
+    assert "org_admin" not in PROVISIONABLE_STAFF_ROLES
     assert PROVISIONABLE_STAFF_ROLES <= STAFF_ROLES
     assert not {"parent", "student"} & STAFF_ROLES
 
@@ -197,10 +203,14 @@ def test_student_sql_selects_only_minimal_fields() -> None:
 # --- staff provisioning --------------------------------------------------------------
 
 
-@pytest.mark.parametrize("role", ["parent", "student", "org_admin", "mentor", "SUPER_ADMIN", ""])
+@pytest.mark.parametrize("role", ["parent", "student", "org_admin", "MENTOR", "SUPER_ADMIN", ""])
 def test_provisioning_refuses_any_other_role(role: str) -> None:
     with pytest.raises(prov.ProvisionRefusedError, match="not allowed"):
         prov.validate_request("Synthetic Name", role)
+
+
+def test_provisioning_accepts_mentor() -> None:
+    assert prov.validate_request("Synthetic Mentor", "mentor") == "Synthetic Mentor"
 
 
 def test_provisioning_cleans_and_bounds_the_name() -> None:

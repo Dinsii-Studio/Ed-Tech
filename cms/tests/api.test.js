@@ -197,7 +197,8 @@ test('CMS role comes only from server roles', () => {
   assert.equal(Api.cmsRoleFromMe(me(['content_publisher'])), 'ce');
   assert.equal(Api.cmsRoleFromMe(me(['mentor'])), 'mn');
   assert.equal(Api.cmsRoleFromMe(me(['org_admin'])), 'mn');
-  assert.equal(Api.cmsRoleFromMe(me(['mentor', 'content_editor'])), 'ce');
+  assert.equal(Api.cmsRoleFromMe(me(['mentor', 'content_publisher'])), 'mn', 'mentor workspace wins over content');
+  assert.equal(Api.cmsRoleFromMe(me(['mentor', 'super_admin'])), 'sa');
   assert.equal(Api.cmsRoleFromMe(me(['parent'])), null);
   assert.equal(Api.cmsRoleFromMe(me([])), null);
   assert.equal(Api.canPublishFromMe(me(['content_editor'])), false);

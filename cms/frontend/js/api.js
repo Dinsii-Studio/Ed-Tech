@@ -111,9 +111,10 @@
   function cmsRoleFromMe(me) {
     const roles = new Set(((me && me.roles) || []).map(r => r.role));
     if (roles.has('super_admin')) return 'sa';
-    if (roles.has('content_publisher') || roles.has('content_editor')) return 'ce';
     // Admin / mentor workspace: existing database roles mentor and org_admin (no new role).
+    // It wins over the content roles: an account with both opens the mentor workspace.
     if (roles.has('mentor') || roles.has('org_admin')) return 'mn';
+    if (roles.has('content_publisher') || roles.has('content_editor')) return 'ce';
     return null;
   }
   function canPublishFromMe(me) {

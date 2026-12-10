@@ -1,7 +1,8 @@
 """Give an existing Supabase Auth user a Dinsii staff profile and role.
 
     python scripts/provision_staff.py <auth user uuid> --name "Full Name" \
-        --role super_admin|content_publisher|content_editor [--actor <super_admin uuid>] [--dry-run]
+        --role super_admin|content_publisher|content_editor|mentor \
+        [--actor <super_admin uuid>] [--dry-run]
 
 The user is created by a person in the Supabase dashboard (Authentication ->
 Users -> Add user); copy its UUID here. This script never creates or changes a
@@ -10,7 +11,7 @@ Supabase Auth account, password or email.
 * The first super_admin of a database is provisioned without --actor (refused
   once any super_admin exists). Every later run needs --actor, the profile id of
   an active super_admin, recorded as the actor in audit_log.
-* Any role other than the three above is refused, and so is a deleted or
+* Any role other than the four above is refused, and so is a deleted or
   suspended profile or a student account.
 * Running it again is safe: it adds a missing role, updates the display name,
   and otherwise changes nothing (an audit row records each run).
