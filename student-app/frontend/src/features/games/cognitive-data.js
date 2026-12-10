@@ -19,7 +19,7 @@ export const cognitiveCategories = [
     ],
   },
   {
-    name: 'Attention', icon: '🎯', colors: ['#ff7aa8', '#e0285f'],
+    name: 'Attention', icon: '🎯', colors: ['#ff8a6b', '#e5383b'],
     games: [
       g('Odd one out', '👀', 'Spot the item that doesn’t belong.', [
         q('Odd one out: 🍎 🍎 🍏 🍎', '🍏', '🍎'),
@@ -55,7 +55,7 @@ export const cognitiveCategories = [
     ],
   },
   {
-    name: 'Mindfulness', icon: '🧘', colors: ['#b58bff', '#7046d8'],
+    name: 'Mindfulness', icon: '🧘', colors: ['#7fd3ff', '#2f7fd6'],
     games: [
       g('Box breathing', '🟦', 'In, hold, out, hold. Four counts each.'),
       g('Calm sounds', '🎧', 'Rain, ocean and forest sounds to relax.'),

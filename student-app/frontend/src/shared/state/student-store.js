@@ -5,7 +5,7 @@
  * page resets it. Pages read state with `getState()` and change it only through
  * the exported actions so the header, Today, Learn and Shop stay in sync.
  */
-import { studentMock, todayActivities, todayMock } from '../../features/today/today-data.js';
+import { nextSticker, studentMock, todayMock } from '../../features/today/today-data.js';
 import { journeySubjects } from '../../features/learn/journey-data.js';
 import { mockSession } from '../../services/auth/mock-session.js';
 
@@ -43,10 +43,11 @@ function createInitialState() {
     journey,
     dailyChestClaimed: false,
     spinUsed: false,
-    missionDone: todayActivities.slice(0, todayMock.completedActivities).map(({ id }) => id),
+    missionDone: [],
+    teaserRewarded: false,
     stickers: [],
     plan: 'free',
-    settings: { sound: true, calmMode: false },
+    settings: { sound: true, calmMode: false, showBuddy: true },
     cart: {},
     orders: [],
   };
@@ -156,25 +157,56 @@ export function subjectPercent(subjectId) {
   return Math.round(done / (progress.length * JOURNEY_STEPS) * 100);
 }
 
+/** Records a Today mission activity as finished. Returns false if it was already done. */
 export function completeMissionActivity(activityId) {
+  if (typeof activityId !== 'string' || !activityId) throw new TypeError('Activity id is required.');
   if (state.missionDone.includes(activityId)) return false;
   state = { ...state, missionDone: [...state.missionDone, activityId] };
   emit({ type: 'mission', activityId });
   return true;
 }
 
-export function claimDailyChest() {
-  if (state.dailyChestClaimed) return false;
-  state = { ...state, dailyChestClaimed: true };
-  emit({ type: 'chest' });
+/**
+ * Marks today's brain-teaser reward as collected. Returns true only the first
+ * time, so the caller pays the reward once a day however many teasers are solved.
+ */
+export function claimTeaserReward() {
+  if (state.teaserRewarded) return false;
+  state = { ...state, teaserRewarded: true };
+  emit({ type: 'teaser' });
   return true;
+}
+
+/** The Treasure Room chest unlocks once today's XP goal is reached. */
+export function isDailyChestReady(current = state) {
+  return !current.dailyChestClaimed && current.xpToday >= current.xpTarget;
+}
+
+/**
+ * Opens today's chest. Returns false if it is locked or already claimed,
+ * otherwise `{ sticker }` with the sticker added to the album (or null if
+ * the album is complete). XP and diamonds are added by the caller.
+ */
+export function claimDailyChest() {
+  if (!isDailyChestReady()) return false;
+  const sticker = nextSticker(state.stickers);
+  state = {
+    ...state,
+    dailyChestClaimed: true,
+    stickers: sticker ? [...state.stickers, sticker.id] : state.stickers,
+  };
+  emit({ type: 'chest', sticker });
+  return { sticker };
 }
 
 export function markSpinUsed(prize) {
   if (state.spinUsed) return false;
   const next = { ...state, spinUsed: true };
   if (prize.kind === 'freeze') next.streakFreezes += 1;
-  if (prize.kind === 'sticker') next.stickers = [...next.stickers, prize.label];
+  if (prize.kind === 'sticker') {
+    const sticker = nextSticker(next.stickers);
+    if (sticker) next.stickers = [...next.stickers, sticker.id];
+  }
   state = next;
   emit({ type: 'spin', prize });
   return true;

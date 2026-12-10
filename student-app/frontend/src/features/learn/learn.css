@@ -1,4 +1,4 @@
-/* Learn tab: chapter trail + dark styling for the existing catalog. */
+/* Learn tab: chapter trail + light styling for the existing catalog. */
 .learn-hub {
   display: grid;
   gap: 20px;
@@ -17,8 +17,8 @@
   background:
     radial-gradient(circle at 20% 12%, color-mix(in srgb, var(--accent) 22%, transparent) 0 120px, transparent 121px),
     radial-gradient(circle at 85% 70%, color-mix(in srgb, var(--accent) 18%, transparent) 0 150px, transparent 151px),
-    linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, #1b1040), #160c36);
-  box-shadow: 0 -5px 0 var(--accent) inset, 0 4px 0 rgba(0, 0, 0, 0.3);
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, #ffffff), var(--bg-2));
+  box-shadow: 0 -5px 0 var(--accent) inset, 0 4px 0 var(--lip), inset 0 0 0 1px var(--line);
 }
 
 .journey-banner {
@@ -103,7 +103,7 @@
 }
 
 .journey-trail__bg {
-  stroke: rgba(255, 255, 255, 0.18);
+  stroke: rgba(11, 74, 158, 0.2);
   stroke-width: 12;
   stroke-dasharray: 1 16;
 }
@@ -150,8 +150,8 @@
 
 .journey-node.is-locked .journey-node__disc {
   color: var(--muted);
-  background: #3a2c6e;
-  box-shadow: 0 6px 0 #241850;
+  background: #dbe7ef;
+  box-shadow: 0 6px 0 #b9cad6;
   font-size: 1.5rem;
 }
 
@@ -193,15 +193,16 @@
 .journey-node__label {
   padding: 2px 10px;
   border-radius: 99px;
-  color: #1b0f3d;
+  color: var(--ink);
   background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
   font: 700 0.8rem var(--font-head);
   white-space: nowrap;
 }
 
 .journey-node.is-locked .journey-node__label {
   color: var(--sub);
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--fill);
 }
 
 .journey-node__stars {
@@ -213,9 +214,9 @@
   top: -46px;
   padding: 5px 14px;
   border-radius: 99px;
-  color: var(--purple-2);
-  background: #fff;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3);
+  color: #fff;
+  background: var(--cta);
+  box-shadow: 0 3px 0 var(--orange-lip);
   font: 800 0.85rem var(--font-head);
   letter-spacing: 0.06em;
   pointer-events: none;
@@ -228,7 +229,8 @@
   gap: 10px;
   padding: 10px 14px;
   border-radius: 20px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .journey-tip span {
@@ -250,7 +252,7 @@
   padding: 20px;
   border-radius: 24px;
   color: #fff;
-  background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 55%, #10062e), var(--accent));
+  background: linear-gradient(140deg, color-mix(in srgb, var(--accent) 70%, #000), var(--accent));
   text-align: center;
 }
 
@@ -298,13 +300,13 @@
 .journey-chest__dots i {
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.6);
+  border: 2px solid var(--line);
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--fill);
 }
 
 .journey-chest__dots i.is-on {
-  border-color: #fff;
+  border-color: var(--gold-2);
   background: var(--gold);
   box-shadow: 0 0 12px var(--gold);
 }
@@ -324,7 +326,7 @@
   100% { transform: none; }
 }
 
-/* ---------- existing catalog, dark theme ---------- */
+/* ---------- existing catalog, light theme ---------- */
 .learn-hub__catalog {
   display: grid;
   gap: 8px;
@@ -354,11 +356,11 @@
 
 .app-shell--student .learn-card {
   border-radius: 18px;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3), inset 0 0 0 1px var(--line);
+  box-shadow: 0 4px 0 var(--lip), inset 0 0 0 1px var(--line);
 }
 
 .app-shell--student .learn-card:hover {
-  border-color: var(--purple);
+  border-color: var(--sky);
   background: var(--card-2);
 }
 
@@ -368,7 +370,7 @@
 
 .app-shell--student .learn-page__eyebrow,
 .app-shell--student .learn-quiz__progress-label {
-  color: var(--gold);
+  color: var(--gold-text);
 }
 
 .app-shell--student .learn-page__description,
@@ -384,11 +386,11 @@
 }
 
 .app-shell--student .learn-breadcrumb__link {
-  color: var(--gold);
+  color: var(--navy);
 }
 
 .app-shell--student .learn-breadcrumb__link:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--tint);
 }
 
 .app-shell--student .learn-quiz__notice {
@@ -402,33 +404,33 @@
 
 .app-shell--student .learn-quiz__button {
   color: #fff;
-  background: linear-gradient(135deg, var(--purple), var(--purple-2));
-  box-shadow: 0 4px 0 #3c1290;
+  background: var(--cta);
+  box-shadow: 0 4px 0 var(--orange-lip);
 }
 
 .app-shell--student .learn-quiz__answer {
   border-color: var(--line);
   color: var(--ink);
-  background: rgba(0, 0, 0, 0.2);
+  background: #fff;
 }
 
 .app-shell--student .learn-quiz__review-item {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--tint);
 }
 
 .app-shell--student .learn-quiz__feedback--correct {
-  color: #7ff0b0;
+  color: var(--green);
 }
 
 .app-shell--student .learn-quiz__feedback--incorrect,
 .app-shell--student .learn-quiz__feedback--error,
 .app-shell--student .learn-error p,
 .app-shell--student .learn-activity__error {
-  color: #ffadb7;
+  color: var(--red);
 }
 
 .app-shell--student .learn-player {
-  background: #0b0620;
+  background: #07264d;
 }
 
 @media (max-width: 380px) {

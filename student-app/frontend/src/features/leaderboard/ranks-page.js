@@ -1,20 +1,17 @@
 import {
   CURRENT_LEAGUE,
+  CURRENT_LEAGUE_NAME,
   DEMOTE_COUNT,
-  MY_WEEKLY_BASE,
   PROMOTE_COUNT,
   daysUntilReset,
   leagues,
   standings,
+  studentEntry,
 } from './ranks-data.js';
 import { bindToNode, getState } from '../../shared/state/student-store.js';
 import { button, el, progressBar, sfx, toast } from '../../shared/components/ui.js';
 
 const TABS = [['league', 'League'], ['friends', 'Friends'], ['all', 'All time']];
-
-function me(state) {
-  return { id: 'me', name: 'You', avatar: state.avatar, weekly: MY_WEEKLY_BASE + state.xpToday, total: state.xp };
-}
 
 function avatar(emoji, size = '') {
   const node = el('span', `rank-avatar ${size}`.trim(), emoji);
@@ -30,13 +27,13 @@ export function renderRanksPage() {
 
   const draw = () => {
     const state = getState();
-    const rows = standings(tab, me(state));
+    const rows = standings(tab, studentEntry(state));
     const myIndex = rows.findIndex((row) => row.me);
     const mine = rows[myIndex];
     const isLeague = tab === 'league';
 
     const hero = el('div', 'ds-hero ranks-hero');
-    const title = el('h1', '', isLeague ? 'Gold League' : tab === 'friends' ? 'Friends' : 'All time');
+    const title = el('h1', '', isLeague ? CURRENT_LEAGUE_NAME : tab === 'friends' ? 'Friends' : 'All time');
     title.id = 'ranks-title';
     const heroText = el('div');
     heroText.append(

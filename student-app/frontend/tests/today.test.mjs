@@ -1,24 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  brainTeasers,
-  getRandomBrainTeaser,
+  nextSticker,
+  stickerCatalog,
   studentMock,
-  subjectOptions,
   todayMock,
 } from '../src/features/today/today-data.js';
 
-test('Today mock data includes the student mission, rewards, streak, and subjects', () => {
+test('Today mock data includes the student identity, streak and daily XP goal', () => {
   assert.equal(studentMock.classLabel, 'Class 6');
-  assert.equal(todayMock.totalActivities, 5);
-  assert.equal(todayMock.xpTarget, 100);
   assert.equal(studentMock.streak, 7);
-  assert.equal(subjectOptions.length, 4);
+  assert.equal(todayMock.xpTarget, 100);
+  assert.ok(todayMock.xpEarned < todayMock.xpTarget);
 });
 
-test('each brain teaser has a valid answer and random selection can exclude the current question', () => {
-  for (const teaser of brainTeasers) {
-    assert.ok(teaser.answers.includes(teaser.correctAnswer));
-    assert.notEqual(getRandomBrainTeaser(teaser.id, () => 0).id, teaser.id);
-  }
+test('sticker catalog has unique ids and awards the first missing sticker', () => {
+  assert.equal(new Set(stickerCatalog.map(({ id }) => id)).size, stickerCatalog.length);
+  assert.equal(nextSticker([]).id, stickerCatalog[0].id);
+  assert.equal(nextSticker([stickerCatalog[0].id]).id, stickerCatalog[1].id);
+  assert.equal(nextSticker(stickerCatalog.map(({ id }) => id)), null);
 });

@@ -131,7 +131,7 @@ export function openSheet({ title, className = '', render, onClose, label }) {
 }
 
 /* ---------- celebrations ---------- */
-const CONFETTI = ['#ffc93a', '#ff4f9a', '#4cc3ff', '#2ed47a', '#8a3ffc', '#ff8a1f'];
+const CONFETTI = ['#ffd23f', '#ff7a3d', '#2bb8ff', '#7ed800', '#5b6cff', '#ff9a3d'];
 export function confetti(x = innerWidth / 2, y = innerHeight / 3, count = 40) {
   if (prefersReducedMotion()) return;
   for (let index = 0; index < count; index += 1) {

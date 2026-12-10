@@ -19,14 +19,14 @@ export const journeySubjects = [
     id: 'maths',
     name: 'Maths',
     emoji: '🧮',
-    color: '#8a3ffc',
+    color: '#2bb8ff',
     startStep: 2,
     chapters: [
-      chapter('Number Sense', '🍬', '#ff3d9a', 'Place value is the secret code of big numbers!', [
+      chapter('Number Sense', '🍬', '#ff7a3d', 'Place value is the secret code of big numbers!', [
         q('What is the value of the digit 7 in 4,730?', '700', '70', '7'),
         q('Round 46 to the nearest ten.', '50', '40', '46'),
       ]),
-      chapter('Fractions', '🍕', '#8a3ffc', 'Same bottom number? Just add the tops!', [
+      chapter('Fractions', '🍕', '#2bb8ff', 'Same bottom number? Just add the tops!', [
         q('1/4 + 2/4 = ?', '3/4', '3/8', '2/4'),
         q('Which fraction is the biggest?', '1/2', '1/3', '1/4'),
       ]),
@@ -63,7 +63,7 @@ export const journeySubjects = [
         q('Ice melting is a change from…', 'solid to liquid', 'gas to solid', 'liquid to gas'),
         q('Steam is water in the form of a…', 'gas', 'solid', 'powder'),
       ]),
-      chapter('Forces', '🧲', '#8a3ffc', 'A push or a pull is a force.', [
+      chapter('Forces', '🧲', '#2bb8ff', 'A push or a pull is a force.', [
         q('Which force pulls things to the ground?', 'Gravity', 'Friction', 'Sound'),
         q('A magnet attracts…', 'iron', 'wood', 'paper'),
       ]),
@@ -81,14 +81,14 @@ export const journeySubjects = [
     id: 'english',
     name: 'English',
     emoji: '📚',
-    color: '#ff4d6d',
+    color: '#ff7a3d',
     startStep: 0,
     chapters: [
-      chapter('Nouns', '📘', '#ff4d6d', 'A noun names a person, place or thing.', [
+      chapter('Nouns', '📘', '#ff7a3d', 'A noun names a person, place or thing.', [
         q('Which word is a noun?', 'Dog', 'Run', 'Quickly'),
         q('Which is a proper noun?', 'London', 'city', 'river'),
       ]),
-      chapter('Verbs', '🏃', '#8a3ffc', 'A verb is an action word.', [
+      chapter('Verbs', '🏃', '#2bb8ff', 'A verb is an action word.', [
         q('Which word is a verb?', 'Jump', 'Table', 'Blue'),
         q('In “birds fly”, the verb is…', 'fly', 'birds', 'in'),
       ]),
@@ -125,7 +125,7 @@ export const journeySubjects = [
         q('Water turning into vapour is…', 'evaporation', 'freezing', 'melting'),
         q('Rain falls from…', 'clouds', 'rocks', 'mirrors'),
       ]),
-      chapter('Weather & Climate', '⛅', '#8a3ffc', 'Weather changes daily; climate is the long-term pattern.', [
+      chapter('Weather & Climate', '⛅', '#2bb8ff', 'Weather changes daily; climate is the long-term pattern.', [
         q('A tool that measures temperature is a…', 'thermometer', 'compass', 'ruler'),
         q('Monsoon brings lots of…', 'rain', 'snow', 'sand'),
       ]),

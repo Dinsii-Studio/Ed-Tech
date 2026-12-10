@@ -5,9 +5,9 @@ import {
   addRewards,
   claimDailyChest,
   completeJourneyStep,
-  completeMissionActivity,
   getState,
   isChapterUnlocked,
+  isDailyChestReady,
   levelFor,
   markSpinUsed,
   resetStudentStore,
@@ -18,11 +18,12 @@ import {
   subscribe,
 } from '../src/shared/state/student-store.js';
 import { journeySubjects, chapterSteps } from '../src/features/learn/journey-data.js';
-import { pickSpinPrize, spinPrizes, todayActivities } from '../src/features/today/today-data.js';
+import { pickSpinPrize, spinPrizes, stickerCatalog } from '../src/features/today/today-data.js';
 import { standings, leaguePlayers } from '../src/features/leaderboard/ranks-data.js';
 import { cartTotals, diamondPrice, priceOf, shopProducts, DEAL_ID, FREE_DELIVERY_FROM } from '../src/features/shop/shop-data.js';
 import { cognitiveCategories, searchGames } from '../src/features/games/cognitive-data.js';
-import { studentTotals } from '../src/features/progress/progress-page.js';
+import { achievements, studentTotals } from '../src/features/progress/progress-page.js';
+import { nextMilestones } from '../src/features/profile/profile-page.js';
 import { monthlyPrice } from '../src/features/subscriptions/subscription-page.js';
 
 beforeEach(() => resetStudentStore());
@@ -72,16 +73,45 @@ test('chapter steps report done, current and locked states', () => {
   }
 });
 
-test('mission activities, daily chest and spin can each be claimed once', () => {
-  const next = todayActivities.find(({ id }) => !getState().missionDone.includes(id));
-  assert.equal(completeMissionActivity(next.id), true);
-  assert.equal(completeMissionActivity(next.id), false);
-  assert.equal(claimDailyChest(), true);
+test('treasure room chest stays locked until the daily XP goal, then opens once with a sticker', () => {
+  const { xpToday, xpTarget } = getState();
+  assert.ok(xpToday < xpTarget);
+  assert.equal(isDailyChestReady(), false);
   assert.equal(claimDailyChest(), false);
+  addRewards({ xp: xpTarget - xpToday });
+  assert.equal(isDailyChestReady(), true);
+  const result = claimDailyChest();
+  assert.equal(result.sticker.id, stickerCatalog[0].id);
+  assert.deepEqual(getState().stickers, [stickerCatalog[0].id]);
+  assert.equal(isDailyChestReady(), false);
+  assert.equal(claimDailyChest(), false);
+});
+
+test('spin can be used once and sticker or freeze prizes reach the store', () => {
   const freezes = getState().streakFreezes;
   assert.equal(markSpinUsed(spinPrizes.find(({ kind }) => kind === 'freeze')), true);
   assert.equal(getState().streakFreezes, freezes + 1);
   assert.equal(markSpinUsed(spinPrizes[0]), false);
+  resetStudentStore();
+  assert.equal(markSpinUsed(spinPrizes.find(({ kind }) => kind === 'sticker')), true);
+  assert.deepEqual(getState().stickers, [stickerCatalog[0].id]);
+});
+
+test('achievements report earned and upcoming badges with progress', () => {
+  const list = achievements(getState());
+  assert.equal(new Set(list.map(({ id }) => id)).size, list.length);
+  for (const badge of list) assert.equal(badge.earned, badge.current >= badge.target);
+  assert.equal(list.find(({ id }) => id === 'on-fire').earned, true);
+  assert.equal(list.find(({ id }) => id === 'treasure-hunter').earned, false);
+});
+
+test('profile milestones point at the next level, streak goal and chapter trophy', () => {
+  const items = nextMilestones(getState());
+  assert.ok(items.length >= 3);
+  assert.match(items[0].title, /Reach Level/);
+  assert.ok(items.some(({ title }) => title === '14-day streak'));
+  assert.ok(items.some(({ title }) => / trophy$/.test(title)));
+  for (const { percent } of items) assert.ok(percent >= 0 && percent <= 100);
 });
 
 test('spin prize selection follows weights and always returns a segment', () => {
