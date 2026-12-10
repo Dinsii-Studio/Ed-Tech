@@ -27,17 +27,33 @@ export function studentTotals(state) {
   return { steps, mastered, chapters, totalSteps: chapters * JOURNEY_STEPS };
 }
 
+/**
+ * Badges & achievements, shared by Progress (Stats tab) and Profile.
+ * `current`/`target` let pages show how close a locked badge is.
+ */
+export function achievements(state) {
+  const totals = studentTotals(state);
+  return [
+    { id: 'first-steps', icon: '👣', name: 'First Steps', hint: 'Finish 1 learning step', current: totals.steps, target: 1 },
+    { id: 'on-fire', icon: '🔥', name: 'On Fire', hint: 'Keep a 7-day streak', current: state.streak, target: 7 },
+    { id: 'gem-collector', icon: '💎', name: 'Gem Collector', hint: 'Hold 200 diamonds', current: state.diamonds, target: 200 },
+    { id: 'chapter-champion', icon: '🏆', name: 'Chapter Champion', hint: 'Master 1 chapter', current: totals.mastered, target: 1 },
+    { id: 'treasure-hunter', icon: '🗝️', name: 'Treasure Hunter', hint: 'Open a Treasure Room chest', current: state.dailyChestClaimed ? 1 : 0, target: 1 },
+    { id: 'level-5', icon: '⭐', name: 'Level 5', hint: 'Reach Level 5', current: levelFor(state.xp), target: 5 },
+  ].map((badge) => ({ ...badge, earned: badge.current >= badge.target }));
+}
+
 export function brainSkills(state) {
   const { steps } = studentTotals(state);
   const clamp = (value) => Math.max(15, Math.min(98, Math.round(value)));
   return [
     ['🧠', 'Memory', clamp(52 + state.streak * 2 + steps * 0.6), 'Revisit older chapters. Spaced review locks facts in.'],
-    ['👀', 'Attention', clamp(58 + state.missionDone.length * 4), 'Read each question twice before you tap.'],
+    ['👀', 'Attention', clamp(58 + Math.min(state.xpToday, state.xpTarget) * 0.2), 'Read each question twice before you tap.'],
     ['🎯', 'Focus', clamp(55 + state.streak * 1.6), 'Try one 10-minute lesson with no app switching.'],
     ['🧩', 'Reasoning', clamp(50 + steps * 0.8), 'Say your answer out loud before choosing.'],
     ['🔢', 'Maths', clamp(40 + subjectPercent('maths') * 0.6), 'Do one Maths practice run today.'],
     ['📖', 'Language', clamp(40 + subjectPercent('english') * 0.6), 'Finish an English chapter step.'],
-    ['⚡', 'Speed', clamp(60 + state.missionDone.length * 3), 'Quick-fire practice: answer in under 5 seconds.'],
+    ['⚡', 'Speed', clamp(60 + Math.min(state.xpToday, state.xpTarget) * 0.15), 'Quick-fire practice: answer in under 5 seconds.'],
   ];
 }
 
@@ -149,14 +165,7 @@ function renderStats(state) {
   const badges = el('div', 'ds-card');
   badges.append(el('h2', '', '🏅 Badges'));
   const grid = el('div', 'progress-badges');
-  for (const [icon, name, earned] of [
-    ['👣', 'First Steps', totals.steps >= 1],
-    ['🔥', 'On Fire (7-day streak)', state.streak >= 7],
-    ['💎', 'Gem Collector (200 💎)', state.diamonds >= 200],
-    ['🏆', 'Chapter Champion', totals.mastered >= 1],
-    ['🎯', 'Mission Hero', state.missionDone.length >= 5],
-    ['⭐', 'Level 5', levelFor(state.xp) >= 5],
-  ]) {
+  for (const { icon, name, earned } of achievements(state)) {
     const badge = el('div', `progress-badge${earned ? ' is-on' : ''}`);
     badge.append(el('span', '', icon), el('b', '', name), el('small', '', earned ? 'Unlocked' : 'Locked'));
     grid.append(badge);

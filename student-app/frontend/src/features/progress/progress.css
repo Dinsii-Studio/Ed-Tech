@@ -63,7 +63,7 @@
 }
 
 .progress-subject__pc {
-  color: var(--gold);
+  color: var(--gold-text);
   font: 800 1.1rem var(--font-head);
 }
 
@@ -99,7 +99,7 @@
 }
 
 .progress-chapters li.is-done em {
-  color: #7ff0b0;
+  color: var(--green);
 }
 
 .progress-subject > .ds-btn {
@@ -148,7 +148,7 @@
   right: 0;
   bottom: calc(var(--goal) * 0.78 + 22px);
   left: 0;
-  border-top: 2px dashed rgba(255, 255, 255, 0.3);
+  border-top: 2px dashed rgba(11, 74, 158, 0.3);
   content: "";
 }
 
@@ -169,7 +169,7 @@
   max-width: 34px;
   max-height: 78%;
   border-radius: 10px 10px 4px 4px;
-  background: linear-gradient(180deg, #c58bff, var(--purple));
+  background: linear-gradient(180deg, #7fd3ff, var(--sky));
 }
 
 .progress-bars__day.is-today i {
@@ -194,7 +194,7 @@
   gap: 2px;
   padding: 12px 8px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--tint);
   text-align: center;
 }
 

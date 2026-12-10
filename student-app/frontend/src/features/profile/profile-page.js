@@ -1,95 +1,292 @@
-import { studentTotals } from '../progress/progress-page.js';
+/**
+ * Student profile. Sections, in order: Profile overview, Treasure room,
+ * Next milestones, Badges & achievements and Chapter trophies.
+ */
+import { achievements } from '../progress/progress-page.js';
 import { PLANS } from '../subscriptions/subscription-page.js';
+import { journeySubjects } from '../learn/journey-data.js';
+import { stickerCatalog } from '../today/today-data.js';
+import { PROMOTE_COUNT, standings, studentEntry } from '../leaderboard/ranks-data.js';
 import { mockSession } from '../../services/auth/mock-session.js';
 import {
+  JOURNEY_STEPS,
+  XP_PER_LEVEL,
   bindToNode,
   getState,
+  getSubject,
   levelFor,
+  levelProgress,
   setName,
-  updateSettings,
 } from '../../shared/state/student-store.js';
-import { button, el, sfx, toast } from '../../shared/components/ui.js';
+import { el, progressBar, toast } from '../../shared/components/ui.js';
 
-function backLink() {
-  const back = el('a', 'ds-back', '← Back to Today');
-  back.href = '#/student/today';
-  return back;
+export const STREAK_MILESTONES = [3, 7, 14, 30];
+
+function link(label, href, className) {
+  const node = el('a', className, label);
+  node.href = href;
+  return node;
 }
 
-function toggle(key, icon, title, description) {
-  const row = el('div', 'ds-setting');
-  const text = el('span', 'ds-setting__text');
-  text.append(el('b', '', title), el('small', '', description));
-  const control = button('', 'ds-switch', () => {
-    updateSettings({ [key]: !getState().settings[key] });
-    control.setAttribute('aria-checked', String(getState().settings[key]));
-    sfx('tap');
+function section(className, icon, title, id) {
+  const card = el('section', `profile-sec ${className}`);
+  card.setAttribute('aria-labelledby', id);
+  const heading = el('h2', 'profile-sec__title');
+  heading.id = id;
+  heading.append(el('span', 'profile-sec__icon', icon), el('span', '', title));
+  card.append(heading);
+  return card;
+}
+
+/* ---------- 1. profile overview ---------- */
+function overviewTile(className, icon, label) {
+  const tile = el(className.includes('is-link') ? 'a' : 'div', `profile-tile ${className}`);
+  const value = el('b', 'profile-tile__value');
+  const sub = el('small', 'profile-tile__sub');
+  tile.append(el('span', 'profile-tile__icon', icon), el('span', 'profile-tile__label', label), value, sub);
+  return { tile, value, sub };
+}
+
+function renderOverview() {
+  const card = el('section', 'profile-overview');
+  card.setAttribute('aria-labelledby', 'profile-title');
+
+  const top = el('div', 'profile-overview__top');
+  const avatar = el('span', 'profile-avatar');
+  avatar.setAttribute('aria-hidden', 'true');
+  const text = el('div', 'profile-overview__text');
+  const title = el('h1', 'ds-visually-hidden', 'My profile');
+  title.id = 'profile-title';
+  const nameLabel = el('label', 'profile-name');
+  const nameInput = el('input');
+  nameInput.maxLength = 20;
+  nameInput.setAttribute('aria-label', 'Your name');
+  nameInput.addEventListener('change', () => {
+    setName(nameInput.value);
+    nameInput.value = getState().name;
+    toast('Name saved for this session ✅');
   });
-  control.setAttribute('role', 'switch');
-  control.setAttribute('aria-checked', String(getState().settings[key]));
-  control.setAttribute('aria-label', title);
-  row.append(el('span', 'ds-setting__icon', icon), text, control);
-  return row;
+  nameLabel.append(nameInput, el('span', '', '✏️'));
+  const meta = el('p', 'profile-overview__meta');
+  text.append(el('small', 'ds-eyebrow', 'MY PROFILE'), title, nameLabel, meta);
+  top.append(avatar, text);
+
+  const grid = el('div', 'profile-overview__grid');
+  const level = overviewTile('is-level', '⭐', 'Level');
+  const levelBar = progressBar(0, 'Progress to next level', 'ds-bar--light');
+  level.tile.append(levelBar);
+  const streak = overviewTile('is-streak', '🔥', 'Streak');
+  const gems = overviewTile('is-gems', '💎', 'Diamonds');
+  const plan = overviewTile('is-plan is-link', '', 'Plan');
+  plan.tile.href = '#/student/subscription';
+  grid.append(level.tile, streak.tile, gems.tile, plan.tile);
+
+  const logout = link('Log out', './src/features/auth/login-ui.html#role', 'ds-btn ds-btn--danger ds-btn--small profile-logout');
+  logout.addEventListener('click', () => mockSession.clear());
+  card.append(top, grid, logout);
+
+  const sync = (state) => {
+    const lv = levelFor(state.xp);
+    avatar.textContent = state.avatar;
+    if (document.activeElement !== nameInput) nameInput.value = state.name;
+    meta.textContent = `${state.classLabel} · ⚡ ${state.xp.toLocaleString('en-IN')} XP`;
+    level.value.textContent = `Lv ${lv}`;
+    level.sub.textContent = `${XP_PER_LEVEL - state.xp % XP_PER_LEVEL} XP to Lv ${lv + 1}`;
+    levelBar.firstChild.style.width = `${Math.round(levelProgress(state.xp) * 100)}%`;
+    levelBar.setAttribute('aria-valuenow', String(Math.round(levelProgress(state.xp) * 100)));
+    streak.value.textContent = `${state.streak} days`;
+    streak.sub.textContent = `🧊 ${state.streakFreezes} freeze${state.streakFreezes === 1 ? '' : 's'}`;
+    gems.value.textContent = state.diamonds.toLocaleString('en-IN');
+    gems.sub.textContent = 'Spend them in the Shop';
+    const current = PLANS[state.plan];
+    plan.tile.querySelector('.profile-tile__icon').textContent = current.icon;
+    plan.value.textContent = current.name;
+    plan.sub.textContent = state.plan === 'free' ? 'Upgrade ›' : 'Manage ›';
+    plan.tile.setAttribute('aria-label', `Subscription: ${current.name} plan. ${state.plan === 'free' ? 'Upgrade' : 'Manage'}`);
+  };
+  sync(getState());
+  bindToNode(card, sync);
+  return card;
+}
+
+/* ---------- 2. treasure room ---------- */
+function renderTreasure() {
+  const card = section('profile-treasure', '🗝️', 'Treasure room', 'profile-treasure-title');
+  const vault = el('div', 'profile-treasure__vault');
+  const shelf = el('div', 'profile-treasure__shelf');
+  card.append(vault, shelf, link('GO TO TODAY’S CHEST ›', '#/student/today', 'ds-btn ds-btn--small ds-btn--ghost profile-treasure__go'));
+
+  const sync = (state) => {
+    vault.replaceChildren(...[
+      ['💎', state.diamonds.toLocaleString('en-IN'), 'Diamonds'],
+      ['🧊', String(state.streakFreezes), 'Streak freezes'],
+      ['🧩', `${state.stickers.length}/${stickerCatalog.length}`, 'Stickers'],
+      ['📦', String(state.orders.length), 'Shop orders'],
+    ].map(([icon, value, label]) => {
+      const item = el('div', 'profile-treasure__item');
+      item.append(el('span', '', icon), el('b', '', value), el('small', '', label));
+      return item;
+    }));
+    const owned = stickerCatalog.filter(({ id }) => state.stickers.includes(id));
+    shelf.replaceChildren(
+      el('small', 'ds-label', 'Latest stickers'),
+      owned.length
+        ? el('p', 'profile-treasure__stickers', owned.slice(-6).map(({ icon }) => icon).join(' '))
+        : el('p', 'ds-muted', 'No stickers yet. Win them from the lucky spin and the daily chest.'),
+    );
+    shelf.querySelector('.profile-treasure__stickers')?.setAttribute('aria-label', owned.slice(-6).map(({ name }) => name).join(', '));
+  };
+  sync(getState());
+  bindToNode(card, sync);
+  return card;
+}
+
+/* ---------- 3. next milestones ---------- */
+export function nextMilestones(state) {
+  const items = [];
+  const lv = levelFor(state.xp);
+  items.push({
+    icon: '⭐',
+    title: `Reach Level ${lv + 1}`,
+    detail: `${XP_PER_LEVEL - state.xp % XP_PER_LEVEL} XP to go`,
+    percent: levelProgress(state.xp) * 100,
+  });
+
+  const streakGoal = STREAK_MILESTONES.find((days) => days > state.streak);
+  if (streakGoal) {
+    items.push({
+      icon: '🔥',
+      title: `${streakGoal}-day streak`,
+      detail: `${streakGoal - state.streak} more day${streakGoal - state.streak === 1 ? '' : 's'} of learning`,
+      percent: state.streak / streakGoal * 100,
+    });
+  }
+
+  const subject = getSubject();
+  const progress = state.journey[subject.id];
+  const open = progress.findIndex((steps) => steps < JOURNEY_STEPS);
+  if (open >= 0) {
+    const chapter = subject.chapters[open];
+    items.push({
+      icon: '🏆',
+      title: `${chapter.name} trophy`,
+      detail: `${subject.emoji} ${subject.name} · ${JOURNEY_STEPS - progress[open]} step${JOURNEY_STEPS - progress[open] === 1 ? '' : 's'} left`,
+      percent: progress[open] / JOURNEY_STEPS * 100,
+    });
+  }
+
+  const rows = standings('league', studentEntry(state));
+  const index = rows.findIndex((row) => row.me);
+  if (index >= PROMOTE_COUNT) {
+    const mine = rows[index].score;
+    const cutoff = rows[PROMOTE_COUNT - 1].score;
+    items.push({
+      icon: '💠',
+      title: `League top ${PROMOTE_COUNT}`,
+      detail: `${(cutoff - mine + 1).toLocaleString('en-IN')} weekly XP to the promotion zone`,
+      percent: Math.min(96, mine / cutoff * 100),
+    });
+  }
+  return items;
+}
+
+function renderMilestones() {
+  const card = section('profile-milestones', '🎯', 'Next milestones', 'profile-milestones-title');
+  const list = el('ul', 'profile-milestones__list');
+  card.append(list);
+  const sync = (state) => {
+    list.replaceChildren(...nextMilestones(state).map(({ icon, title, detail, percent }) => {
+      const item = el('li', 'profile-milestone');
+      const text = el('div', 'profile-milestone__text');
+      text.append(el('b', '', title), progressBar(percent, `${title} progress`), el('small', 'ds-muted', detail));
+      item.append(el('span', 'profile-milestone__icon', icon), text);
+      return item;
+    }));
+  };
+  sync(getState());
+  bindToNode(card, sync);
+  return card;
+}
+
+/* ---------- 4. badges & achievements ---------- */
+function renderBadges() {
+  const card = section('profile-badges', '🏅', 'Badges & achievements', 'profile-badges-title');
+  const summary = el('p', 'ds-muted');
+  const grid = el('ul', 'profile-badges__grid');
+  card.append(summary, grid);
+  const sync = (state) => {
+    const list = achievements(state);
+    const earned = list.filter((badge) => badge.earned).length;
+    summary.textContent = `${earned} of ${list.length} earned`;
+    grid.replaceChildren(...list.map((badge) => {
+      const item = el('li', `profile-badge${badge.earned ? ' is-on' : ''}`);
+      const current = Math.min(badge.current, badge.target);
+      item.append(
+        el('span', 'profile-badge__icon', badge.icon),
+        el('b', '', badge.name),
+        el('small', '', badge.earned ? 'Earned ✓' : badge.hint),
+      );
+      if (!badge.earned) {
+        item.append(progressBar(current / badge.target * 100, `${badge.name} progress`, 'ds-bar--thin'));
+        item.append(el('em', '', `${current.toLocaleString('en-IN')} / ${badge.target.toLocaleString('en-IN')}`));
+      }
+      return item;
+    }));
+  };
+  sync(getState());
+  bindToNode(card, sync);
+  return card;
+}
+
+/* ---------- 5. chapter trophies ---------- */
+function renderTrophies() {
+  const card = section('profile-trophies', '🏆', 'Chapter trophies', 'profile-trophies-title');
+  const summary = el('p', 'ds-muted');
+  const shelves = el('div', 'profile-trophies__shelves');
+  card.append(summary, shelves);
+  const sync = (state) => {
+    let won = 0;
+    let total = 0;
+    shelves.replaceChildren(...journeySubjects.map((subject) => {
+      const progress = state.journey[subject.id];
+      const mastered = progress.filter((steps) => steps >= JOURNEY_STEPS).length;
+      won += mastered;
+      total += subject.chapters.length;
+      const shelf = el('div', 'profile-shelf');
+      shelf.style.setProperty('--accent', subject.color);
+      const head = el('p', 'profile-shelf__head');
+      head.append(el('b', '', `${subject.emoji} ${subject.name}`), el('small', '', `${mastered}/${subject.chapters.length}`));
+      const row = el('ul', 'profile-shelf__row');
+      row.setAttribute('aria-label', `${subject.name} chapter trophies`);
+      subject.chapters.forEach((chapter, index) => {
+        const done = progress[index] >= JOURNEY_STEPS;
+        const item = el('li', `profile-trophy${done ? ' is-on' : progress[index] > 0 ? ' is-started' : ''}`);
+        item.append(
+          el('span', 'profile-trophy__cup', done ? '🏆' : chapter.emoji),
+          el('small', '', chapter.name),
+          el('em', '', done ? 'Won' : `${progress[index]}/${JOURNEY_STEPS}`),
+        );
+        item.setAttribute('aria-label', `${chapter.name}: ${done ? 'trophy won' : `${progress[index]} of ${JOURNEY_STEPS} steps`}`);
+        row.append(item);
+      });
+      shelf.append(head, row);
+      return shelf;
+    }));
+    summary.textContent = won
+      ? `${won} of ${total} trophies won. Finish a chapter test to win the next one!`
+      : `0 of ${total} trophies yet. Finish all ${JOURNEY_STEPS} steps of a chapter to win your first!`;
+  };
+  sync(getState());
+  bindToNode(card, sync);
+  return card;
 }
 
 export function renderProfilePage() {
   const page = el('section', 'profile-page ds-page');
   page.setAttribute('aria-labelledby', 'profile-title');
-  const state = getState();
-  const totals = studentTotals(state);
-
-  const hero = el('div', 'ds-hero');
-  const top = el('div', 'ds-hero__top');
-  const avatar = el('span', 'profile-avatar', state.avatar);
-  avatar.setAttribute('aria-hidden', 'true');
-  const text = el('div');
-  const title = el('h1', 'ds-visually-hidden', 'My profile');
-  title.id = 'profile-title';
-  const nameLabel = el('label', 'profile-name');
-  const nameInput = el('input');
-  nameInput.value = state.name;
-  nameInput.maxLength = 20;
-  nameInput.setAttribute('aria-label', 'Your name');
-  nameInput.addEventListener('change', () => { setName(nameInput.value); nameInput.value = getState().name; toast('Name saved for this session ✅'); });
-  nameLabel.append(nameInput, el('span', '', '✏️'));
-  const level = el('p');
-  text.append(el('small', 'ds-eyebrow', 'MY PROFILE'), title, nameLabel, level);
-  top.append(avatar, text);
-  const chips = el('div', 'ds-hero__chips');
-  hero.append(top, chips);
-
-  const tiles = el('div', 'ds-tiles');
-  for (const [icon, value, label] of [['📚', totals.steps, 'Steps done'], ['🏆', totals.mastered, 'Chapters mastered'], ['🔥', state.streak, 'Day streak'], ['🧩', state.stickers.length, 'Stickers']]) {
-    const tile = el('div', 'ds-tile');
-    tile.append(el('span', '', icon), el('b', '', String(value)), el('small', '', label));
-    tiles.append(tile);
-  }
-
-  const plan = el('a', 'ds-card profile-plan');
-  plan.href = '#/student/subscription';
-
-  const settings = el('div', 'ds-card');
-  settings.append(el('h2', '', '⚙️ Settings'), toggle('sound', '🔔', 'Sound effects', 'Taps, chests and celebrations'), toggle('calmMode', '🧘', 'Calm mode', 'Fewer animations and effects'));
-
-  const account = el('div', 'ds-card');
-  const logout = el('a', 'ds-btn ds-btn--danger', 'Log out');
-  logout.href = './src/features/auth/login-ui.html#role';
-  logout.addEventListener('click', () => mockSession.clear());
-  account.append(
-    el('h2', '', '👤 Account'),
-    el('p', 'ds-muted', `${state.classLabel} · Language: English · Signed in with the mock account.`),
-    el('p', 'ds-note', 'Profile changes are kept only for this browser session and are not saved to a server.'),
-    logout,
-  );
-
-  const sync = (current) => {
-    level.textContent = `${current.classLabel} · Level ${levelFor(current.xp)} · ⚡ ${current.xp.toLocaleString('en-IN')} XP`;
-    chips.replaceChildren(...[`${PLANS[current.plan].icon} ${PLANS[current.plan].name} plan`, `💎 ${current.diamonds}`, `🧊 ${current.streakFreezes} freeze${current.streakFreezes === 1 ? '' : 's'}`].map((chip) => el('span', '', chip)));
-    plan.replaceChildren(el('span', 'ds-setting__icon', PLANS[current.plan].icon), el('span', 'ds-setting__text'), el('span', 'ds-tag', current.plan === 'free' ? 'UPGRADE ›' : 'MANAGE ›'));
-    plan.children[1].append(el('b', '', 'Subscription'), el('small', '', current.plan === 'free' ? 'You are on the Free plan. See what Plus adds.' : `You are on ${PLANS[current.plan].name}.`));
-  };
-  sync(state);
-  bindToNode(page, sync);
-  page.append(backLink(), hero, tiles, plan, settings, account);
+  const back = link('← Back to Today', '#/student/today', 'ds-back');
+  const grid = el('div', 'profile-grid');
+  grid.append(renderTreasure(), renderMilestones(), renderBadges(), renderTrophies());
+  page.append(back, renderOverview(), grid, el('p', 'ds-note', 'Profile changes and rewards are kept only for this browser session and are not saved to a server.'));
   return page;
 }
