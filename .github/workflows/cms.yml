@@ -6,7 +6,6 @@ on:
     branches: [main]
     paths: ["cms/**", ".github/workflows/cms.yml"]
   pull_request:
-    paths: ["cms/**", ".github/workflows/cms.yml"]
 
 permissions:
   contents: read
@@ -16,7 +15,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  changes:
+    # Decides whether the tests below must run. Kept in the workflow (no
+    # workflow-level path filter on pull requests) so that the required check
+    # "cms-tests" always reports: run, or skipped (which GitHub counts
+    # as passing) when the pull request does not touch cms. Fails safe:
+    # on any error, and on push, the tests run.
+    name: cms-changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if ! files="$(git diff --name-only "$BASE...$HEAD")"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if printf '%s\n' "$files" | grep -qE '^(cms/|\.github/workflows/cms\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  cms-tests:
+    # Required status check on main: keep this name unique across workflows.
+    name: cms-tests
+    needs: changes
+    # Runs unless the change detection succeeded and found nothing relevant.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     defaults:
