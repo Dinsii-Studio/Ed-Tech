@@ -77,7 +77,7 @@ SCOPED_CHECKS = (
 
 def test_checks_file_is_parsed() -> None:
     names = [name for name, _ in _checks()]
-    assert len(names) == 30
+    assert len(names) == 33
     assert len(names) == len(set(names))
     assert list(INFO_SQL) == ["unrelated_public_objects"]
     assert set(SCOPED_CHECKS) <= set(names)

@@ -279,6 +279,7 @@ GUARDED_MIGRATIONS = (
     "004_curriculum",
     "005_lesson_content",
     "006_people_admin",
+    "007_learning",
 )
 
 

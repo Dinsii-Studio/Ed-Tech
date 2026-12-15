@@ -63,7 +63,7 @@ def _migration_tables() -> set[str]:
 
 def test_block_counts() -> None:
     blocks = _blocks()
-    assert sum(1 for kind, _ in blocks.values() if kind == "check") == 30
+    assert sum(1 for kind, _ in blocks.values() if kind == "check") == 33
     assert {name for name, (kind, _) in blocks.items() if kind == "info"} == INFO_BLOCKS
 
 
