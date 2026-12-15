@@ -8,14 +8,17 @@ commit itself fails and leaves nothing behind.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable, Sequence
 from uuid import UUID, uuid4
 
 import asyncpg
 import pytest
+from alembic import command
 
-from tests.integration.conftest import connect
+from tests.integration.conftest import DbHandle, connect
 from tests.integration.learning_support import (
+    GRADING_ON_SQL,
     LearningDb,
     Pick,
     as_user,
@@ -23,10 +26,12 @@ from tests.integration.learning_support import (
     fire_deferred,
     insert_answers,
     insert_attempt,
+    lesson_key,
     picks,
     rolled_back,
     submit,
 )
+from tests.integration.world import seed_learning_world, seed_world
 
 pytestmark = pytest.mark.integration
 
@@ -342,3 +347,181 @@ async def test_committed_attempts_match_their_answers(learning_db: LearningDb) -
         attempts = await conn.fetchval("SELECT count(*) FROM quiz_attempts")
     assert mismatches == []
     assert attempts == len(learning_db.attempts)
+
+
+# --- Late changes to a submitted attempt (owner review of 15 Dec) -------------------
+#
+# A submitted attempt is final. Its answers and totals can never be changed, and
+# no answer can be added to it later, even by code that holds dinsii_system and
+# the grading flag. The database enforces this; B07 checks are not relied on.
+
+
+async def _late_answer_scenario(database: DbHandle) -> None:
+    world = await seed_world(database.admin_url)
+    learning = await seed_learning_world(database.admin_url, world)
+    keys = await lesson_key(database.admin_url, world.k_pub)
+
+    # 1. A complete attempt commits (5 published questions, 5 answers).
+    conn = await asyncpg.connect(database.api_url)
+    try:
+        async with conn.transaction():
+            await as_user(conn, world.child_a_user)
+            attempt_id = await submit(
+                conn, student_id=world.student_a, concept_id=world.k_pub, answers=picks(keys, 2)
+            )
+    finally:
+        await conn.close()
+
+    # 2. Content changes later: k_pub's sixth question is published, so a
+    #    question exists that the attempt never answered.
+    async with connect(database.admin_url) as admin:
+        await admin.execute(
+            "UPDATE questions SET status = 'published' WHERE id = $1", learning.q_draft
+        )
+        q6_option = await admin.fetchval(
+            "SELECT id FROM question_options WHERE question_id = $1 AND is_correct",
+            learning.q_draft,
+        )
+
+    async def answers_of_attempt() -> list[tuple[UUID, bool]]:
+        async with connect(database.admin_url) as admin:
+            rows = await admin.fetch(
+                "SELECT question_id, is_correct FROM quiz_attempt_answers "
+                "WHERE attempt_id = $1 ORDER BY question_id",
+                attempt_id,
+            )
+        return [(row["question_id"], row["is_correct"]) for row in rows]
+
+    before = await answers_of_attempt()
+    assert len(before) == 5
+
+    # 3. A later transaction, with dinsii_system and the grading flag, adds an
+    #    answer for the new question to the committed attempt. The insert is
+    #    graded, but the transaction cannot commit.
+    conn = await asyncpg.connect(database.api_url)
+    try:
+        with pytest.raises(asyncpg.RaiseError, match=TOTALS_MISMATCH):
+            async with conn.transaction():
+                await as_user(conn, world.child_a_user)
+                await enter_grading(conn)
+                await insert_answers(
+                    conn,
+                    attempt_id=attempt_id,
+                    student_id=world.student_a,
+                    concept_id=world.k_pub,
+                    answers=[(learning.q_draft, q6_option)],
+                )
+                await conn.execute("SET LOCAL ROLE NONE")
+        # 4. Re-answering a question the attempt already answered is refused at once.
+        with pytest.raises(asyncpg.UniqueViolationError):
+            async with conn.transaction():
+                await as_user(conn, world.child_a_user)
+                await enter_grading(conn)
+                await insert_answers(
+                    conn,
+                    attempt_id=attempt_id,
+                    student_id=world.student_a,
+                    concept_id=world.k_pub,
+                    answers=[(keys[2].question_id, keys[2].correct)],
+                )
+    finally:
+        await conn.close()
+    assert await answers_of_attempt() == before
+
+
+def test_an_answer_cannot_be_added_to_a_committed_attempt(
+    fresh_database: Callable[..., DbHandle],
+) -> None:
+    """Own database: the scenario publishes a question, which other tests must not see."""
+    database = fresh_database()
+    command.upgrade(database.alembic_config(), "head")
+    asyncio.run(_late_answer_scenario(database))
+
+
+async def test_a_submitted_answer_cannot_be_changed_even_with_the_flag(
+    learning_db: LearningDb,
+) -> None:
+    world = learning_db.world
+    attempt = learning_db.attempts[0]  # student_a, 1 of 5 right
+    changes = (
+        "UPDATE quiz_attempt_answers SET is_correct = true WHERE attempt_id = $1",
+        "UPDATE quiz_attempt_answers SET option_id = option_id WHERE attempt_id = $1",
+        "DELETE FROM quiz_attempt_answers WHERE attempt_id = $1",
+    )
+    for sql in changes:
+        async with rolled_back(learning_db.api_url, world.child_a_user) as conn:
+            await enter_grading(conn)
+            with pytest.raises(asyncpg.InsufficientPrivilegeError, match="permission denied"):
+                await conn.execute(sql, attempt.attempt_id)
+        async with rolled_back(learning_db.admin_url) as conn:  # bypasses RLS and grants
+            with pytest.raises(asyncpg.InsufficientPrivilegeError, match="is append-only"):
+                await conn.execute(sql, attempt.attempt_id)
+
+
+async def test_a_submitted_score_cannot_be_changed_or_replaced(learning_db: LearningDb) -> None:
+    world, keys = learning_db.world, learning_db.keys_pub
+    attempt = learning_db.attempts[0]
+    raise_score = (
+        "UPDATE quiz_attempts SET correct_count = question_count, passed = true WHERE id = $1"
+    )
+    async with rolled_back(learning_db.api_url, world.child_a_user) as conn:
+        await enter_grading(conn)
+        with pytest.raises(asyncpg.InsufficientPrivilegeError, match="permission denied"):
+            await conn.execute(raise_score, attempt.attempt_id)
+    async with rolled_back(learning_db.admin_url) as conn:
+        with pytest.raises(asyncpg.InsufficientPrivilegeError, match="is append-only"):
+            await conn.execute(raise_score, attempt.attempt_id)
+    # A second row with the same attempt id cannot replace the first.
+    async with rolled_back(learning_db.api_url, world.child_a_user) as conn:
+        await enter_grading(conn)
+        with pytest.raises(asyncpg.UniqueViolationError):
+            await insert_attempt(
+                conn,
+                attempt_id=attempt.attempt_id,
+                student_id=world.student_a,
+                concept_id=world.k_pub,
+                question_count=len(keys),
+                correct_count=len(keys),
+            )
+    async with connect(learning_db.admin_url) as conn:
+        row = await conn.fetchrow(
+            "SELECT correct_count, passed FROM quiz_attempts WHERE id = $1", attempt.attempt_id
+        )
+    assert row is not None and (row["correct_count"], row["passed"]) == (1, False)
+
+
+async def test_the_grading_flag_does_not_outlive_its_transaction(learning_db: LearningDb) -> None:
+    world, keys = learning_db.world, learning_db.keys_pub
+    conn = await asyncpg.connect(learning_db.api_url)
+    try:
+        for end in ("commit", "rollback"):
+            transaction = conn.transaction()
+            await transaction.start()
+            await as_user(conn, world.child_a_user)
+            await enter_grading(conn)
+            assert await conn.fetchval("SELECT current_setting('app.grading', true)") == "on"
+            await (transaction.commit() if end == "commit" else transaction.rollback())
+            # Same connection (as a pooled one would be), next transaction.
+            assert await conn.fetchval("SELECT current_setting('app.grading', true)") in ("", None)
+            transaction = conn.transaction()
+            await transaction.start()
+            try:
+                await as_user(conn, world.child_a_user)
+                await conn.execute("SET LOCAL ROLE dinsii_system")
+                assert (
+                    await conn.fetchval("SELECT count(*) FROM question_options WHERE is_correct")
+                    == 0
+                )
+                with pytest.raises(asyncpg.RaiseError, match="^grading_not_enabled$"):
+                    await insert_answers(
+                        conn,
+                        attempt_id=uuid4(),
+                        student_id=world.student_a,
+                        concept_id=world.k_pub,
+                        answers=picks(keys[:1], 1),
+                    )
+            finally:
+                await transaction.rollback()
+    finally:
+        await conn.close()
+    assert GRADING_ON_SQL.startswith("SET LOCAL ")

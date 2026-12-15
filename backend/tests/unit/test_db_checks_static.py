@@ -238,6 +238,8 @@ def test_007_guard_check_names_the_triggers_and_the_deferred_foreign_key() -> No
     for row in (
         "('quiz_attempt_answers', 'quiz_attempt_answers_grade', 'app.grade_answer()', false)",
         "('quiz_attempts', 'quiz_attempts_check_totals', 'app.check_attempt_totals()', true)",
+        "('quiz_attempt_answers', 'quiz_attempt_answers_check_totals',\n"
+        "              'app.check_attempt_totals()', true)",
     ):
         assert row in body, row
     assert "t.tgenabled = 'O'" in body

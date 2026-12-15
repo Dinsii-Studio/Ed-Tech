@@ -532,12 +532,15 @@ WHERE c.oid IN (to_regclass('public.quiz_attempts'), to_regclass('public.quiz_at
 -- construction from the catalog and deliberately does NOT count rows: both
 -- tables have FORCE ROW LEVEL SECURITY and no policy for the migrator, so it
 -- correctly sees zero attempts. "Every attempt's counts match its answers" is
--- enforced at commit by quiz_attempts_check_totals (listed here, enabled,
+-- enforced at commit by quiz_attempts_check_totals and, for answers added to an
+-- attempt later, quiz_attempt_answers_check_totals (listed here, enabled,
 -- deferred) and the deferred composite foreign key, and is verified on data by
 -- tests/integration/test_learning_grading.py.
 SELECT expected.tbl, expected.name
 FROM (VALUES ('quiz_attempt_answers', 'quiz_attempt_answers_grade', 'app.grade_answer()', false),
-             ('quiz_attempts', 'quiz_attempts_check_totals', 'app.check_attempt_totals()', true))
+             ('quiz_attempts', 'quiz_attempts_check_totals', 'app.check_attempt_totals()', true),
+             ('quiz_attempt_answers', 'quiz_attempt_answers_check_totals',
+              'app.check_attempt_totals()', true))
        AS expected(tbl, name, func, is_deferred)
 WHERE NOT EXISTS (
   SELECT 1 FROM pg_trigger t

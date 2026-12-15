@@ -32,13 +32,22 @@ Grading (all functions SECURITY INVOKER with a pinned search_path)
   sent is overwritten. Failures raise SQLSTATE P0001 with a stable message
   code: grading_not_enabled, answer_not_own_student,
   answer_question_not_published, answer_option_mismatch.
-* app.check_attempt_totals(), a CONSTRAINT TRIGGER AFTER INSERT on
-  quiz_attempts, DEFERRABLE INITIALLY DEFERRED: at commit, the attempt's
-  answers = question_count = the concept's published questions, and its
-  correct answers = correct_count. Otherwise P0001 attempt_totals_mismatch. It
-  runs as the role current at COMMIT (dinsii_api after SET LOCAL ROLE NONE in
-  the submit flow), so it reads only what that role's RLS allows: a role that
-  cannot see the rows fails the check, never passes it.
+* app.check_attempt_totals(), a CONSTRAINT TRIGGER AFTER INSERT,
+  DEFERRABLE INITIALLY DEFERRED, on quiz_attempts AND on quiz_attempt_answers:
+  at commit, the attempt's answers = question_count = the concept's published
+  questions, and its correct answers = correct_count. Otherwise P0001
+  attempt_totals_mismatch. It runs as the role current at COMMIT (dinsii_api
+  after SET LOCAL ROLE NONE in the submit flow), so it reads only what that
+  role's RLS allows: a role that cannot see the rows fails the check, never
+  passes it.
+  Firing it for every answer as well makes a submitted attempt final: an answer
+  added to an attempt that was committed earlier, in any later transaction and
+  whoever holds the grading flag, re-checks that attempt at its own commit and
+  fails, because the answer count no longer equals question_count. A concurrent
+  insert is covered too: the deferred foreign key check runs first (trigger
+  name order) and waits for the attempt's transaction, and each statement of
+  the check then reads with a fresh snapshot. Answers already present cannot be
+  re-submitted (primary key) and nothing can be updated or deleted (below).
 * app.forbid_change() (003) blocks UPDATE, DELETE and TRUNCATE on both
   tables, for the owner too.
 
@@ -245,22 +254,38 @@ LANGUAGE plpgsql SECURITY INVOKER
 SET search_path = pg_catalog, pg_temp
 AS $$
 DECLARE
+  attempt   record;
   answers   bigint;
   correct   bigint;
   published bigint;
 BEGIN
-  SELECT count(*), count(*) FILTER (WHERE a.is_correct)
+  IF TG_TABLE_NAME = 'quiz_attempt_answers' THEN
+    -- Fired by an answer: check the attempt it belongs to.
+    SELECT a.id, a.student_id, a.concept_id, a.question_count, a.correct_count
+      INTO attempt
+      FROM public.quiz_attempts a
+     WHERE a.id = NEW.attempt_id
+       AND a.student_id = NEW.student_id
+       AND a.concept_id = NEW.concept_id;
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'attempt_totals_mismatch' USING ERRCODE = 'P0001';
+    END IF;
+  ELSE
+    SELECT NEW.id, NEW.student_id, NEW.concept_id, NEW.question_count, NEW.correct_count
+      INTO attempt;
+  END IF;
+  SELECT count(*), count(*) FILTER (WHERE x.is_correct)
     INTO answers, correct
-    FROM public.quiz_attempt_answers a
-   WHERE a.attempt_id = NEW.id
-     AND a.student_id = NEW.student_id
-     AND a.concept_id = NEW.concept_id;
+    FROM public.quiz_attempt_answers x
+   WHERE x.attempt_id = attempt.id
+     AND x.student_id = attempt.student_id
+     AND x.concept_id = attempt.concept_id;
   SELECT count(*) INTO published
     FROM public.questions q
-   WHERE q.concept_id = NEW.concept_id AND q.status = 'published';
-  IF answers <> NEW.question_count
-     OR published <> NEW.question_count
-     OR correct <> NEW.correct_count THEN
+   WHERE q.concept_id = attempt.concept_id AND q.status = 'published';
+  IF answers <> attempt.question_count
+     OR published <> attempt.question_count
+     OR correct <> attempt.correct_count THEN
     RAISE EXCEPTION 'attempt_totals_mismatch' USING ERRCODE = 'P0001';
   END IF;
   RETURN NULL;
@@ -329,6 +354,14 @@ def upgrade() -> None:
     )
     op.execute(
         "CREATE CONSTRAINT TRIGGER quiz_attempts_check_totals AFTER INSERT ON quiz_attempts "
+        "DEFERRABLE INITIALLY DEFERRED "
+        "FOR EACH ROW EXECUTE FUNCTION app.check_attempt_totals()"
+    )
+    # The same check for every answer: a submitted attempt is final (see the
+    # module docstring). Its name sorts after the foreign key's RI_ triggers.
+    op.execute(
+        "CREATE CONSTRAINT TRIGGER quiz_attempt_answers_check_totals "
+        "AFTER INSERT ON quiz_attempt_answers "
         "DEFERRABLE INITIALLY DEFERRED "
         "FOR EACH ROW EXECUTE FUNCTION app.check_attempt_totals()"
     )

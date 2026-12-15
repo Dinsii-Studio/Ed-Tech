@@ -878,6 +878,12 @@ LEARNING_FAULTS = [
         id="totals-disabled",
     ),
     pytest.param(
+        "ALTER TABLE quiz_attempt_answers DISABLE TRIGGER quiz_attempt_answers_check_totals",
+        "quiz_attempt_guards_missing",
+        [("quiz_attempt_answers", "quiz_attempt_answers_check_totals")],
+        id="late-answer-check-disabled",
+    ),
+    pytest.param(
         "DROP TRIGGER quiz_attempt_answers_grade ON quiz_attempt_answers",
         "quiz_attempt_guards_missing",
         [("quiz_attempt_answers", "quiz_attempt_answers_grade")],
