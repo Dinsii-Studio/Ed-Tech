@@ -13,6 +13,7 @@ from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy.exc import DBAPIError
 
+from tests.integration.catalog_snapshot import differences, snapshot
 from tests.integration.conftest import ROOT, DbHandle
 
 pytestmark = pytest.mark.integration
@@ -23,7 +24,7 @@ APP_TABLES = {
     "idempotency_keys", "config_items", "config_versions", "config_epoch", "activity_log",
     "login_attempts", "subjects", "chapters", "concepts", "chapter_concepts",
     "concept_prerequisites", "concept_videos", "concept_key_points", "questions",
-    "question_options",
+    "question_options", "quiz_attempts", "quiz_attempt_answers",
 }  # fmt: skip
 
 
@@ -55,14 +56,14 @@ def _current(database: DbHandle) -> str | None:
 
 def test_alembic_history_is_consistent() -> None:
     script = ScriptDirectory.from_config(Config(str(ROOT / "alembic.ini")))
-    assert script.get_heads() == ["006_people_admin"]
+    assert script.get_heads() == ["007_learning"]
     assert len(script.get_bases()) == 1
 
 
 def test_empty_database_to_head(fresh_database: Callable[..., DbHandle]) -> None:
     database = fresh_database()
     command.upgrade(database.alembic_config(), "head")
-    assert _current(database) == "006_people_admin"
+    assert _current(database) == "007_learning"
     assert _tables(database) == APP_TABLES
 
 
@@ -98,6 +99,8 @@ def test_each_revision_upgrades_from_the_previous_one_with_data(
     assert _current(database) == "005_lesson_content"
     command.upgrade(config, "006_people_admin")
     assert _current(database) == "006_people_admin"
+    command.upgrade(config, "007_learning")
+    assert _current(database) == "007_learning"
     assert _tables(database) == APP_TABLES
 
 
@@ -118,14 +121,41 @@ def test_one_step_downgrade_and_back(fresh_database: Callable[..., DbHandle]) ->
     config = database.alembic_config()
     command.upgrade(config, "head")
     command.downgrade(config, "-1")
+    assert _current(database) == "006_people_admin"
+    assert _tables(database) == APP_TABLES - {"quiz_attempts", "quiz_attempt_answers"}
+    command.downgrade(config, "-1")
     assert _current(database) == "005_lesson_content"
-    assert _tables(database) == APP_TABLES
     command.downgrade(config, "-1")
     assert _current(database) == "004_curriculum"
     assert "concept_videos" not in _tables(database)
     assert "subjects" in _tables(database)
     command.upgrade(config, "head")
+    assert _current(database) == "007_learning"
+
+
+def test_t01_007_upgrade_downgrade_upgrade_is_identical(
+    fresh_database: Callable[..., DbHandle],
+) -> None:
+    database = fresh_database()
+    config = database.alembic_config()
+    command.upgrade(config, "006_people_admin")
+    command.upgrade(config, "007_learning")
+    first = asyncio.run(snapshot(database.admin_url))
+    command.downgrade(config, "006_people_admin")
     assert _current(database) == "006_people_admin"
+    assert {"quiz_attempts", "quiz_attempt_answers"}.isdisjoint(_tables(database))
+    command.upgrade(config, "007_learning")
+    assert _current(database) == "007_learning"
+    assert differences(first, asyncio.run(snapshot(database.admin_url))) == {}
+
+
+def test_007_refuses_a_server_older_than_postgresql_15() -> None:
+    """The security_invoker view needs PostgreSQL 15; the guard runs right after the role check."""
+    source = (ROOT / "migrations" / "versions" / "007_learning.py").read_text(encoding="utf-8")
+    assert "current_setting('server_version_num')::integer < 150000" in source
+    upgrade = source.split("def upgrade() -> None:", 1)[1].split("def downgrade", 1)[0]
+    lines = [line.strip() for line in upgrade.strip().splitlines()]
+    assert lines[:2] == ["op.execute(REQUIRE_MIGRATOR_SQL)", "op.execute(REQUIRE_PG15_SQL)"]
 
 
 def test_migrations_refuse_a_superuser(
@@ -237,4 +267,4 @@ def test_downgrading_rls_removes_the_profile_column_grants(
         == 0
     )
     command.upgrade(config, "head")
-    assert _current(database) == "006_people_admin"
+    assert _current(database) == "007_learning"

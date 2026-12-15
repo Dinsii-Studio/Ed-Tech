@@ -91,6 +91,7 @@ FROM (VALUES
                                  'login_attempts', 'subjects', 'chapters', 'concepts',
                                  'chapter_concepts', 'concept_prerequisites', 'concept_videos',
                                  'concept_key_points', 'questions', 'question_options',
+                                 'quiz_attempts', 'quiz_attempt_answers',
                                  'alembic_version')),
             'none')),
   ('22 public tables (all, for the legacy attendance check)',

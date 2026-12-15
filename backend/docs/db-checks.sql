@@ -75,6 +75,7 @@ WITH dinsii_rel AS (
                                   'chapters', 'concepts', 'chapter_concepts',
                                   'concept_prerequisites', 'concept_videos',
                                   'concept_key_points', 'questions', 'question_options',
+                                  'quiz_attempts', 'quiz_attempt_answers',
                                   'alembic_version'))
 )
 SELECT c.relname
@@ -106,6 +107,7 @@ WITH dinsii_rel AS (
                                   'chapters', 'concepts', 'chapter_concepts',
                                   'concept_prerequisites', 'concept_videos',
                                   'concept_key_points', 'questions', 'question_options',
+                                  'quiz_attempts', 'quiz_attempt_answers',
                                   'alembic_version'))
 )
 SELECT c.relname
@@ -139,6 +141,7 @@ WITH dinsii_rel AS (
                                   'chapters', 'concepts', 'chapter_concepts',
                                   'concept_prerequisites', 'concept_videos',
                                   'concept_key_points', 'questions', 'question_options',
+                                  'quiz_attempts', 'quiz_attempt_answers',
                                   'alembic_version'))
 )
 SELECT c.relname, CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE a.grantee::regrole::text END,
@@ -173,6 +176,7 @@ WITH dinsii_rel AS (
                                   'chapters', 'concepts', 'chapter_concepts',
                                   'concept_prerequisites', 'concept_videos',
                                   'concept_key_points', 'questions', 'question_options',
+                                  'quiz_attempts', 'quiz_attempt_answers',
                                   'alembic_version'))
 )
 SELECT c.relname, att.attname, a.privilege_type
@@ -206,6 +210,7 @@ WITH dinsii_rel AS (
                                   'chapters', 'concepts', 'chapter_concepts',
                                   'concept_prerequisites', 'concept_videos',
                                   'concept_key_points', 'questions', 'question_options',
+                                  'quiz_attempts', 'quiz_attempt_answers',
                                   'alembic_version'))
 )
 SELECT c.relname, CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE a.grantee::regrole::text END,
@@ -355,6 +360,7 @@ WITH dinsii_rel AS (
                                   'chapters', 'concepts', 'chapter_concepts',
                                   'concept_prerequisites', 'concept_videos',
                                   'concept_key_points', 'questions', 'question_options',
+                                  'quiz_attempts', 'quiz_attempt_answers',
                                   'alembic_version'))
 )
 SELECT c.relname, pg_get_userbyid(c.relowner) AS owner
@@ -408,6 +414,7 @@ WITH dinsii_rel AS (
                                   'chapters', 'concepts', 'chapter_concepts',
                                   'concept_prerequisites', 'concept_videos',
                                   'concept_key_points', 'questions', 'question_options',
+                                  'quiz_attempts', 'quiz_attempt_answers',
                                   'alembic_version'))
 )
 SELECT p.oid::regprocedure
@@ -441,13 +448,14 @@ WHERE n.nspname = 'public'
                                  'question_options')));
 
 -- check: append_only_tables_writable
--- Manual §8.4: audit_log and activity_log accept no UPDATE, DELETE or TRUNCATE grants.
+-- Manual §8.4: audit_log and activity_log accept no UPDATE, DELETE or TRUNCATE grants;
+-- nor do quiz_attempts and quiz_attempt_answers (migration 007).
 SELECT c.relname, a.grantee::regrole, a.privilege_type
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
 CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
 WHERE n.nspname = 'public'
-  AND c.relname IN ('audit_log', 'activity_log')
+  AND c.relname IN ('audit_log', 'activity_log', 'quiz_attempts', 'quiz_attempt_answers')
   AND a.privilege_type IN ('UPDATE', 'DELETE', 'TRUNCATE')
   AND a.grantee IN ('dinsii_api'::regrole, 'dinsii_system'::regrole);
 
@@ -455,7 +463,12 @@ WHERE n.nspname = 'public'
 SELECT expected.tbl, expected.tgname
 FROM (VALUES ('audit_log', 'audit_log_append_only'),
              ('audit_log', 'audit_log_no_truncate'),
-             ('activity_log', 'activity_log_append_only')) AS expected(tbl, tgname)
+             ('activity_log', 'activity_log_append_only'),
+             ('quiz_attempts', 'quiz_attempts_append_only'),
+             ('quiz_attempts', 'quiz_attempts_no_truncate'),
+             ('quiz_attempt_answers', 'quiz_attempt_answers_append_only'),
+             ('quiz_attempt_answers', 'quiz_attempt_answers_no_truncate'))
+       AS expected(tbl, tgname)
 WHERE NOT EXISTS (
   SELECT 1 FROM pg_trigger t
   WHERE t.tgrelid = ('public.' || expected.tbl)::regclass
@@ -478,9 +491,97 @@ FROM (VALUES ('organizations_one_platform'), ('profiles_mobile_uq'), ('profiles_
              ('invitations_expires'), ('audit_entity'), ('audit_actor'),
              ('idempotency_expires'), ('config_items_key_scope'), ('one_active_config'),
              ('activity_log_student_time'), ('chapters_subject_grade_order'),
-             ('chapter_concepts_by_concept'), ('question_options_one_correct'))
+             ('chapter_concepts_by_concept'), ('question_options_one_correct'),
+             ('quiz_attempts_student_concept'))
        AS expected(idx)
 WHERE to_regclass('public.' || expected.idx) IS NULL;
+
+-- check: learning_tables_rls_not_forced
+-- Migration 007: both quiz tables exist and have RLS enabled AND forced. Unlike
+-- tables_without_forced_rls, a missing table is a finding too.
+SELECT expected.tbl
+FROM (VALUES ('quiz_attempts'), ('quiz_attempt_answers')) AS expected(tbl)
+LEFT JOIN pg_class c ON c.oid = to_regclass('public.' || expected.tbl)
+WHERE c.oid IS NULL OR NOT (c.relrowsecurity AND c.relforcerowsecurity);
+
+-- check: learning_relations_writable_by_api
+-- Migration 007: dinsii_api only reads the quiz tables and the progress view.
+-- Any other privilege it holds on them, at table or column level, is a finding
+-- (attempts are written by dinsii_system inside the submit transaction only).
+SELECT c.relname::text AS relation, a.privilege_type, 'table' AS level
+FROM pg_class c
+CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
+WHERE c.oid IN (to_regclass('public.quiz_attempts'), to_regclass('public.quiz_attempt_answers'),
+                to_regclass('public.learner_concept_progress'))
+  AND a.grantee = 'dinsii_api'::regrole
+  AND a.privilege_type <> 'SELECT'
+UNION ALL
+SELECT c.relname || '.' || att.attname, a.privilege_type, 'column'
+FROM pg_class c
+JOIN pg_attribute att ON att.attrelid = c.oid
+CROSS JOIN LATERAL aclexplode(att.attacl) a
+WHERE c.oid IN (to_regclass('public.quiz_attempts'), to_regclass('public.quiz_attempt_answers'),
+                to_regclass('public.learner_concept_progress'))
+  AND att.attacl IS NOT NULL
+  AND a.grantee = 'dinsii_api'::regrole
+  AND a.privilege_type <> 'SELECT';
+
+-- check: quiz_attempt_guards_missing
+-- Migration 007: the database grades every answer and checks every attempt's
+-- totals at commit. Like config_epoch_not_single_row, this verifies that
+-- construction from the catalog and deliberately does NOT count rows: both
+-- tables have FORCE ROW LEVEL SECURITY and no policy for the migrator, so it
+-- correctly sees zero attempts. "Every attempt's counts match its answers" is
+-- enforced at commit by quiz_attempts_check_totals and, for answers added to an
+-- attempt later, quiz_attempt_answers_check_totals (listed here, enabled,
+-- deferred) and the deferred composite foreign key, and is verified on data by
+-- tests/integration/test_learning_grading.py.
+-- It also checks that the grading flag is bound to the transaction (A1): the
+-- answer-key grading policy and app.grade_answer() must both compare
+-- app.grading with pg_current_xact_id_if_assigned(). A version that accepts a
+-- fixed value such as 'on' would let a session-level value left on a pooled
+-- connection open the key, and is a finding.
+SELECT expected.tbl, expected.name
+FROM (VALUES ('quiz_attempt_answers', 'quiz_attempt_answers_grade', 'app.grade_answer()', false),
+             ('quiz_attempts', 'quiz_attempts_check_totals', 'app.check_attempt_totals()', true),
+             ('quiz_attempt_answers', 'quiz_attempt_answers_check_totals',
+              'app.check_attempt_totals()', true))
+       AS expected(tbl, name, func, is_deferred)
+WHERE NOT EXISTS (
+  SELECT 1 FROM pg_trigger t
+  WHERE t.tgrelid = to_regclass('public.' || expected.tbl)
+    AND t.tgname = expected.name AND NOT t.tgisinternal
+    AND t.tgenabled = 'O'
+    AND t.tgfoid = to_regprocedure(expected.func)::oid
+    AND t.tgdeferrable = expected.is_deferred
+    AND t.tginitdeferred = expected.is_deferred
+)
+UNION ALL
+SELECT 'quiz_attempt_answers', 'quiz_attempt_answers_attempt_fkey'
+WHERE NOT EXISTS (
+  SELECT 1 FROM pg_constraint c
+  WHERE c.conrelid = to_regclass('public.quiz_attempt_answers')
+    AND c.conname = 'quiz_attempt_answers_attempt_fkey'
+    AND c.contype = 'f' AND c.condeferrable AND c.condeferred AND c.convalidated
+    AND c.confrelid = to_regclass('public.quiz_attempts')
+)
+UNION ALL
+SELECT 'question_options', 'question_options_answer_key_grading'
+WHERE NOT EXISTS (
+  SELECT 1 FROM pg_policy p
+  WHERE p.polrelid = to_regclass('public.question_options')
+    AND p.polname = 'question_options_answer_key_grading'
+    AND strpos(pg_get_expr(p.polqual, p.polrelid), 'app.grading') > 0
+    AND strpos(pg_get_expr(p.polqual, p.polrelid), 'pg_current_xact_id_if_assigned()') > 0
+)
+UNION ALL
+SELECT 'quiz_attempt_answers', 'app.grade_answer()'
+WHERE NOT EXISTS (
+  SELECT 1 FROM pg_proc f
+  WHERE f.oid = to_regprocedure('app.grade_answer()')
+    AND strpos(f.prosrc, 'app.grading') > 0
+    AND strpos(f.prosrc, 'pg_current_xact_id_if_assigned()') > 0
+);
 
 -- check: config_epoch_not_single_row
 -- config_epoch holds exactly one row (Manual §8.4, R-4). "At most one" is
@@ -608,6 +709,7 @@ WITH dinsii_rel AS (
                                   'chapters', 'concepts', 'chapter_concepts',
                                   'concept_prerequisites', 'concept_videos',
                                   'concept_key_points', 'questions', 'question_options',
+                                  'quiz_attempts', 'quiz_attempt_answers',
                                   'alembic_version'))
 )
 SELECT 'profiles has no validated RESTRICT foreign key to the identity anchor' AS problem
@@ -707,6 +809,7 @@ WITH dinsii_rel AS (
                                   'chapters', 'concepts', 'chapter_concepts',
                                   'concept_prerequisites', 'concept_videos',
                                   'concept_key_points', 'questions', 'question_options',
+                                  'quiz_attempts', 'quiz_attempt_answers',
                                   'alembic_version'))
 )
 SELECT 'relation' AS object_type, c.relname::text AS name, c.relkind::text AS kind,

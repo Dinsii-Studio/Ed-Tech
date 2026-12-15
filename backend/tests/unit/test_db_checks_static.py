@@ -63,7 +63,7 @@ def _migration_tables() -> set[str]:
 
 def test_block_counts() -> None:
     blocks = _blocks()
-    assert sum(1 for kind, _ in blocks.values() if kind == "check") == 30
+    assert sum(1 for kind, _ in blocks.values() if kind == "check") == 33
     assert {name for name, (kind, _) in blocks.items() if kind == "info"} == INFO_BLOCKS
 
 
@@ -199,3 +199,67 @@ def test_application_names_are_schema_qualified() -> None:
         for relation in re.findall(r"\b(?:FROM|JOIN)\s+([a-z_][a-z_.]*)", code):
             qualified = "." in relation or relation.startswith("pg_")
             assert qualified or relation in LOCAL_NAMES, (name, relation)
+
+
+# --- Migration 007 (design revision 3, T14) -----------------------------------------
+
+LEARNING_TABLES = ("quiz_attempts", "quiz_attempt_answers")
+LEARNING_CHECKS = {
+    "learning_tables_rls_not_forced",
+    "learning_relations_writable_by_api",
+    "quiz_attempt_guards_missing",
+}
+
+
+def test_007_checks_exist_and_are_not_scoped_by_the_cte() -> None:
+    blocks = _blocks()
+    assert LEARNING_CHECKS <= {name for name, (kind, _) in blocks.items() if kind == "check"}
+    assert not LEARNING_CHECKS & SCOPED_CHECKS  # they name their relations directly
+
+
+def test_007_rls_check_requires_both_tables_enabled_and_forced() -> None:
+    body = _blocks()["learning_tables_rls_not_forced"][1]
+    for table in LEARNING_TABLES:
+        assert f"('{table}')" in body, table
+    assert "c.oid IS NULL OR NOT (c.relrowsecurity AND c.relforcerowsecurity)" in body
+
+
+def test_007_write_check_covers_tables_view_and_columns() -> None:
+    body = _blocks()["learning_relations_writable_by_api"][1]
+    for relation in (*LEARNING_TABLES, "learner_concept_progress"):
+        assert body.count(f"to_regclass('public.{relation}')") == 2, relation  # table and column
+    assert body.count("a.grantee = 'dinsii_api'::regrole") == 2
+    assert body.count("a.privilege_type <> 'SELECT'") == 2
+    assert "aclexplode(att.attacl)" in body
+
+
+def test_007_guard_check_names_the_triggers_and_the_deferred_foreign_key() -> None:
+    body = _blocks()["quiz_attempt_guards_missing"][1]
+    for row in (
+        "('quiz_attempt_answers', 'quiz_attempt_answers_grade', 'app.grade_answer()', false)",
+        "('quiz_attempts', 'quiz_attempts_check_totals', 'app.check_attempt_totals()', true)",
+        "('quiz_attempt_answers', 'quiz_attempt_answers_check_totals',\n"
+        "              'app.check_attempt_totals()', true)",
+    ):
+        assert row in body, row
+    assert "t.tgenabled = 'O'" in body
+    assert "c.conname = 'quiz_attempt_answers_attempt_fkey'" in body
+    assert "c.condeferrable AND c.condeferred AND c.convalidated" in body
+    # A1: the grading policy and trigger must compare the flag with the transaction ID.
+    assert "p.polname = 'question_options_answer_key_grading'" in body
+    assert "f.oid = to_regprocedure('app.grade_answer()')" in body
+    assert body.count("'pg_current_xact_id_if_assigned()') > 0") == 2
+    assert body.count("'app.grading') > 0") == 2
+    # It reads the catalog only: FORCE RLS shows the migrator no attempt rows.
+    assert "FROM public." not in body
+
+
+def test_007_tables_join_the_append_only_and_index_checks() -> None:
+    blocks = _blocks()
+    writable = blocks["append_only_tables_writable"][1]
+    triggers = blocks["append_only_triggers_missing"][1]
+    for table in LEARNING_TABLES:
+        assert f"'{table}'" in writable, table
+        for suffix in ("append_only", "no_truncate"):
+            assert f"('{table}', '{table}_{suffix}')" in triggers, (table, suffix)
+    assert "('quiz_attempts_student_concept')" in blocks["required_indexes_missing"][1]

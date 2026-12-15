@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 import re
+from collections.abc import Callable
 
 import asyncpg
 import pytest
+from alembic import command
 
+from tests.integration.catalog_snapshot import differences, snapshot
 from tests.integration.conftest import ROOT, DbHandle, admin_tx, api_tx, connect
 from tests.integration.world import World
 
@@ -77,7 +81,7 @@ SCOPED_CHECKS = (
 
 def test_checks_file_is_parsed() -> None:
     names = [name for name, _ in _checks()]
-    assert len(names) == 30
+    assert len(names) == 33
     assert len(names) == len(set(names))
     assert list(INFO_SQL) == ["unrelated_public_objects"]
     assert set(SCOPED_CHECKS) <= set(names)
@@ -789,3 +793,152 @@ async def test_deletion_policy_is_one_way_and_self_only(migrated: DbHandle) -> N
     assert row["check_expr"] == (
         "((status <> 'deleted'::text) OR (id = ( SELECT app.current_user_id() AS current_user_id)))"
     )
+
+
+# --- Migration 007: T13 (downgrade restores 006) and T14 (the checks find faults) --------
+
+
+def test_t13_catalog_after_downgrading_007_equals_006(
+    fresh_database: Callable[..., DbHandle],
+) -> None:
+    database = fresh_database()
+    config = database.alembic_config()
+    command.upgrade(config, "006_people_admin")
+    at_006 = asyncio.run(snapshot(database.admin_url))
+    command.upgrade(config, "007_learning")
+    at_007 = asyncio.run(snapshot(database.admin_url))
+    command.downgrade(config, "006_people_admin")
+    after_downgrade = asyncio.run(snapshot(database.admin_url))
+
+    assert differences(at_006, after_downgrade) == {}
+    # And 007 really did change all of these, so the comparison means something.
+    changed = differences(at_006, at_007)
+    assert set(changed) == {
+        "relations", "columns", "constraints", "indexes", "policies", "functions", "triggers",
+        "views",
+    }  # fmt: skip
+    assert not any(changed[name]["missing"] for name in changed if name != "columns")
+    assert [row[1] for row in changed["policies"]["extra"] if row[0] != "quiz_attempts"
+            and row[0] != "quiz_attempt_answers"] == [
+        "concepts_system_select_published",
+        "question_options_answer_key_grading",
+        "questions_system_select_published",
+    ]  # fmt: skip
+    # app.forbid_change() belongs to 003 and survives the downgrade.
+    assert any(row[0] == "app.forbid_change()" for row in after_downgrade["functions"])
+
+
+LEARNING_FAULTS = [
+    pytest.param(
+        "ALTER TABLE quiz_attempts NO FORCE ROW LEVEL SECURITY",
+        "learning_tables_rls_not_forced",
+        [("quiz_attempts",)],
+        id="not-forced",
+    ),
+    pytest.param(
+        "ALTER TABLE quiz_attempt_answers DISABLE ROW LEVEL SECURITY",
+        "learning_tables_rls_not_forced",
+        [("quiz_attempt_answers",)],
+        id="disabled",
+    ),
+    pytest.param(
+        "DROP TABLE quiz_attempt_answers",
+        "learning_tables_rls_not_forced",
+        [("quiz_attempt_answers",)],
+        id="missing-table",
+    ),
+    pytest.param(
+        "GRANT DELETE ON quiz_attempts TO dinsii_api",
+        "learning_relations_writable_by_api",
+        [("quiz_attempts", "DELETE", "table")],
+        id="table-delete",
+    ),
+    pytest.param(
+        "GRANT UPDATE (passed) ON quiz_attempts TO dinsii_api",
+        "learning_relations_writable_by_api",
+        [("quiz_attempts.passed", "UPDATE", "column")],
+        id="column-update",
+    ),
+    pytest.param(
+        "GRANT INSERT ON learner_concept_progress TO dinsii_api",
+        "learning_relations_writable_by_api",
+        [("learner_concept_progress", "INSERT", "table")],
+        id="view-insert",
+    ),
+    pytest.param(
+        "GRANT UPDATE ON quiz_attempt_answers TO dinsii_system",
+        "append_only_tables_writable",
+        [("quiz_attempt_answers", "dinsii_system", "UPDATE")],
+        id="system-update",
+    ),
+    pytest.param(
+        "ALTER TABLE quiz_attempts DISABLE TRIGGER quiz_attempts_check_totals",
+        "quiz_attempt_guards_missing",
+        [("quiz_attempts", "quiz_attempts_check_totals")],
+        id="totals-disabled",
+    ),
+    pytest.param(
+        "ALTER TABLE quiz_attempt_answers DISABLE TRIGGER quiz_attempt_answers_check_totals",
+        "quiz_attempt_guards_missing",
+        [("quiz_attempt_answers", "quiz_attempt_answers_check_totals")],
+        id="late-answer-check-disabled",
+    ),
+    pytest.param(
+        "DROP TRIGGER quiz_attempt_answers_grade ON quiz_attempt_answers",
+        "quiz_attempt_guards_missing",
+        [("quiz_attempt_answers", "quiz_attempt_answers_grade")],
+        id="grading-dropped",
+    ),
+    pytest.param(
+        "ALTER TABLE quiz_attempt_answers ALTER CONSTRAINT quiz_attempt_answers_attempt_fkey "
+        "NOT DEFERRABLE",
+        "quiz_attempt_guards_missing",
+        [("quiz_attempt_answers", "quiz_attempt_answers_attempt_fkey")],
+        id="fk-not-deferred",
+    ),
+    pytest.param(
+        "ALTER POLICY question_options_answer_key_grading ON question_options "
+        "USING ((SELECT current_setting('app.grading', true)) = 'on')",
+        "quiz_attempt_guards_missing",
+        [("question_options", "question_options_answer_key_grading")],
+        id="grading-policy-flag-not-bound",
+    ),
+    pytest.param(
+        "CREATE OR REPLACE FUNCTION app.grade_answer() RETURNS trigger LANGUAGE plpgsql "
+        "SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $$ BEGIN "
+        "IF current_setting('app.grading', true) IS DISTINCT FROM 'on' THEN "
+        "RAISE EXCEPTION 'grading_not_enabled' USING ERRCODE = 'P0001'; END IF; "
+        "RETURN NEW; END $$",
+        "quiz_attempt_guards_missing",
+        [("quiz_attempt_answers", "app.grade_answer()")],
+        id="grading-trigger-flag-not-bound",
+    ),
+    pytest.param(
+        "DROP POLICY question_options_answer_key_grading ON question_options",
+        "quiz_attempt_guards_missing",
+        [("question_options", "question_options_answer_key_grading")],
+        id="grading-policy-dropped",
+    ),
+    pytest.param(
+        "DROP TRIGGER quiz_attempts_no_truncate ON quiz_attempts",
+        "append_only_triggers_missing",
+        [("quiz_attempts", "quiz_attempts_no_truncate")],
+        id="append-only-trigger",
+    ),
+    pytest.param(
+        "DROP INDEX quiz_attempts_student_concept",
+        "required_indexes_missing",
+        [("quiz_attempts_student_concept",)],
+        id="progress-index",
+    ),
+]
+
+
+@pytest.mark.parametrize(("plant", "name", "expected"), LEARNING_FAULTS)
+async def test_t14_learning_checks_find_a_planted_fault(
+    migrated: DbHandle, plant: str, name: str, expected: list[tuple[object, ...]]
+) -> None:
+    async with admin_tx(migrated) as conn:
+        await conn.execute(plant)
+        rows = await _check_rows(conn, name)
+    assert [tuple(str(value) for value in row) for row in rows] == expected

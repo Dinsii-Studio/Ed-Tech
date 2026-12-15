@@ -24,6 +24,7 @@ from app.db.orm.identity import (
     Student,
     UserRole,
 )
+from app.db.orm.learning import QuizAttempt, QuizAttemptAnswer
 from app.db.orm.platform import (
     ActivityLog,
     AuditLog,
@@ -59,6 +60,8 @@ __all__ = [
     "Profile",
     "Question",
     "QuestionOption",
+    "QuizAttempt",
+    "QuizAttemptAnswer",
     "Student",
     "Subject",
     "UserRole",

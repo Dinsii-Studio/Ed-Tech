@@ -26,6 +26,7 @@ EXPECTED_CHAIN = [
     "004_curriculum",
     "005_lesson_content",
     "006_people_admin",
+    "007_learning",
 ]
 # DELETE is granted to dinsii_api only for re-ordering (chapter_concepts) and for
 # editing the parts of a draft lesson (005); content itself is archived.
@@ -55,7 +56,7 @@ def downgrade_sql() -> str:
 
 def test_history_is_linear_with_one_head() -> None:
     script = ScriptDirectory.from_config(_config())
-    assert script.get_heads() == ["006_people_admin"]
+    assert script.get_heads() == ["007_learning"]
     chain = [rev.revision for rev in reversed(list(script.walk_revisions("base", "heads")))]
     assert chain == EXPECTED_CHAIN
 
@@ -76,7 +77,7 @@ def _created_tables(sql: str) -> set[str]:
 
 def test_every_created_table_has_rls_enabled_and_forced(upgrade_sql: str) -> None:
     tables = _created_tables(upgrade_sql)
-    assert len(tables) == 27
+    assert len(tables) == 29
     for table in tables:
         assert f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY" in upgrade_sql, table
         assert f"ALTER TABLE {table} FORCE ROW LEVEL SECURITY" in upgrade_sql, table
@@ -182,9 +183,13 @@ def test_answer_key_is_never_readable_by_the_api_role(upgrade_sql: str) -> None:
     assert "FOR SELECT TO dinsii_system" in policy.group(0)
     assert "r.user_id = (SELECT app.current_user_id())" in policy.group(0)
     assert "'content_editor','content_publisher','super_admin'" in policy.group(0)
-    # dinsii_system gets nothing else on the lesson tables.
-    for table in ("concept_videos", "concept_key_points", "questions"):
+    # dinsii_system gets nothing else on the lesson tables, except the one
+    # column grant on questions that grading needs (007).
+    for table in ("concept_videos", "concept_key_points"):
         assert not re.search(rf"ON TABLE {table} TO dinsii_system", upgrade_sql), table
+    assert re.findall(r"GRANT [^;]* ON TABLE questions TO dinsii_system;", upgrade_sql) == [
+        "GRANT SELECT (id, concept_id, status) ON TABLE questions TO dinsii_system;"
+    ]
 
 
 def test_one_correct_option_per_question_is_a_partial_unique_index(upgrade_sql: str) -> None:
