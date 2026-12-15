@@ -361,3 +361,78 @@ async def seed_world(admin_url: str) -> World:
     finally:
         await conn.close()
     return World(**ids)
+
+
+@dataclass(frozen=True)
+class LearningWorld:
+    """Additions for the 007 learning tests, seeded into their own database.
+
+    Kept out of seed_world() so the counts other tests rely on do not change.
+
+    * student_c: login child_c_user, active, in organization B (sees k_orgb).
+    * student_s: login child_s_user, suspended, in the platform organization.
+    * k_orgb gets a published lesson (5 questions, option 2 correct).
+    * k_pub gets one extra draft question (order 6) with 4 options.
+    """
+
+    child_c_user: UUID
+    child_s_user: UUID
+    student_c: UUID
+    student_s: UUID
+    q_draft: UUID
+
+
+async def seed_learning_world(admin_url: str, world: World) -> LearningWorld:
+    ids = {f.name: uuid4() for f in fields(LearningWorld)}
+    conn = await asyncpg.connect(admin_url)
+    try:
+        async with conn.transaction():
+            for person, org, student, username, status in (
+                ("child_c_user", world.org_b, "student_c", "syn_child_c", "active"),
+                ("child_s_user", world.platform_org, "student_s", "syn_child_s", "suspended"),
+            ):
+                await conn.execute("INSERT INTO auth.users (id) VALUES ($1)", ids[person])
+                await conn.execute(
+                    "INSERT INTO identity_anchor.auth_users (id) VALUES ($1)", ids[person]
+                )
+                await conn.execute(
+                    "INSERT INTO profiles (id, full_name, email) VALUES ($1, $2, $3)",
+                    ids[person],
+                    f"Synthetic {person}",
+                    f"{person}@example.test",
+                )
+                await conn.execute(
+                    "INSERT INTO user_roles (user_id, role, organization_id) "
+                    "VALUES ($1, 'student', $2)",
+                    ids[person],
+                    org,
+                )
+                await conn.execute(
+                    "INSERT INTO students (id, organization_id, user_id, username, display_name, "
+                    "grade_id, board_id, language_id, status) "
+                    "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+                    ids[student],
+                    org,
+                    ids[person],
+                    username,
+                    f"Kid {student[-1].upper()}",
+                    world.grade_8,
+                    world.board_cbse,
+                    world.language_en,
+                    status,
+                )
+            await _seed_lesson(conn, world.k_orgb, "published")
+            await conn.execute(
+                "INSERT INTO questions (id, concept_id, order_no, prompt_en, status) "
+                "VALUES ($1, $2, 6, 'Synthetic draft question?', 'draft')",
+                ids["q_draft"],
+                world.k_pub,
+            )
+            await conn.executemany(
+                "INSERT INTO question_options (question_id, order_no, text_en, is_correct) "
+                "VALUES ($1, $2, $3, $4)",
+                [(ids["q_draft"], m, f"Option {m}", m == 2) for m in range(1, 5)],
+            )
+    finally:
+        await conn.close()
+    return LearningWorld(**ids)

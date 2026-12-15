@@ -46,7 +46,8 @@ import pytest
 from alembic import command
 from alembic.config import Config
 
-from tests.integration.world import World, seed_world
+from tests.integration.learning_support import LearningDb, lesson_key, seed_attempts
+from tests.integration.world import World, seed_learning_world, seed_world
 
 ROOT = Path(__file__).resolve().parents[2]
 ADMIN_URL_ENV = "DINSII_TEST_PG_ADMIN_URL"
@@ -285,6 +286,40 @@ def migrated(admin_url: str, passwords: Passwords) -> Iterator[DbHandle]:
         command.upgrade(database.alembic_config(), "head")
         database.world = asyncio.run(seed_world(database.admin_url))
         yield database
+    finally:
+        asyncio.run(_drop_database(admin_url, database.name))
+
+
+async def _seed_learning(database: DbHandle) -> LearningDb:
+    world = await seed_world(database.admin_url)
+    learning = await seed_learning_world(database.admin_url, world)
+    keys_pub = await lesson_key(database.admin_url, world.k_pub)
+    keys_orgb = await lesson_key(database.admin_url, world.k_orgb)
+    attempts = await seed_attempts(database.admin_url, database.api_url, world, keys_pub)
+    return LearningDb(
+        admin_url=database.admin_url,
+        migrator_url=database.migrator_url,
+        api_url=database.api_url,
+        world=world,
+        learning=learning,
+        keys_pub=keys_pub,
+        keys_orgb=keys_orgb,
+        attempts=attempts,
+    )
+
+
+@pytest.fixture(scope="session")
+def learning_db(admin_url: str, passwords: Passwords) -> Iterator[LearningDb]:
+    """A second database at head for the 007 tests (seed_world plus the learning
+    additions and four attempts committed through the submit flow).
+
+    Separate from ``migrated`` so the counts other tests rely on do not change.
+    Tests that write must roll back.
+    """
+    database = asyncio.run(_create_database(admin_url, passwords))
+    try:
+        command.upgrade(database.alembic_config(), "head")
+        yield asyncio.run(_seed_learning(database))
     finally:
         asyncio.run(_drop_database(admin_url, database.name))
 
