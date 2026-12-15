@@ -3,7 +3,7 @@
 Enable with:
     DINSII_TEST_PG_ADMIN_URL=postgresql://postgres:<password>@127.0.0.1:55432/postgres
 
-Required in CI: when DINSII_REQUIRE_DB_TESTS=1 (set by .github/workflows/ci.yml)
+Required in CI: when DINSII_REQUIRE_DB_TESTS=1 (set by the root .github/workflows/backend.yml)
 or the standard CI / GITHUB_ACTIONS variables are true, a missing admin URL
 FAILS every database test instead of skipping it, so a broken CI setup can never
 turn the whole suite into green skips. Locally the suite still skips.

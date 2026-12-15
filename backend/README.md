@@ -125,7 +125,7 @@ development credentials are supplied.
 - Organization onboarding and membership provisioning
 - Automatic profile creation from `auth.users`
 - Custom login, password storage, token issuance, or token refresh
-- Deployment or production infrastructure (CI: `.github/workflows/ci.yml`)
+- Deployment or production infrastructure (CI: `.github/workflows/backend.yml` at the repository root)
 
 The backend verifies tokens; it does not issue them. The JWKS is fetched only
 when a protected endpoint verifies a token, then cached by key ID. The health
@@ -410,7 +410,7 @@ How the integration suite works:
 - It generates random role passwords.
 - It checks every RLS rule by connecting as `dinsii_api` or `dinsii_system`, never as a superuser.
 
-CI (`.github/workflows/ci.yml`) runs all of this against a throwaway PostgreSQL 17 container, plus gitleaks.
+CI (`.github/workflows/backend.yml` at the repository root) runs all of this against a throwaway PostgreSQL 17 container, plus gitleaks.
 
 ## Supabase setup
 

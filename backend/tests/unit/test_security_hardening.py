@@ -416,8 +416,12 @@ def test_database_suite_required_in_ci(environ: dict[str, str], required: bool) 
 
 
 def test_ci_workflow_requires_the_database_suite() -> None:
-    workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    # GitHub runs workflows only from the repository root, one level above backend/.
+    workflow_path = ROOT.parent / ".github" / "workflows" / "backend.yml"
+    workflow = workflow_path.read_text(encoding="utf-8")
     assert 'DINSII_REQUIRE_DB_TESTS: "1"' in workflow
+    assert "working-directory: backend" in workflow
+    assert not (ROOT / ".github" / "workflows" / "ci.yml").exists()
 
 
 # --- Final review: bootstrap_parent has no email input --------------------------
