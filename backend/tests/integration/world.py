@@ -20,6 +20,10 @@ Content: subject maths (published) and science (draft); board CBSE
 ch_pub (published), ch_draft (draft), ch_state (published but under the draft
 STATE board), ch_orgb (published, owned by organization B). Concepts k_pub and
 k_pub2 (published), k_draft (draft), k_orgb (published, organization B).
+
+Lesson content (migration 005): k_pub has a published lesson and k_draft a
+complete draft one (title, video, 3 key points, 5 questions of 4 options with
+option 2 correct); k_pub2 and k_orgb have none.
 """
 
 from __future__ import annotations
@@ -85,6 +89,46 @@ PEOPLE = (
     "suspended",
     "member_b",
 )
+
+
+LESSON_QUESTIONS = 5
+LESSON_KEY_POINTS = 3
+
+
+async def _seed_lesson(conn: asyncpg.Connection, concept_id: UUID, status: str) -> None:
+    """A lesson that passes the publish check: title, video, 3 key points, 5 questions.
+
+    In every question option 2 is the correct one.
+    """
+    await conn.execute(
+        "UPDATE concepts SET title_en = 'Synthetic lesson', summary_en = 'Synthetic summary.' "
+        "WHERE id = $1",
+        concept_id,
+    )
+    await conn.execute(
+        "INSERT INTO concept_videos (concept_id, provider, external_id, duration_s, status) "
+        "VALUES ($1, 'youtube', 'synVideo0001', 300, $2)",
+        concept_id,
+        status,
+    )
+    await conn.executemany(
+        "INSERT INTO concept_key_points (concept_id, order_no, text_en) VALUES ($1, $2, $3)",
+        [(concept_id, n, f"Synthetic key point {n}") for n in range(1, LESSON_KEY_POINTS + 1)],
+    )
+    for n in range(1, LESSON_QUESTIONS + 1):
+        question_id = await conn.fetchval(
+            "INSERT INTO questions (concept_id, order_no, prompt_en, explanation_en, status) "
+            "VALUES ($1, $2, $3, 'Synthetic explanation.', $4) RETURNING id",
+            concept_id,
+            n,
+            f"Synthetic question {n}?",
+            status,
+        )
+        await conn.executemany(
+            "INSERT INTO question_options (question_id, order_no, text_en, is_correct) "
+            "VALUES ($1, $2, $3, $4)",
+            [(question_id, m, f"Option {m}", m == 2) for m in range(1, 5)],
+        )
 
 
 async def seed_world(admin_url: str) -> World:
@@ -295,6 +339,11 @@ async def seed_world(admin_url: str) -> World:
                     (ids["k_draft"], ids["k_pub"]),
                 ],
             )
+
+            # Lesson content (migration 005). k_pub: published, for learner reads.
+            # k_draft: complete but draft, so the workflow tests can publish it.
+            await _seed_lesson(conn, ids["k_pub"], "published")
+            await _seed_lesson(conn, ids["k_draft"], "draft")
 
             item_id = await conn.fetchval(
                 "INSERT INTO config_items (key, scope, value_type, description) "

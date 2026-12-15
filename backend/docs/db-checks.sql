@@ -73,7 +73,9 @@ WITH dinsii_rel AS (
                                   'idempotency_keys', 'config_items', 'config_versions',
                                   'config_epoch', 'activity_log', 'login_attempts', 'subjects',
                                   'chapters', 'concepts', 'chapter_concepts',
-                                  'concept_prerequisites', 'alembic_version'))
+                                  'concept_prerequisites', 'concept_videos',
+                                  'concept_key_points', 'questions', 'question_options',
+                                  'alembic_version'))
 )
 SELECT c.relname
 FROM pg_class c
@@ -102,7 +104,9 @@ WITH dinsii_rel AS (
                                   'idempotency_keys', 'config_items', 'config_versions',
                                   'config_epoch', 'activity_log', 'login_attempts', 'subjects',
                                   'chapters', 'concepts', 'chapter_concepts',
-                                  'concept_prerequisites', 'alembic_version'))
+                                  'concept_prerequisites', 'concept_videos',
+                                  'concept_key_points', 'questions', 'question_options',
+                                  'alembic_version'))
 )
 SELECT c.relname
 FROM pg_class c
@@ -133,7 +137,9 @@ WITH dinsii_rel AS (
                                   'idempotency_keys', 'config_items', 'config_versions',
                                   'config_epoch', 'activity_log', 'login_attempts', 'subjects',
                                   'chapters', 'concepts', 'chapter_concepts',
-                                  'concept_prerequisites', 'alembic_version'))
+                                  'concept_prerequisites', 'concept_videos',
+                                  'concept_key_points', 'questions', 'question_options',
+                                  'alembic_version'))
 )
 SELECT c.relname, CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE a.grantee::regrole::text END,
        a.privilege_type
@@ -165,7 +171,9 @@ WITH dinsii_rel AS (
                                   'idempotency_keys', 'config_items', 'config_versions',
                                   'config_epoch', 'activity_log', 'login_attempts', 'subjects',
                                   'chapters', 'concepts', 'chapter_concepts',
-                                  'concept_prerequisites', 'alembic_version'))
+                                  'concept_prerequisites', 'concept_videos',
+                                  'concept_key_points', 'questions', 'question_options',
+                                  'alembic_version'))
 )
 SELECT c.relname, att.attname, a.privilege_type
 FROM pg_attribute att
@@ -196,7 +204,9 @@ WITH dinsii_rel AS (
                                   'idempotency_keys', 'config_items', 'config_versions',
                                   'config_epoch', 'activity_log', 'login_attempts', 'subjects',
                                   'chapters', 'concepts', 'chapter_concepts',
-                                  'concept_prerequisites', 'alembic_version'))
+                                  'concept_prerequisites', 'concept_videos',
+                                  'concept_key_points', 'questions', 'question_options',
+                                  'alembic_version'))
 )
 SELECT c.relname, CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE a.grantee::regrole::text END,
        a.privilege_type
@@ -343,7 +353,9 @@ WITH dinsii_rel AS (
                                   'idempotency_keys', 'config_items', 'config_versions',
                                   'config_epoch', 'activity_log', 'login_attempts', 'subjects',
                                   'chapters', 'concepts', 'chapter_concepts',
-                                  'concept_prerequisites', 'alembic_version'))
+                                  'concept_prerequisites', 'concept_videos',
+                                  'concept_key_points', 'questions', 'question_options',
+                                  'alembic_version'))
 )
 SELECT c.relname, pg_get_userbyid(c.relowner) AS owner
 FROM pg_class c
@@ -394,7 +406,9 @@ WITH dinsii_rel AS (
                                   'idempotency_keys', 'config_items', 'config_versions',
                                   'config_epoch', 'activity_log', 'login_attempts', 'subjects',
                                   'chapters', 'concepts', 'chapter_concepts',
-                                  'concept_prerequisites', 'alembic_version'))
+                                  'concept_prerequisites', 'concept_videos',
+                                  'concept_key_points', 'questions', 'question_options',
+                                  'alembic_version'))
 )
 SELECT p.oid::regprocedure
 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
@@ -412,7 +426,9 @@ CROSS JOIN LATERAL aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
 WHERE n.nspname = 'app' AND a.grantee = 0 AND a.privilege_type = 'EXECUTE';
 
 -- check: api_can_delete_or_truncate
--- dinsii_api never deletes application rows, except re-ordering chapter_concepts.
+-- dinsii_api never deletes application rows, except re-ordering chapter_concepts and
+-- editing the parts of a draft lesson (concept_key_points, question_options;
+-- migration 005).
 SELECT c.relname, a.privilege_type
 FROM pg_class c
 JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -420,7 +436,9 @@ CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
 WHERE n.nspname = 'public'
   AND a.grantee = 'dinsii_api'::regrole
   AND (a.privilege_type = 'TRUNCATE'
-       OR (a.privilege_type = 'DELETE' AND c.relname <> 'chapter_concepts'));
+       OR (a.privilege_type = 'DELETE'
+           AND c.relname NOT IN ('chapter_concepts', 'concept_key_points',
+                                 'question_options')));
 
 -- check: append_only_tables_writable
 -- Manual §8.4: audit_log and activity_log accept no UPDATE, DELETE or TRUNCATE grants.
@@ -460,7 +478,8 @@ FROM (VALUES ('organizations_one_platform'), ('profiles_mobile_uq'), ('profiles_
              ('invitations_expires'), ('audit_entity'), ('audit_actor'),
              ('idempotency_expires'), ('config_items_key_scope'), ('one_active_config'),
              ('activity_log_student_time'), ('chapters_subject_grade_order'),
-             ('chapter_concepts_by_concept')) AS expected(idx)
+             ('chapter_concepts_by_concept'), ('question_options_one_correct'))
+       AS expected(idx)
 WHERE to_regclass('public.' || expected.idx) IS NULL;
 
 -- check: config_epoch_not_single_row
@@ -587,7 +606,9 @@ WITH dinsii_rel AS (
                                   'idempotency_keys', 'config_items', 'config_versions',
                                   'config_epoch', 'activity_log', 'login_attempts', 'subjects',
                                   'chapters', 'concepts', 'chapter_concepts',
-                                  'concept_prerequisites', 'alembic_version'))
+                                  'concept_prerequisites', 'concept_videos',
+                                  'concept_key_points', 'questions', 'question_options',
+                                  'alembic_version'))
 )
 SELECT 'profiles has no validated RESTRICT foreign key to the identity anchor' AS problem
 WHERE NOT EXISTS (
@@ -684,7 +705,9 @@ WITH dinsii_rel AS (
                                   'idempotency_keys', 'config_items', 'config_versions',
                                   'config_epoch', 'activity_log', 'login_attempts', 'subjects',
                                   'chapters', 'concepts', 'chapter_concepts',
-                                  'concept_prerequisites', 'alembic_version'))
+                                  'concept_prerequisites', 'concept_videos',
+                                  'concept_key_points', 'questions', 'question_options',
+                                  'alembic_version'))
 )
 SELECT 'relation' AS object_type, c.relname::text AS name, c.relkind::text AS kind,
        pg_get_userbyid(c.relowner) AS owner, coalesce(x.extname::text, '') AS extension

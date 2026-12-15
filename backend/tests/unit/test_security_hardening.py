@@ -272,7 +272,14 @@ def test_me_still_reports_the_token_email_without_storing_it(
 
 # --- P3-7: migrations run only as dinsii_migrator ---------------------------------
 
-GUARDED_MIGRATIONS = ("001_identity", "002_platform", "003_rls", "004_curriculum")
+GUARDED_MIGRATIONS = (
+    "001_identity",
+    "002_platform",
+    "003_rls",
+    "004_curriculum",
+    "005_lesson_content",
+    "006_people_admin",
+)
 
 
 def _function_body(source: str, name: str) -> str:

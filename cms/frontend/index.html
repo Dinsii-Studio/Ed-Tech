@@ -57,6 +57,9 @@ h2{font:400 34px 'Instrument Serif',serif;letter-spacing:-1px}.eb{font:500 11px 
 </style></head><body><div class="glow"></div>
 <div class="bar"><div class="lg"><b></b>Dinsii <i style="color:var(--mu)">Studio</i></div><button class="pl" id="sb">⌕ <span>Jump to anything</span><kbd>⌘K</kbd></button><select id="role" aria-label="Role"><option value="sa">Super admin</option><option value="ce">Content editor</option><option value="mn">Admin / mentor</option></select><button class="pl" id="th" aria-label="Theme">◐</button></div>
 <main id="m"></main><nav class="dock" id="dk"></nav><div id="ov"></div><div id="ts"></div>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/live.js"></script>
 <script src="js/dinsii-data.js"></script>
 <script src="js/curriculum-data.js"></script>
 <script src="js/workspaces.js"></script>
@@ -234,6 +237,6 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='qi'){q=t.value
 document.addEventListener('focusout',e=>{const t=e.target;if(!t.dataset?.k)return;const[i,j]=t.dataset.k.split(':').map(Number),v=t.textContent.trim().slice(0,200);if(!v){t.textContent=C[i].kp[j];return}if(v!==C[i].kp[j]){C[i].kp[j]=v;log('edited key points for '+C[i].n);toast('Saved')}});
 document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();pal()}if(e.key==='Escape')$('#ov').innerHTML='';if(e.key==='Enter'&&e.target.matches?.('.mg .cd[data-o]'))sheet(+e.target.dataset.o);if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('[data-cv],#cx .li[data-o]')){e.preventDefault();e.target.click()}});
 $('#role').onchange=e=>{role=e.target.value;$('#ov').innerHTML='';toast('Viewing as '+RN[role]);if(!vis(RL[view]))view='dashboard';render()};
-window.addEventListener('resize',tabs);if(WS.install())render();
+window.addEventListener('resize',tabs);DinsiiLive.boot().then(ok=>{if(ok&&WS.install())render()});
 
 </script></body></html>

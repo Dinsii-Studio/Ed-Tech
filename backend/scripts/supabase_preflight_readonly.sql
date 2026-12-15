@@ -89,7 +89,9 @@ FROM (VALUES
                                  'consent_documents', 'consents', 'audit_log', 'idempotency_keys',
                                  'config_items', 'config_versions', 'config_epoch', 'activity_log',
                                  'login_attempts', 'subjects', 'chapters', 'concepts',
-                                 'chapter_concepts', 'concept_prerequisites', 'alembic_version')),
+                                 'chapter_concepts', 'concept_prerequisites', 'concept_videos',
+                                 'concept_key_points', 'questions', 'question_options',
+                                 'alembic_version')),
             'none')),
   ('22 public tables (all, for the legacy attendance check)',
    coalesce((SELECT string_agg(c.relname, ', ' ORDER BY c.relname)

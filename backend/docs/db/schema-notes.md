@@ -1,4 +1,4 @@
-# Dinsii database: schema notes (migrations 000–004)
+# Dinsii database: schema notes (migrations 000–005)
 
 Audience: engineers and reviewers working on the database foundation.
 Status as of 2026-12-09: verified on local PostgreSQL 17.12 and 16.16 (all 356 integration
@@ -107,8 +107,29 @@ All 23 tables have RLS **enabled and forced**, including every `activity_log` pa
 | subjects | [legend] | content staff | Published rows when signed in. Staff see every row. |
 | chapters | [spec] | content staff | Published, signed in, and either platform content (`organization_id IS NULL`) or one of the caller's organizations. |
 | concepts | [spec] | content staff | As for chapters. |
-| chapter_concepts | [spec] | content staff (the only API DELETE grant, used for re-ordering) | Visible when both the chapter and the concept are visible. |
+| chapter_concepts | [spec] | content staff (API DELETE grant, used for re-ordering) | Visible when both the chapter and the concept are visible. |
 | concept_prerequisites | [legend]; no self-reference; unique pair | content staff | Published, with both concepts visible. Staff see every row. |
+
+### 005 lesson content (4 tables, 3 columns) [inferred]
+
+English-only stand-ins for the deferred translation, media and question tables (task BE-03). Adds `chapters.title_en`, `concepts.title_en` and `concepts.summary_en` (nullable).
+
+| Table | Source | Written by | Read rule (API) |
+|---|---|---|---|
+| concept_videos | [legend]; one per concept; provider `youtube` or `vimeo` | content staff | Row published and its concept published, signed in. Staff see every row. |
+| concept_key_points | ordered; unique (concept, order_no) | content staff (DELETE: editing a draft) | Concept published, signed in. Staff see every row. |
+| questions | [legend]; ordered; unique (concept, order_no) | content staff | Row published and its concept published, signed in. Staff see every row. |
+| question_options | ordered; at most one `is_correct` per question (`question_options_one_correct`) | content staff (DELETE: editing a draft) | Question and concept published, signed in. Staff see every row. **`is_correct` is not readable by `dinsii_api` at all** (see below). |
+
+- **Approval lock.** A non-publisher cannot change lesson rows while their concept is `approved` or `published`: INSERT raises, and UPDATE or DELETE match no rows. On `concepts` itself the same lock is the trigger `concepts_lock_after_approval`, which checks the old row. A RESTRICTIVE policy was not used because `SELECT ... FOR UPDATE` also applies UPDATE policies, so it would hide the row from the CMS service's lock and turn a 409 into a 404.
+- **Publishing.** The CMS `publish` transition also publishes the concept's non-archived video and questions.
+- **Answer key.** Learners and staff share `dinsii_api`, so RLS cannot hide one column from one of them. `dinsii_api` gets column-level SELECT on `question_options` without `is_correct`, and INSERT and UPDATE including it (writes need no SELECT). Staff read the key as `dinsii_system`, which has `SELECT (id, question_id, is_correct)` and the policy `question_options_answer_key_staff` (caller holds a content-staff role, read from `user_roles`). This is the only `dinsii_system` right outside Manual §8.5a. It is read-only, three columns, and staff-gated. A future learner quiz must grade on the server.
+
+### 006 people administration (no tables) [inferred]
+
+- `students_super_admin_select`: `dinsii_api` reads every student row when the caller holds `super_admin`. `GET /api/v1/cms/students` relies on it and selects only id, display name, board, grade, status and created_at; each call writes one `audit_log` row (`students.list`, count and cursor, no names).
+- The staff list (`GET /api/v1/cms/staff`) adds no grant. It reads `profiles` and `user_roles` as `dinsii_system`, through the existing §8.5a SELECT, after the service checks `super_admin`. A `dinsii_api` policy is not possible there: `app.has_role` reads `user_roles`, so a super_admin policy on `user_roles` would recurse. One on `profiles` would expose every parent's email and mobile to any super_admin query.
+- `organizations_system_insert_institute` and `INSERT (name, slug, type)` for `dinsii_system`: only `type = 'institute'`, only when the caller holds `super_admin` (read from `user_roles` directly). Used by `scripts/seed_demo.py` for the synthetic demo school. The platform row stays the migration's.
 
 **Status vocabulary for content-managed tables:**
 
@@ -135,6 +156,9 @@ RLS hides unpublished rows. The service queries also filter `status = 'published
 
    Reactivation needs a separately authorized administrative procedure.
 9. Column-level UPDATE on `profiles` for `dinsii_system` (`status`, `full_name`, `email`, `mobile`, `whatsapp_opt_in`), replacing the table-level grant. `id`, `created_at`, `updated_at` and `last_login_at` are not granted. Guardian and staff profile editing are not implemented.
+10. Migration 005 (all of it is inferred; the spec defers these tables): the lesson tables above, `dinsii_system` SELECT on `question_options (id, question_id, is_correct)` behind a staff-only policy, API DELETE on `concept_key_points` and `question_options`, the trigger function `app.concept_lock_after_approval()` (SECURITY INVOKER, no EXECUTE for PUBLIC), and the index `question_options_one_correct`.
+11. Migration 006: `students_super_admin_select` (dinsii_api) and `organizations_system_insert_institute` with `INSERT (name, slug, type)` for `dinsii_system`. See "006 people administration" above.
+12. Staff provisioning (`scripts/provision_staff.py`) anchors a new staff user's id by setting `app.user_id` to that id for the one anchor INSERT, then restoring the operator's context. This uses the existing `auth_users_system_insert_own` policy and adds no privilege: the script runs with the `dinsii_api` credential, which can already set any context. The foreign key to `auth.users` proves the Supabase user exists.
 
 ## API paths vs. the specification
 
@@ -148,6 +172,7 @@ RLS hides unpublished rows. The service queries also filter `status = 'published
 | `POST /children/login` | **not built** | Needs Supabase Auth's password grant (S6). The database lockout counters exist and are tested. |
 | `GET/PUT /children/onboarding` | **not built** | The table belongs to migration 005 (S1) and the allow-list is unspecified (S2). |
 | `GET /curriculum/subjects`, `…/{id}/chapters` | as asked | Returns codes and ordering only. Titles live in the deferred translation tables (S3). |
+| `GET /api/v1/cms/staff`, `GET /api/v1/cms/students` | as asked (super_admin only) | Read only, minimal fields, no contacts. Both return `{items}`; students also `next_cursor` (keyset on created_at, id). |
 
 ## Operations
 

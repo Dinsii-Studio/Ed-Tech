@@ -176,6 +176,8 @@ NEW_GET_ROUTES = (
     "/api/v1/consent-documents/current",
     "/api/v1/curriculum/subjects",
     f"/api/v1/curriculum/subjects/{uuid4()}/chapters",
+    "/api/v1/cms/staff",
+    "/api/v1/cms/students",
 )
 
 

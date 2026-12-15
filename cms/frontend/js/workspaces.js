@@ -330,7 +330,8 @@ const WS=(()=>{
 
   /* ---------- install ---------- */
   function install(){
-    const dev=new URLSearchParams(location.search).get('dev')==='1',raw=new URLSearchParams(location.search).get('role');let r=MAP[raw];
+    // In mock/live mode the role was set by DinsiiLive.boot() from the server's GET /me; URL overrides are ignored.
+    const live=!!(window.DinsiiLive&&DinsiiLive.isLive()),dev=!live&&new URLSearchParams(location.search).get('dev')==='1',raw=live?null:new URLSearchParams(location.search).get('role');let r=MAP[raw];
     if(!r){try{r=MAP[sessionStorage.getItem('dinsii-role')]}catch(_){}}
     if(!r&&dev)r='sa';
     if(!r){location.replace('auth.html');return false}                 // no valid role: back to login
@@ -352,10 +353,13 @@ const WS=(()=>{
     Object.assign(V,V2);V.dashboard=()=>role==='sa'?V2.saDash():role==='mn'?V2.mnDash():V2.cmDash();V.parents=()=>role==='mn'?V2.parents():baseParents();
     // dashboard drill-down targets get a "Back to dashboard" button while opened from a dashboard card
     ['allstu','staff','batches','attendance'].forEach(k=>{const f=V[k];V[k]=()=>backBar()+f()});
+    // Mock/live mode: same views and dock as demo mode; DinsiiLive fills the parts the API backs
+    // and marks the rest with the Demo data badge (js/live.js, decorate).
+    if(live&&DinsiiLive.decorate)DinsiiLive.decorate({V,V2,role,demo,kpi});
     // top bar: role badge + sign out; dev-only switcher stays hidden unless ?dev=1
     const sl=$('#role');sl.hidden=!dev;sl.value=role;sl.title='Development only. Not authorization.';
     sl.insertAdjacentHTML('beforebegin',`<span class="pl" id="rc" style="cursor:default">${TAG[role]}</span><button class="pl" id="so">Sign out</button>`);
-    $('#so').onclick=()=>{try{sessionStorage.removeItem('dinsii-role')}catch(_){}location.href='auth.html'};
+    $('#so').onclick=async()=>{try{sessionStorage.removeItem('dinsii-role')}catch(_){}if(live)await DinsiiLive.signOut();location.href='auth.html'};   // live: revokes the Supabase session first
     document.title='Dinsii Studio · '+TAG[role];
     const st=document.createElement('style');st.textContent=`.ws-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:0 0 16px}.ws-k{padding:16px 18px}.ws-k b{display:block;font:400 40px/1.05 'Instrument Serif';letter-spacing:-1.5px;margin:2px 0}.ws-k small{color:var(--mu)}.ws-sc,.ws-sc .ws-cm-b{animation:none}.ws-sc .ws-dl dd{overflow-wrap:anywhere}.ws-sc .ws-cc .pbar{margin:8px 0 0}.ws-sm .ws-cm-b{width:min(480px,100%)}.ws-kl{cursor:pointer}.ws-kl:hover{border-color:var(--ac)}.ws-c{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.ws-c input{width:min(280px,100%)}.wsr{cursor:pointer}.wsr:hover td{background:var(--bg)}.ws-sq{display:flex;gap:4px;margin-top:8px}.ws-sq i{flex:1;height:26px;border-radius:6px;background:var(--ln)}.ws-sq i.p{background:var(--ok)}.ws-sq i.a{background:#d4533f}.ws-q{display:flex;gap:8px;align-items:flex-end;height:90px;margin-top:8px}.ws-q div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:11px;color:var(--mu)}.ws-q i{width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(var(--ac),var(--ac2))}.stk i{display:block;height:100%}.ws-dq{margin:0 0 26px;max-width:560px}.ws-dq .eb{margin-bottom:6px}.ws-dq blockquote{margin:0;position:relative;padding-left:22px;font:400 17px/1.55 Inter,system-ui,sans-serif;color:var(--mu)}
 .ws-cb{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.ws-cb svg,.ws-cc .bt svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

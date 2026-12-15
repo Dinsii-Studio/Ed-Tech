@@ -224,8 +224,32 @@ input[type=email]:focus,input[type=password]:focus,input[type=text]:focus{outlin
     </form>
   </div>
 </section>
+
+<!-- Step 3 (live mode only): set a new password from a Supabase reset link -->
+<section class="step" id="stepReset" hidden aria-labelledby="t3">
+  <div class="card">
+    <h2 id="t3">Set a new password</h2>
+    <p class="sub">Choose a new password for your staff account.</p>
+    <form id="resetForm" novalidate>
+      <div class="fld" id="fNew">
+        <label for="newPass">New password</label>
+        <input id="newPass" type="password" autocomplete="new-password" placeholder="At least 8 characters" aria-describedby="eNew">
+        <p class="err" id="eNew" role="alert"></p>
+      </div>
+      <div class="fld" id="fConfirm">
+        <label for="confirmPass">Confirm new password</label>
+        <input id="confirmPass" type="password" autocomplete="new-password" aria-describedby="eConfirm">
+        <p class="err" id="eConfirm" role="alert"></p>
+      </div>
+      <button type="submit" class="bt go" id="resetBtn">Update password</button>
+      <p class="form-msg" id="resetMsg" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
 </main>
 
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
 <script>
 /* ---------- Config ---------- */
 // Path to the CMS page. Change this if the CMS file is renamed or lives elsewhere.
@@ -309,11 +333,50 @@ function validateDemo(email, pass){
   else setError('Pass','');
   return ok;
 }
+/* ---------- Mock / live sign-in (FastAPI + Supabase Auth) ---------- */
+// The server decides the workspace: roles come from GET /me, never from the chosen card.
+let API = null, CONFIG_ERROR = null;
+try { API = window.DinsiiApi ? DinsiiApi.createClient({ config: window.DINSII_CONFIG || { mode: 'demo' }, storage: sessionStorage }) : null; }
+catch (e) { console.error(e); CONFIG_ERROR = e; }
+// Fail closed: an invalid js/config.js (e.g. live mode missing a value, or a secret key) must never
+// fall back to the demo sign-in.
+if (CONFIG_ERROR) setTimeout(() => { const m = $('#formMsg'); m.className = 'form-msg bad'; m.textContent = 'Sign-in is unavailable: the CMS configuration is invalid. ' + (CONFIG_ERROR.message || ''); $('#signBtn').disabled = true; }, 0);
+const LIVE_AUTH = !!(API && API.mode !== 'demo');
+async function liveSignIn(email, pass){
+  const btn = $('#signBtn'), m = $('#formMsg');
+  btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span>Signing in';
+  m.className = 'form-msg'; m.textContent = '';
+  try {
+    await API.signIn(email, pass);
+    const me = await API.me();
+    const role = DinsiiApi.cmsRoleFromMe(me);
+    if (!role) { API.signOut(); throw new DinsiiApi.ApiError(403, 'forbidden', 'This account has no CMS access.'); }
+    try { sessionStorage.setItem('dinsii-role', role); } catch(_){}
+    m.textContent = 'Signed in. Opening your workspace…';
+    location.assign(encodeURI(CMS_URL));
+  } catch (e) {
+    btn.disabled = false; btn.textContent = 'Sign in';
+    m.className = 'form-msg bad';
+    m.textContent = (e && e.message) || 'Sign-in failed.';
+  }
+}
+if (LIVE_AUTH) {
+  const banner = document.querySelector('.demo span:last-child');
+  if (banner) banner.innerHTML = API.mode === 'mock'
+    ? '<b>Mock API.</b> Synthetic accounts only: editor@, publisher@, admin@, mentor@ or parent@example.test with any 8+ character password.'
+    : '<b>Staff sign-in.</b> Your workspace is set by your account’s role on the server.';
+  const q = new URLSearchParams(location.search);
+  if (q.get('expired') || q.get('denied')) {
+    setTimeout(() => { const m = $('#formMsg'); m.className = 'form-msg bad'; m.textContent = q.get('denied') ? 'This account has no CMS access.' : 'Your session ended. Please sign in again.'; }, 0);
+  }
+}
 function handleSubmit(ev){
   ev.preventDefault();
+  if (CONFIG_ERROR) return;                         // never sign in (demo or live) with an invalid config
   if (!selectedRole) return backToProfiles();
   const email = $('#email').value.trim(), pass = $('#password').value;
   if (!validateDemo(email, pass)) { (document.querySelector('.fld.bad input')||{focus(){}}).focus(); return; }
+  if (LIVE_AUTH) return liveSignIn(email, pass);
   try { $('#remember').checked ? localStorage.setItem(REMEMBER_KEY, email) : localStorage.removeItem(REMEMBER_KEY); } catch(_){}
   const btn = $('#signBtn');
   btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span>Signing in';
@@ -343,11 +406,56 @@ $('#eyeBtn').addEventListener('click', togglePassword);
 $('#loginForm').addEventListener('submit', handleSubmit);
 $('#email').addEventListener('input', () => setError('Email',''));
 $('#password').addEventListener('input', () => setError('Pass',''));
-$('#forgot').addEventListener('click', e => {
+$('#forgot').addEventListener('click', async e => {
   e.preventDefault();
   const m = $('#formMsg'); m.className = 'form-msg';
-  m.textContent = 'Password reset needs a backend and is not available in this demo.';
+  if (!LIVE_AUTH || API.mode !== 'live') {
+    m.textContent = LIVE_AUTH ? 'Password reset is not available with the mock API.' : 'Password reset needs a backend and is not available in this demo.';
+    return;
+  }
+  const email = $('#email').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { setError('Email', 'Enter your email address first, then choose “Forgot password?”.'); $('#email').focus(); return; }
+  setError('Email', '');
+  m.textContent = 'Sending…';
+  // The link returns to this page; the Supabase project must allow this URL as a redirect.
+  await API.requestPasswordReset(email, location.origin + location.pathname);
+  // Same message whether or not the account exists.
+  m.textContent = 'If this email has a staff account, a reset link is on its way. Check your inbox.';
 });
+
+/* ---------- Password reset landing (live mode) ---------- */
+// Supabase sends the user back here with #access_token=…&type=recovery (or #error=…).
+// The token is read once, removed from the address bar, and used only to set the new password.
+(function resetLanding(){
+  if (!LIVE_AUTH || API.mode !== 'live' || !location.hash) return;
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (!h.get('type') && !h.get('error')) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (h.get('error')) {
+    setTimeout(() => { const m = $('#formMsg'); m.className = 'form-msg bad'; m.textContent = 'That reset link is invalid or has expired. Request a new one with “Forgot password?”.'; }, 0);
+    return;
+  }
+  const token = h.get('access_token');
+  if (h.get('type') !== 'recovery' || !token) return;
+  $('#stepProfile').hidden = true; $('#stepReset').hidden = false; $('#newPass').focus();
+  const err = (id, msg) => { $('#f' + id).classList.toggle('bad', !!msg); $('#e' + id).textContent = msg || ''; };
+  $('#resetForm').addEventListener('submit', async ev => {
+    ev.preventDefault();
+    const pw = $('#newPass').value, again = $('#confirmPass').value, m = $('#resetMsg'), btn = $('#resetBtn');
+    err('New', pw.length < 8 ? 'Use at least 8 characters.' : '');
+    err('Confirm', pw.length >= 8 && pw !== again ? 'The passwords do not match.' : '');
+    if (pw.length < 8 || pw !== again) return;
+    btn.disabled = true; m.className = 'form-msg'; m.textContent = 'Updating…';
+    try {
+      await API.updatePassword(token, pw);
+      $('#resetForm').reset();
+      m.textContent = 'Password updated. Sign in with your new password.';
+      setTimeout(() => swap($('#stepReset'), $('#stepProfile'), $('.pf input')), reduced ? 0 : 1200);
+    } catch (e2) {
+      btn.disabled = false; m.className = 'form-msg bad'; m.textContent = (e2 && e2.message) || 'Could not update the password.';
+    }
+  });
+})();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#stepLogin').hidden) backToProfiles(); });
 </script>
 </body>
