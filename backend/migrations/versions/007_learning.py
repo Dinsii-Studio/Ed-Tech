@@ -43,11 +43,14 @@ Grading (all functions SECURITY INVOKER with a pinned search_path)
   Firing it for every answer as well makes a submitted attempt final: an answer
   added to an attempt that was committed earlier, in any later transaction and
   whoever holds the grading flag, re-checks that attempt at its own commit and
-  fails, because the answer count no longer equals question_count. A concurrent
-  insert is covered too: the deferred foreign key check runs first (trigger
-  name order) and waits for the attempt's transaction, and each statement of
-  the check then reads with a fresh snapshot. Answers already present cannot be
-  re-submitted (primary key) and nothing can be updated or deleted (below).
+  fails, because the answer count no longer equals question_count. Concurrent
+  transactions are covered as well (docs/db/quiz-attempt-integrity.md): at
+  commit the deferred foreign key check runs before this one, and in READ
+  COMMITTED it does not see an attempt that is not yet committed, so an answer
+  cannot attach to one; once the attempt is committed, its answers are
+  committed with it and are counted. Answers already present cannot be
+  re-submitted (primary key; a concurrent duplicate waits and then fails) and
+  nothing can be updated or deleted (below).
 * app.forbid_change() (003) blocks UPDATE, DELETE and TRUNCATE on both
   tables, for the owner too.
 
@@ -358,7 +361,8 @@ def upgrade() -> None:
         "FOR EACH ROW EXECUTE FUNCTION app.check_attempt_totals()"
     )
     # The same check for every answer: a submitted attempt is final (see the
-    # module docstring). Its name sorts after the foreign key's RI_ triggers.
+    # module docstring). Its name sorts after the foreign key's RI_ triggers,
+    # so at commit the foreign key is checked first.
     op.execute(
         "CREATE CONSTRAINT TRIGGER quiz_attempt_answers_check_totals "
         "AFTER INSERT ON quiz_attempt_answers "

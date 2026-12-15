@@ -525,3 +525,90 @@ async def test_the_grading_flag_does_not_outlive_its_transaction(learning_db: Le
     finally:
         await conn.close()
     assert GRADING_ON_SQL.startswith("SET LOCAL ")
+
+
+async def _concurrent_late_answer_scenario(database: DbHandle) -> None:
+    world = await seed_world(database.admin_url)
+    keys = await lesson_key(database.admin_url, world.k_pub)
+    async with connect(database.admin_url) as admin:
+        # Deferred AFTER ROW triggers of one row fire in name order (byte order):
+        # the foreign key's RI_ triggers before the totals check.
+        deferred = await admin.fetch(
+            "SELECT tgname FROM pg_trigger "
+            "WHERE tgrelid = 'public.quiz_attempt_answers'::regclass AND tginitdeferred "
+            "AND tgtype & 4 = 4 "  # INSERT
+            'ORDER BY tgname COLLATE "C"'
+        )
+    names = [row["tgname"] for row in deferred]
+    assert names[-1] == "quiz_attempt_answers_check_totals"
+    assert len(names) == 2 and names[0].startswith("RI_ConstraintTrigger_c_")
+    first = await asyncpg.connect(database.api_url)
+    second = await asyncpg.connect(database.api_url)
+    try:
+        # (a) An answer cannot attach to an attempt that another transaction has
+        #     not committed: the deferred foreign key check does not see it (READ
+        #     COMMITTED does not wait for an invisible row), so the commit fails.
+        t1 = first.transaction()
+        await t1.start()
+        await as_user(first, world.child_a_user)
+        pending = await submit(
+            first, student_id=world.student_a, concept_id=world.k_pub, answers=picks(keys[:4], 4)
+        )
+        with pytest.raises(asyncpg.ForeignKeyViolationError):
+            async with second.transaction():
+                await as_user(second, world.child_a_user)
+                await enter_grading(second)
+                await insert_answers(
+                    second,
+                    attempt_id=pending,
+                    student_id=world.student_a,
+                    concept_id=world.k_pub,
+                    answers=[(keys[4].question_id, keys[4].correct)],
+                )
+        await t1.rollback()
+
+        # (b) A concurrent answer to a question the attempt also answers waits on
+        #     the primary key and is refused once the attempt commits.
+        t1 = first.transaction()
+        await t1.start()
+        await as_user(first, world.child_a_user)
+        attempt_id = await submit(
+            first, student_id=world.student_a, concept_id=world.k_pub, answers=picks(keys, 5)
+        )
+
+        async def duplicate() -> None:
+            async with second.transaction():
+                await as_user(second, world.child_a_user)
+                await enter_grading(second)
+                await insert_answers(
+                    second,
+                    attempt_id=attempt_id,
+                    student_id=world.student_a,
+                    concept_id=world.k_pub,
+                    answers=[(keys[0].question_id, keys[0].wrong)],
+                )
+
+        task = asyncio.create_task(duplicate())
+        await asyncio.sleep(0.5)
+        assert not task.done()  # blocked behind the uncommitted attempt
+        await t1.commit()
+        with pytest.raises(asyncpg.UniqueViolationError):
+            await task
+    finally:
+        await first.close()
+        await second.close()
+    async with connect(database.admin_url) as admin:
+        rows = await admin.fetch(
+            "SELECT a.id, count(x.*) AS answers, a.correct_count FROM quiz_attempts a "
+            "JOIN quiz_attempt_answers x ON x.attempt_id = a.id GROUP BY a.id"
+        )
+    assert [(r["id"], r["answers"], r["correct_count"]) for r in rows] == [(attempt_id, 5, 5)]
+
+
+def test_concurrent_transactions_cannot_add_answers_to_an_attempt(
+    fresh_database: Callable[..., DbHandle],
+) -> None:
+    """Own database: the scenario commits an attempt, which other tests must not see."""
+    database = fresh_database()
+    command.upgrade(database.alembic_config(), "head")
+    asyncio.run(_concurrent_late_answer_scenario(database))
