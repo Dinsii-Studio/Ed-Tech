@@ -1,4 +1,5 @@
 # Backend: lint, types, unit tests, and the database suite against a disposable PostgreSQL 17.
+# Secret scanning is a separate workflow (secrets.yml) that runs on every pull request.
 #
 # The database runs inside this job only. No Supabase project, remote database
 # or repository secret is used: every password is generated per run and masked.
@@ -12,7 +13,6 @@ on:
     branches: [main]
     paths: ["backend/**", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["backend/**", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read
@@ -22,7 +22,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  changes:
+    # Decides whether the tests below must run. Kept in the workflow (no
+    # workflow-level path filter on pull requests) so that the required check
+    # "backend-tests" always reports: run, or skipped (which GitHub counts
+    # as passing) when the pull request does not touch backend. Fails safe:
+    # on any error, and on push, the tests run.
+    name: backend-changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if ! files="$(git diff --name-only "$BASE...$HEAD")"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if printf '%s\n' "$files" | grep -qE '^(backend/|\.github/workflows/backend\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  backend-tests:
+    # Required status check on main: keep this name unique across workflows.
+    name: backend-tests
+    needs: changes
+    # Runs unless the change detection succeeded and found nothing relevant.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run == 'true') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -114,16 +152,3 @@ jobs:
         run: alembic upgrade head --sql > /dev/null
         env:
           DINSII_DATABASE_URL_MIGRATOR: postgresql://dinsii_migrator@127.0.0.1:5432/offline
-
-  secrets:
-    # Scans the whole repository history (backend, CMS and student app), not only backend/.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: gitleaks
-        run: |
-          docker run --rm -v "${PWD}:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 \
-            detect --source /repo --no-banner --redact --verbose

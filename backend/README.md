@@ -410,7 +410,7 @@ How the integration suite works:
 - It generates random role passwords.
 - It checks every RLS rule by connecting as `dinsii_api` or `dinsii_system`, never as a superuser.
 
-CI (`.github/workflows/backend.yml` at the repository root) runs all of this against a throwaway PostgreSQL 17 container, plus gitleaks.
+CI (`.github/workflows/backend.yml` at the repository root) runs all of this against a throwaway PostgreSQL 17 container; `.github/workflows/secrets.yml` runs gitleaks over the whole history on every pull request. The required checks on main are `backend-tests`, `cms-tests` and `secrets-gitleaks`.
 
 ## Supabase setup
 
