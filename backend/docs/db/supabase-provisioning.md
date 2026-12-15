@@ -170,7 +170,18 @@ Supabase Auth admin API. That is a separate, approved change; it is not built.
 
 This is for reference only. Each step needs its own approval. The project
 reference of `dinsii-studio-dev` is `fipatjxwpbmcvllbyxyl` (confirmed from the
-dashboard URL). Check it against the dashboard again before every run.
+dashboard URL). Check it against the dashboard again before every run. It is
+not confirmed as a staging project, and whether it has been provisioned at all
+is unknown.
+
+**Two different paths.** This section is the **full setup** of an empty
+project: preflight, bootstrap, then migrations 000–007 in one `alembic upgrade
+head`. A project that is already at `006_people_admin` and only needs 007
+follows the **incremental path** in `docs/integration/DINSII_DEPLOYMENT_RUNBOOK.md`
+§3a instead: no bootstrap, `alembic current` must first show exactly
+`006_people_admin`, and the baseline checks use the 006-era file (below).
+Never run the bootstrap against a project that already has the Dinsii roles
+without reading the membership rules in section 3.
 
 ### Accounts
 
@@ -246,7 +257,7 @@ name error, **stop**. Do not weaken `PGSSLMODE` to get past it.
    Remove-Item Env:DINSII_DATABASE_URL_MIGRATOR, Env:DINSII_ALEMBIC_ALLOW_REMOTE_HOST
    ```
    Review `alembic upgrade head --sql` offline first. Success means
-   `alembic current` (same variables) shows `004_curriculum (head)`.
+   `alembic current` (same variables) shows `007_learning (head)`.
 5. **Catalog checks, as `dinsii_migrator.<project-ref>`, and only as that
    role** (read-only):
    ```powershell
@@ -268,6 +279,16 @@ name error, **stop**. Do not weaken `PGSSLMODE` to get past it.
    those unrelated objects for review, and rows there are expected.
    Five checks re-verify, after provisioning, what the bootstrap asserted, so
    that later drift is caught too (section 5a).
+
+   **The file must match the database's migration.** `docs/db-checks.sql` at
+   the current head expects migration 007's objects. Run against a database
+   that is still at `006_people_admin` (the baseline before an incremental 007
+   run), its `append_only_triggers_missing` check casts `'public.quiz_attempts'`
+   to `regclass`, which raises an error, and `ON_ERROR_STOP` ends the run. For
+   that baseline, use the 006-era file from commit `8a0e2ac`
+   (`git show 8a0e2ac:backend/docs/db-checks.sql`), saved outside the
+   repository; the runbook's §3a, step G4-2, has the commands. After 007, use
+   the current file.
 6. Point the API at `dinsii_api.<project-ref>` (`docs/db/supabase-connection.md`)
    and run the opt-in, read-only `tests/supabase_smoke` test as that role.
    Afterwards, clear the session: `Remove-Item Env:PGUSER, Env:PGHOST, Env:PGPORT,

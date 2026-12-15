@@ -866,6 +866,18 @@ LEARNING_FAULTS = [
         id="view-insert",
     ),
     pytest.param(
+        "GRANT SELECT ON learner_concept_progress TO anon",
+        "supabase_api_roles_hold_table_rights",
+        [("learner_concept_progress", "anon", "SELECT")],
+        id="view-anon-select",
+    ),
+    pytest.param(
+        "GRANT SELECT ON learner_concept_progress TO PUBLIC",
+        "supabase_api_roles_hold_table_rights",
+        [("learner_concept_progress", "PUBLIC", "SELECT")],
+        id="view-public-select",
+    ),
+    pytest.param(
         "GRANT UPDATE ON quiz_attempt_answers TO dinsii_system",
         "append_only_tables_writable",
         [("quiz_attempt_answers", "dinsii_system", "UPDATE")],
