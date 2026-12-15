@@ -1,11 +1,12 @@
 """Helpers for the migration 007 learning tests: the submit flow at database level.
 
 ``submit`` follows transaction B of design revision 3, as dinsii_api with the
-caller's app.user_id already set: SET LOCAL ROLE dinsii_system, turn the
-grading flag on, insert the answers (the trigger grades them), insert the
-attempt with totals computed from the graded rows, SET LOCAL ROLE NONE. The
-caller commits, or runs SET CONSTRAINTS ALL IMMEDIATE inside a transaction it
-rolls back, to fire the deferred foreign key and totals check.
+caller's app.user_id already set: SET LOCAL ROLE dinsii_system, bind the
+grading flag to the transaction (its value is the transaction ID), insert the
+answers (the trigger grades them), insert the attempt with totals computed
+from the graded rows, SET LOCAL ROLE NONE. The caller commits, or runs SET
+CONSTRAINTS ALL IMMEDIATE inside a transaction it rolls back, to fire the
+deferred foreign key and totals check.
 
 The flag statement lives here, under tests/, on purpose: the A1 static guard
 (tests/unit/test_learning_static.py) limits it to one function in app/ and
@@ -25,7 +26,8 @@ import asyncpg
 from tests.integration.world import LearningWorld, World
 
 PASS_MARK_PCT = 70
-GRADING_ON_SQL = "SET LOCAL app.grading = 'on'"
+# The one accepted form (A1, transaction-bound; tests/unit/test_learning_static.py).
+GRADING_ON_SQL = "SELECT set_config('app.grading', pg_current_xact_id()::text, true)"
 
 INSERT_ANSWERS_SQL = """
 INSERT INTO quiz_attempt_answers (attempt_id, student_id, concept_id, question_id, option_id)

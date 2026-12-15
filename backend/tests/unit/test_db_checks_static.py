@@ -245,6 +245,11 @@ def test_007_guard_check_names_the_triggers_and_the_deferred_foreign_key() -> No
     assert "t.tgenabled = 'O'" in body
     assert "c.conname = 'quiz_attempt_answers_attempt_fkey'" in body
     assert "c.condeferrable AND c.condeferred AND c.convalidated" in body
+    # A1: the grading policy and trigger must compare the flag with the transaction ID.
+    assert "p.polname = 'question_options_answer_key_grading'" in body
+    assert "f.oid = to_regprocedure('app.grade_answer()')" in body
+    assert body.count("'pg_current_xact_id_if_assigned()') > 0") == 2
+    assert body.count("'app.grading') > 0") == 2
     # It reads the catalog only: FORCE RLS shows the migrator no attempt rows.
     assert "FROM public." not in body
 

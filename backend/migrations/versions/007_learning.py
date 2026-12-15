@@ -25,7 +25,7 @@ Schema
 Grading (all functions SECURITY INVOKER with a pinned search_path)
 ------------------------------------------------------------------
 * app.grade_answer(), BEFORE INSERT on quiz_attempt_answers, each row: the
-  grading flag of the transaction must be on; the student must be the caller's
+  grading flag must hold this transaction's ID (below); the student must be the caller's
   and active; the question must be published, belong to the attempt's concept,
   and its concept must be published and visible; the option must belong to the
   question. It then sets is_correct from the answer key; whatever the caller
@@ -60,9 +60,14 @@ dinsii_api still never reads question_options.is_correct (005's column
 grant). dinsii_system reads it for grading through the new policy
 question_options_answer_key_grading, which needs all of: a caller with an
 active students row, a published question of a published and visible concept,
-and the grading flag set for this transaction. The flag is set in exactly one
-place in the application (the B07 submit function, SET LOCAL, after the role
-switch); tests/unit/test_learning_static.py enforces that. Every other
+and the grading flag bound to this transaction. The flag's value must equal
+the current top-level transaction ID, pg_current_xact_id_if_assigned()::text,
+so a value left on a connection (a session-level SET, through the pool) names
+a transaction that has ended and opens nothing; in a transaction with no ID
+yet, a read-only one included, the comparison is NULL and admits no row. The
+flag is set in exactly one place in the application (the B07 submit function,
+with set_config to pg_current_xact_id()::text, transaction-local, after the
+role switch); tests/unit/test_learning_static.py enforces that. Every other
 dinsii_system path (the CMS lesson loader included) still sees no key row for
 a student caller. Two column grants and two SELECT policies on questions and
 concepts give dinsii_system the published, visible rows the grading needs.
@@ -120,9 +125,15 @@ SYSTEM_OPTION_GRADABLE = (
     "WHERE q.id = question_options.question_id "
     "AND q.status = 'published' AND k.status = 'published')"
 )
-# The A1 transaction flag. The only other place in migrations/ that reads it is
-# GRADE_ANSWER_FUNCTION_SQL (tests/unit/test_learning_static.py).
-GRADING_ENABLED = "(SELECT current_setting('app.grading', true)) = 'on'"
+# The A1 transaction flag, bound to the current transaction: its value must be
+# this transaction's ID. _if_assigned never assigns one, so read-only
+# dinsii_system paths stay without an ID and see no key. The only other place
+# in migrations/ that reads it is GRADE_ANSWER_FUNCTION_SQL
+# (tests/unit/test_learning_static.py).
+GRADING_ENABLED = (
+    "(SELECT current_setting('app.grading', true)) "
+    "= (SELECT pg_current_xact_id_if_assigned())::text"
+)
 
 QUESTIONS_SYSTEM_SELECT_COLUMNS = ("id", "concept_id", "status")
 CONCEPTS_SYSTEM_SELECT_COLUMNS = ("id", "status", "organization_id")
@@ -214,7 +225,9 @@ CREATE TABLE quiz_attempt_answers (
 
 # Checks run in this order, so each refusal names the first thing wrong. The
 # flag comes first: without it the option's key row is invisible, and the
-# answer must be refused loudly, never graded as wrong.
+# answer must be refused loudly, never graded as wrong. The flag test is the
+# policy's comparison, IS NOT TRUE, so that NULL on either side (no flag, or no
+# transaction ID yet) refuses; IS DISTINCT FROM would let NULL = NULL through.
 GRADE_ANSWER_FUNCTION_SQL = """
 CREATE FUNCTION app.grade_answer() RETURNS trigger
 LANGUAGE plpgsql SECURITY INVOKER
@@ -223,7 +236,8 @@ AS $$
 DECLARE
   answer_key boolean;
 BEGIN
-  IF current_setting('app.grading', true) IS DISTINCT FROM 'on' THEN
+  IF (current_setting('app.grading', true)
+      = pg_current_xact_id_if_assigned()::text) IS NOT TRUE THEN
     RAISE EXCEPTION 'grading_not_enabled' USING ERRCODE = 'P0001';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.students s

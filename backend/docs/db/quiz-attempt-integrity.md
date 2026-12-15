@@ -80,13 +80,24 @@ it afterwards fails the per-answer check.
 | A late answer to a committed attempt is refused (failed before `6157f4a`) | `test_an_answer_cannot_be_added_to_a_committed_attempt` |
 | Concurrent attach to an uncommitted attempt; concurrent duplicate; trigger order | `test_concurrent_transactions_cannot_add_answers_to_an_attempt` |
 | Answers and score cannot be changed, even with the flag or as the superuser; an attempt row cannot be replaced | `test_a_submitted_answer_cannot_be_changed_even_with_the_flag`, `test_a_submitted_score_cannot_be_changed_or_replaced`, T07 in `test_learning_rls.py` |
-| The `SET LOCAL` grading flag does not survive commit or rollback | `test_the_grading_flag_does_not_outlive_its_transaction` |
+| The transaction-local grading flag does not survive commit or rollback; a session-level or forged value opens nothing (A1) | `test_the_grading_flag_does_not_outlive_its_transaction`, `test_learning_grading_flag.py` |
 | The guards exist, are enabled and deferred | `quiz_attempt_guards_missing` in `docs/db-checks.sql`, with planted-fault tests in `tests/integration/test_catalog_checks.py` |
+
+## The grading flag is bound to the transaction (A1)
+
+The answer key opens to grading only while `app.grading` equals the current
+top-level transaction ID: the grading policy and `app.grade_answer()` compare
+it with `pg_current_xact_id_if_assigned()::text`. The submit flow sets it with
+`SELECT set_config('app.grading', pg_current_xact_id()::text, true)` after the
+role switch. A value that outlives its transaction (a session-level `SET` or
+`set_config(..., false)`, left on a pooled connection) names a transaction that
+has ended, and no later transaction can have the same 64-bit ID, so it opens
+nothing. A transaction with no ID, a read-only one included, compares with
+NULL and sees no key. `quiz_attempt_guards_missing` reports a policy or trigger
+that does not compare with the transaction ID.
 
 ## Known limit
 
-A session-level `SET app.grading = 'on'` (without `LOCAL`) would persist on a
-pooled connection. Only the T15 static guard and code review prevent that
-today. A proposal to bind the grading flag to the current transaction ID, so
-that the database refuses a leaked value, is with the owner for review and is
-not implemented.
+Code running inside the submit transaction itself can still set the flag, as
+before; the T15 static guard (one accepted statement, in one function, after
+the role switch) and code review cover that.

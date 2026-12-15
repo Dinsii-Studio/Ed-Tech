@@ -499,7 +499,9 @@ async def test_the_grading_flag_does_not_outlive_its_transaction(learning_db: Le
             await transaction.start()
             await as_user(conn, world.child_a_user)
             await enter_grading(conn)
-            assert await conn.fetchval("SELECT current_setting('app.grading', true)") == "on"
+            assert await conn.fetchval(
+                "SELECT current_setting('app.grading', true)"
+            ) == await conn.fetchval("SELECT pg_current_xact_id_if_assigned()::text")
             await (transaction.commit() if end == "commit" else transaction.rollback())
             # Same connection (as a pooled one would be), next transaction.
             assert await conn.fetchval("SELECT current_setting('app.grading', true)") in ("", None)
@@ -524,7 +526,7 @@ async def test_the_grading_flag_does_not_outlive_its_transaction(learning_db: Le
                 await transaction.rollback()
     finally:
         await conn.close()
-    assert GRADING_ON_SQL.startswith("SET LOCAL ")
+    assert GRADING_ON_SQL.endswith(", true)")  # transaction-local (A1)
 
 
 async def _concurrent_late_answer_scenario(database: DbHandle) -> None:

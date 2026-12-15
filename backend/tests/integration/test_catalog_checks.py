@@ -897,6 +897,29 @@ LEARNING_FAULTS = [
         id="fk-not-deferred",
     ),
     pytest.param(
+        "ALTER POLICY question_options_answer_key_grading ON question_options "
+        "USING ((SELECT current_setting('app.grading', true)) = 'on')",
+        "quiz_attempt_guards_missing",
+        [("question_options", "question_options_answer_key_grading")],
+        id="grading-policy-flag-not-bound",
+    ),
+    pytest.param(
+        "CREATE OR REPLACE FUNCTION app.grade_answer() RETURNS trigger LANGUAGE plpgsql "
+        "SECURITY INVOKER SET search_path = pg_catalog, pg_temp AS $$ BEGIN "
+        "IF current_setting('app.grading', true) IS DISTINCT FROM 'on' THEN "
+        "RAISE EXCEPTION 'grading_not_enabled' USING ERRCODE = 'P0001'; END IF; "
+        "RETURN NEW; END $$",
+        "quiz_attempt_guards_missing",
+        [("quiz_attempt_answers", "app.grade_answer()")],
+        id="grading-trigger-flag-not-bound",
+    ),
+    pytest.param(
+        "DROP POLICY question_options_answer_key_grading ON question_options",
+        "quiz_attempt_guards_missing",
+        [("question_options", "question_options_answer_key_grading")],
+        id="grading-policy-dropped",
+    ),
+    pytest.param(
         "DROP TRIGGER quiz_attempts_no_truncate ON quiz_attempts",
         "append_only_triggers_missing",
         [("quiz_attempts", "quiz_attempts_no_truncate")],

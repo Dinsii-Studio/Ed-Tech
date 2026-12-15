@@ -536,6 +536,11 @@ WHERE c.oid IN (to_regclass('public.quiz_attempts'), to_regclass('public.quiz_at
 -- attempt later, quiz_attempt_answers_check_totals (listed here, enabled,
 -- deferred) and the deferred composite foreign key, and is verified on data by
 -- tests/integration/test_learning_grading.py.
+-- It also checks that the grading flag is bound to the transaction (A1): the
+-- answer-key grading policy and app.grade_answer() must both compare
+-- app.grading with pg_current_xact_id_if_assigned(). A version that accepts a
+-- fixed value such as 'on' would let a session-level value left on a pooled
+-- connection open the key, and is a finding.
 SELECT expected.tbl, expected.name
 FROM (VALUES ('quiz_attempt_answers', 'quiz_attempt_answers_grade', 'app.grade_answer()', false),
              ('quiz_attempts', 'quiz_attempts_check_totals', 'app.check_attempt_totals()', true),
@@ -559,6 +564,23 @@ WHERE NOT EXISTS (
     AND c.conname = 'quiz_attempt_answers_attempt_fkey'
     AND c.contype = 'f' AND c.condeferrable AND c.condeferred AND c.convalidated
     AND c.confrelid = to_regclass('public.quiz_attempts')
+)
+UNION ALL
+SELECT 'question_options', 'question_options_answer_key_grading'
+WHERE NOT EXISTS (
+  SELECT 1 FROM pg_policy p
+  WHERE p.polrelid = to_regclass('public.question_options')
+    AND p.polname = 'question_options_answer_key_grading'
+    AND strpos(pg_get_expr(p.polqual, p.polrelid), 'app.grading') > 0
+    AND strpos(pg_get_expr(p.polqual, p.polrelid), 'pg_current_xact_id_if_assigned()') > 0
+)
+UNION ALL
+SELECT 'quiz_attempt_answers', 'app.grade_answer()'
+WHERE NOT EXISTS (
+  SELECT 1 FROM pg_proc f
+  WHERE f.oid = to_regprocedure('app.grade_answer()')
+    AND strpos(f.prosrc, 'app.grading') > 0
+    AND strpos(f.prosrc, 'pg_current_xact_id_if_assigned()') > 0
 );
 
 -- check: config_epoch_not_single_row
