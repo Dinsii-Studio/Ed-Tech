@@ -105,10 +105,10 @@ step needs explicit approval, like §3. Connection setup is the same as
 | # | Step | Runs as | Writes | Verify | Stop if |
 |---|---|---|---|---|---|
 | G4-1 | `alembic current` | `dinsii_migrator.<ref>` | none | exactly `006_people_admin` | anything else, including no version, an older one or `007_learning` |
-| G4-2 | Baseline checks with the **006-era** file (see below) | `dinsii_migrator.<ref>` | none (READ ONLY, ROLLBACK) | psql exits 0, ends with `ROLLBACK`, every check returns 0 rows | any row, any error, or no `ROLLBACK` |
+| G4-2 | Baseline checks with the **006-era** file (see below) | `dinsii_migrator.<ref>` | none (READ ONLY, ROLLBACK) | psql exits 0, ends with `ROLLBACK`, every **check** returns 0 rows | any row in a `-- check:` block, any error, or no `ROLLBACK`. Rows in the `-- info: unrelated_public_objects` block are expected: review them, they are not a stop |
 | G4-3 | `alembic upgrade 006_people_admin:007_learning --sql`, reviewed offline | local | none | the reviewer signs off | the SQL contains anything but 007's objects |
 | G4-4 | `alembic upgrade 007_learning` (an explicit target, not `head`) | `dinsii_migrator.<ref>` | DDL for 007 only | `alembic current` = `007_learning (head)` | any error (007 rolls back by itself; see §4) |
-| G4-5 | `docs/db-checks.sql` from the merged head | `dinsii_migrator.<ref>` | none (READ ONLY, ROLLBACK) | psql exits 0, ends with `ROLLBACK`, every check returns 0 rows | any row |
+| G4-5 | `docs/db-checks.sql` from the merged head | `dinsii_migrator.<ref>` | none (READ ONLY, ROLLBACK) | psql exits 0, ends with `ROLLBACK`, every **check** returns 0 rows | any row in a `-- check:` block, any error, or no `ROLLBACK` (info rows as in G4-2) |
 | G4-6 | `tests/supabase_smoke` | `dinsii_api.<ref>` | none | passes | any failure |
 
 **The baseline in G4-2 must use the 006-era checks.** The current
