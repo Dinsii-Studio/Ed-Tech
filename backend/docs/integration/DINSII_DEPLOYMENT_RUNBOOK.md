@@ -44,6 +44,13 @@ Do not proceed until **every** box is ticked by the named person:
       24–30 are pasted, and each finding has a decision, including the event
       triggers, `public.rls_auto_enable()` and DDL logging. The database report
       §4 covers development only. Its findings do not carry over to staging.
+
+      Staging: H1 and the follow-up checks C1–C3 were run on 2026-12-16, and
+      the findings are assessed in
+      `docs/db/staging-h1-assessment-2026-12-16.md`. The owner's decisions
+      are not yet recorded, and DDL logging (row 18) needs the explicit
+      decision C4.
+      **Staging H3 stays NO-GO** until every box in this list is ticked.
 - [ ] The target project reference is written down and checked before every
       run, following the rule in `docs/db/supabase-provisioning.md` §0:
       - against the dashboard URL;
