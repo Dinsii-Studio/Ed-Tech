@@ -77,9 +77,16 @@ The rules live in `app/core/db_connection.py` and are applied by `Settings`.
 
 ## Placing the CA certificate
 
-1. Download the Supabase root certificate from the project dashboard: **Project Settings → Database → SSL configuration → Download certificate**.
-2. Store it **outside the repository**, for example `%USERPROFILE%\.dinsii\supabase-root-ca.crt` on Windows or `~/.dinsii/supabase-root-ca.crt` elsewhere. As a backstop, `.gitignore` excludes `*.crt`, `*.cer`, `*.pem` and `*.key`.
-3. Point `DINSII_DATABASE_SSL_ROOT_CERT` at the absolute path. The certificate is public; the password is the secret.
+1. Download the certificate from **each** project's own dashboard: **Project Settings → Database → SSL configuration → Download certificate**. Check the project reference in the dashboard URL before downloading.
+2. Store one file per project, **outside the repository**, with the project reference in the file name:
+
+   | Project | File (Windows) | File (elsewhere) |
+   |---|---|---|
+   | Staging | `%USERPROFILE%\.dinsii\supabase-ca-lpopjhjlsunmpwuvlylh.crt` | `~/.dinsii/supabase-ca-lpopjhjlsunmpwuvlylh.crt` |
+   | Development | `%USERPROFILE%\.dinsii\supabase-ca-fipatjxwpbmcvllbyxyl.crt` | `~/.dinsii/supabase-ca-fipatjxwpbmcvllbyxyl.crt` |
+
+   Keep them separate even if the two downloads turn out to be identical: the path then names the project, and a session that mixes a staging user with the development file is visible at a glance. Record each file's SHA-256 (`Get-FileHash`, or `sha256sum` outside Windows) when it is downloaded, and again alongside the approval for each step that uses it (`docs/db/supabase-provisioning.md` §0). The file is public, so its hash is not a secret. As a backstop, `.gitignore` excludes `*.crt`, `*.cer`, `*.pem` and `*.key`.
+3. Point `DINSII_DATABASE_SSL_ROOT_CERT` (and `PGSSLROOTCERT` for `psql`) at the absolute path of the **target** project's file. Its reference must match `DINSII_SUPABASE_URL` and the user name. The certificate is public; the password is the secret.
 
 ## Secret management
 
@@ -90,14 +97,15 @@ The rules live in `app/core/db_connection.py` and are applied by `Settings`.
 ## Session setup (PowerShell, staging)
 
 The values below are for staging, `lpopjhjlsunmpwuvlylh`. For development, use
-`fipatjxwpbmcvllbyxyl` in **both** places. The project reference in
-`DINSII_SUPABASE_URL` and in the user name must be the same.
+`fipatjxwpbmcvllbyxyl` in **all three** places. The project reference in
+`DINSII_SUPABASE_URL`, in the user name and in the CA file name must be the
+same.
 
 ```powershell
 $env:DINSII_SUPABASE_URL = "https://lpopjhjlsunmpwuvlylh.supabase.co"
 $env:DINSII_DATABASE_URL_API = "postgresql://dinsii_api.lpopjhjlsunmpwuvlylh:<password>@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
 $env:DINSII_DATABASE_SSL_MODE = "verify-full"
-$env:DINSII_DATABASE_SSL_ROOT_CERT = "$env:USERPROFILE\.dinsii\supabase-root-ca.crt"
+$env:DINSII_DATABASE_SSL_ROOT_CERT = "$env:USERPROFILE\.dinsii\supabase-ca-lpopjhjlsunmpwuvlylh.crt"
 uvicorn app.main:app
 ```
 

@@ -60,6 +60,11 @@ smoke test, seed, dump or restore), the person running it:
 3. Checks that `DINSII_SUPABASE_URL` and every user name in the session carry
    that same reference: `PGUSER`, and the user in `DINSII_DATABASE_URL_MIGRATOR`
    or `DINSII_DATABASE_URL_API`. Check the user name only, never the password.
+   The CA file in `PGSSLROOTCERT` and `DINSII_DATABASE_SSL_ROOT_CERT` must be
+   that project's file, named with the same reference. Its SHA-256
+   (`Get-FileHash`, or `sha256sum` outside Windows) is recorded alongside the
+   approval for the step, and must match the value recorded when the file
+   was downloaded. The file is public, so its hash is not a secret.
 4. Stops on any mismatch, or if the approval does not name the project
    reference.
 
@@ -88,6 +93,11 @@ An approval for one project never covers the other.
   - `verify-full` succeeds against the pooler's certificate using the
     project's CA file;
   - `supautils` permits the bootstrap's role and membership statements.
+
+  H3 is the first step that tests `supautils` and `verify-full` through the
+  pooler; it is one transaction, so a refusal leaves nothing. The proposed
+  H3-check (runbook §3) then tests the custom migrator role, the pooler and
+  `verify-full` before any DDL.
 - The Auth settings (§4) and the JWT signing key type (ES256 or RS256) are
   not recorded.
 - The runbook's gate (`docs/integration/DINSII_DEPLOYMENT_RUNBOOK.md` §2) is
@@ -304,7 +314,9 @@ Every `psql` command below connects to the **Shared Session Pooler**,
 `aws-1-ap-south-1.pooler.supabase.com`, port **5432**, database `postgres`. It
 verifies the server certificate against the project's CA certificate, which is
 downloaded from Project Settings → Database → SSL configuration and stored
-**outside the repository**. The connection comes entirely from libpq
+**outside the repository**, one file per project with the project reference
+in its name (`docs/db/supabase-connection.md`, "Placing the CA
+certificate"). The connection comes entirely from libpq
 environment variables. No connection string, password or certificate path
 appears in a command line, and no password is stored in a variable, a file or
 `.env`. With `PGPASSWORD` unset, `-W` makes `psql` prompt for the password
@@ -317,7 +329,7 @@ $env:PGHOST        = "aws-1-ap-south-1.pooler.supabase.com"
 $env:PGPORT        = "5432"                                  # Session Pooler; never 6543
 $env:PGDATABASE    = "postgres"
 $env:PGSSLMODE     = "verify-full"                           # never require/prefer
-$env:PGSSLROOTCERT = "$env:USERPROFILE\.dinsii\supabase-root-ca.crt"
+$env:PGSSLROOTCERT = "$env:USERPROFILE\.dinsii\supabase-ca-lpopjhjlsunmpwuvlylh.crt"   # staging CA file
 ```
 
 `verify-full` checks both the certificate chain and that the certificate names
@@ -349,8 +361,12 @@ name error, **stop**. Do not weaken `PGSSLMODE` to get past it.
    variables and refuses anything but the approved Session Pooler host, port
    5432, the user `dinsii_migrator.<ref of DINSII_SUPABASE_URL>` and
    `verify-full`. It also refuses every role but `dinsii_migrator`, and
-   migrations 001–004 check the role in SQL too. Its URL holds the password, so
-   build it from a hidden prompt and remove it when done:
+   migrations 000–007 check the role in SQL too. Its URL holds the password, so
+   build it from a hidden prompt and remove it when done. Review `alembic
+   upgrade head --sql` offline first (runbook H2).
+
+   First, the read-only connection check (runbook H3-check, proposed). It
+   writes nothing:
    ```powershell
    $env:DINSII_SUPABASE_URL              = "https://lpopjhjlsunmpwuvlylh.supabase.co"
    $env:DINSII_ALEMBIC_ALLOW_REMOTE_HOST = "aws-1-ap-south-1.pooler.supabase.com"
@@ -360,11 +376,21 @@ name error, **stop**. Do not weaken `PGSSLMODE` to get past it.
    $plain = [System.Net.NetworkCredential]::new("", $pw).Password
    $env:DINSII_DATABASE_URL_MIGRATOR = "postgresql://dinsii_migrator.lpopjhjlsunmpwuvlylh:$([uri]::EscapeDataString($plain))@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
    Remove-Variable plain, pw
+   alembic current
+   ```
+   It must exit 0 and print no revision. On any error, or if it prints a
+   revision, **stop**: clear the variables (`Remove-Item
+   Env:DINSII_DATABASE_URL_MIGRATOR, Env:DINSII_ALEMBIC_ALLOW_REMOTE_HOST`)
+   and report before going on.
+
+   Then, in the same session and only once the check has passed:
+   ```powershell
    alembic upgrade head
+   alembic current   # success: 007_learning (head)
    Remove-Item Env:DINSII_DATABASE_URL_MIGRATOR, Env:DINSII_ALEMBIC_ALLOW_REMOTE_HOST
    ```
-   Review `alembic upgrade head --sql` offline first. Success means
-   `alembic current` (same variables) shows `007_learning (head)`.
+   Success means the `alembic current` line, run before the variables are
+   removed, shows `007_learning (head)`.
 5. **Catalog checks, as `dinsii_migrator.lpopjhjlsunmpwuvlylh`, and only as that
    role** (read-only):
    ```powershell
