@@ -254,6 +254,13 @@ def test_007_guard_check_names_the_triggers_and_the_deferred_foreign_key() -> No
     assert "FROM public." not in body
 
 
+def test_supabase_role_check_covers_views() -> None:
+    """learner_concept_progress (007) is a view: grants on it must be findings too."""
+    body = _blocks()["supabase_api_roles_hold_table_rights"][1]
+    assert "c.relkind IN ('r', 'p', 'v', 'm')" in body
+    assert "c.relkind IN ('r', 'p')\n" not in body
+
+
 def test_007_tables_join_the_append_only_and_index_checks() -> None:
     blocks = _blocks()
     writable = blocks["append_only_tables_writable"][1]

@@ -119,7 +119,9 @@ WHERE c.oid IN (SELECT oid FROM dinsii_rel)
   AND NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid);
 
 -- check: supabase_api_roles_hold_table_rights
--- anon, authenticated, service_role and PUBLIC (grantee 0) hold no table rights.
+-- anon, authenticated, service_role and PUBLIC (grantee 0) hold no rights on
+-- Dinsii tables, views or materialized views (the view learner_concept_progress,
+-- migration 007, is exposed to the Supabase Data API like a table would be).
 -- Read from the ACLs: information_schema only lists grants involving roles the
 -- current user belongs to, so it can miss these when run as an administrator.
 WITH dinsii_rel AS (
@@ -149,7 +151,7 @@ SELECT c.relname, CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE a.grantee::regrole:
 FROM pg_class c
 CROSS JOIN LATERAL aclexplode(coalesce(c.relacl, acldefault('r', c.relowner))) a
 WHERE c.oid IN (SELECT oid FROM dinsii_rel)
-  AND c.relkind IN ('r', 'p')
+  AND c.relkind IN ('r', 'p', 'v', 'm')
   AND (a.grantee = 0
        OR a.grantee IN (SELECT oid FROM pg_roles
                         WHERE rolname IN ('anon', 'authenticated', 'service_role')));
