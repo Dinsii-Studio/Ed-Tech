@@ -94,9 +94,13 @@ An approval for one project never covers the other.
   open:
   - the owner's written approval naming `lpopjhjlsunmpwuvlylh` for each step
     (G4);
-  - written confirmation that the project holds no real learner data (G7);
-  - the credential checklist decision (§5);
-  - the backup record (§6).
+  - the credential checklist decision (runbook §5);
+  - the backup record (runbook §6).
+
+G7 (real data) is a separate gate, and preparing an empty staging project
+does not need it. Every step uses synthetic data only. The owner's written
+confirmation that the project holds no real learner data is needed only
+before a step that reads table data, such as a `pg_dump` (runbook §6).
 
 ## 1. Read-only preflight (run this first)
 

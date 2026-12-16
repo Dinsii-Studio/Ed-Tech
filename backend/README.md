@@ -270,7 +270,7 @@ The legacy `db/migrations/*.sql` attendance files are unchanged and are not run 
 | Engine, request transaction, RLS context | `app/db/session.py` |
 | System-role writes | `app/db/roles.py` (`SET LOCAL ROLE dinsii_system`) |
 | ORM models (mirror only; never create tables) | `app/db/orm/` |
-| Schema changes, grants and policies | `migrations/versions/000–006` (Alembic) |
+| Schema changes, grants and policies | `migrations/versions/000–007` (Alembic) |
 | Role bootstrap (one time, per environment) | `scripts/db_bootstrap.sql` (SCRAM verifiers from `scripts/scram_verifier.py`) |
 | Supabase read-only preflight | `scripts/supabase_preflight_readonly.sql` ([docs/db/supabase-provisioning.md](docs/db/supabase-provisioning.md)) |
 
@@ -454,7 +454,7 @@ administrative process needs it. Never send a service-role key to a client.
 >
 > - The current Dinsii database foundation is created only by
 >   `scripts/db_bootstrap.sql` followed by the Alembic migrations
->   `migrations/versions/000_baseline.py` to `006_people_admin.py`. See
+>   `migrations/versions/000_baseline.py` to `007_learning.py`. See
 >   [Six-step MVP database foundation](#six-step-mvp-database-foundation-local-postgresql-17),
 >   [docs/db/supabase-provisioning.md](docs/db/supabase-provisioning.md) and
 >   [docs/db/supabase-connection.md](docs/db/supabase-connection.md).
@@ -1053,7 +1053,7 @@ $env:DINSII_TEST_LIVE_SUPABASE = "legacy-attendance-project"   # per-run opt-in
 $env:DINSII_SUPABASE_URL = "https://<project-ref>.supabase.co"
 $env:DINSII_SUPABASE_ANON_KEY = "<anon-key>"
 $env:DINSII_TEST_SUPABASE_SERVICE_ROLE_KEY = "<service-role-key>"
-# Legacy attendance project only (never dinsii-studio-dev or -staging). Every DSN must use
+# Legacy attendance project only (never dinsii-studio-dev or dinsii-studio-staging). Every DSN must use
 # verify-full with the project's CA certificate, downloaded from the dashboard
 # (Project Settings -> Database -> SSL configuration) and stored outside the
 # repository. Use the Session Pooler on port 5432; the transaction pooler
