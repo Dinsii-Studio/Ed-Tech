@@ -62,6 +62,12 @@ Project `dinsii-studio-dev`, reference `fipatjxwpbmcvllbyxyl`, region ap-south-1
 The raw preflight output was **not available to this review**, so each
 finding below states what it means and what to decide. None is resolved.
 
+> **Scope note (2026-12-16).** This section covers the **development**
+> project only. Staging is the separate project `dinsii-studio-staging`,
+> `lpopjhjlsunmpwuvlylh`, created later. None of these findings carry over to
+> staging. It needs its own read-only preflight and its own decisions. See
+> `docs/db/supabase-provisioning.md` §0 for both project references.
+
 | Finding | Why it matters | Decision needed |
 |---|---|---|
 | **Dashboard label "PRODUCTION"** | Every hosted step in this repository assumes a disposable development project. | The owner confirms in writing what this project is for. If it holds or will hold real users, the runbook needs a staging project first. |

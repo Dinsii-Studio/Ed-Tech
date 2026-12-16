@@ -32,21 +32,36 @@ and the frontend steps.
 
 Do not proceed until **every** box is ticked by the named person:
 
-- [ ] Owner confirms in writing that `fipatjxwpbmcvllbyxyl` may be changed for
-      this integration, and explains the dashboard's **PRODUCTION** label.
-- [ ] Preflight rows 04, 18, 24–30 are pasted and each finding in the database
-      report §4 has a decision. This includes the event triggers,
-      `public.rls_auto_enable()` and DDL logging.
-- [ ] The target project reference is written down and checked against the
-      dashboard before every run. The candidate `fipatjxwpbmcvllbyxyl` is **not
-      confirmed as a staging project**; do not treat it as one until the owner
-      says so in writing.
+- [ ] The owner confirms in writing which project the run targets, by
+      reference, and that it may be changed for this integration. The
+      references are listed in `docs/db/supabase-provisioning.md` §0:
+      - staging is `dinsii-studio-staging`, `lpopjhjlsunmpwuvlylh`;
+      - development is `dinsii-studio-dev`, `fipatjxwpbmcvllbyxyl`. It is
+        not staging and never a staging target. A development run also needs
+        the owner to explain that project's **PRODUCTION** label.
+- [ ] The preflight is run on **the target project itself**. Rows 04, 18 and
+      24–30 are pasted, and each finding has a decision, including the event
+      triggers, `public.rls_auto_enable()` and DDL logging. The database report
+      §4 covers development only. Its findings do not carry over to staging.
+- [ ] The target project reference is written down and checked before every
+      run, following the rule in `docs/db/supabase-provisioning.md` §0:
+      - against the dashboard URL;
+      - against `DINSII_SUPABASE_URL`;
+      - against every user name in the session.
+
+      Both projects (and others on the same regional pooler) share the host
+      `aws-1-ap-south-1.pooler.supabase.com`, so the host does not identify
+      the target project. Only the `.<project-ref>` suffix of the user name does.
 - [ ] The `postgres` password was rotated after the earlier DSN exposure, and
       the service-role key in the OneDrive `.env` was rotated and removed
       (security review F1, F2; checklists in §5).
 - [ ] A backup or restore point is recorded (database report §6; checklist in §6).
-- [ ] The target's current migration state is known (§3a, step G4-1). An
-      unknown state is not a pass.
+- [ ] The target's current migration state is known. An unknown state is not
+      a pass.
+      - A provisioned project: §3a, step G4-1.
+      - A project reported empty, like staging: preflight rows 19–23 show no
+        `dinsii*` roles, no `app` or `identity_anchor` schemas and no name
+        clashes. An empty Table Editor alone is not enough.
 - [ ] You approve the exact list of steps in §3 or §3a.
 
 Two gates stay separate and neither implies the other:
@@ -76,6 +91,12 @@ This table is the **full setup** of an empty project (bootstrap, then
 000–007). For a project that is already at `006_people_admin`, use §3a
 instead. The two paths are different; do not mix their steps.
 
+`<ref>` is the target project's reference. For staging it is
+`lpopjhjlsunmpwuvlylh`, so the users are `postgres.lpopjhjlsunmpwuvlylh`,
+`dinsii_migrator.lpopjhjlsunmpwuvlylh` and `dinsii_api.lpopjhjlsunmpwuvlylh`.
+Staging is reported empty, so this full-setup path is the one expected to
+apply to it, once preflight rows 19–23 confirm the project is empty (§2).
+
 ### What 005, 006 and 007 add
 
 | Migration | Adds | Notes |
@@ -86,8 +107,10 @@ instead. The two paths are different; do not mix their steps.
 
 ## 3a. Incremental path: 006 to 007 only (G4 scope "007 only")
 
-For a project that is already provisioned and at `006_people_admin`. Each
-step needs explicit approval, like §3. Connection setup is the same as
+For a project that is already provisioned and at `006_people_admin`. It is
+not expected to apply to staging (`lpopjhjlsunmpwuvlylh`), which is reported
+empty and follows §3. Each step needs explicit approval, like §3, and that
+approval names the project reference. Connection setup is the same as
 `docs/db/supabase-provisioning.md` §5 (Session Pooler, port 5432,
 `verify-full`).
 
