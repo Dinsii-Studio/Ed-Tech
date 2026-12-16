@@ -139,6 +139,13 @@ Remote work requires all of the following, explicitly:
 4. Confirmation that the previously exposed admin DSN password has been rotated.
 5. Your approval of the exact steps in the runbook.
 
+> **Update (2026-12-16).** This audit predates the staging project. Item 1
+> above concerns the **development** project. Staging is the separate project
+> `dinsii-studio-staging`, `lpopjhjlsunmpwuvlylh`. A hosted step on either
+> project needs the owner's written approval naming that project's reference.
+> The current gate is `DINSII_DEPLOYMENT_RUNBOOK.md` §2, and the references
+> are in `docs/db/supabase-provisioning.md` §0.
+
 ## 9. Rollback
 
 - **Backend:** nothing is committed. Delete the new files listed in §4 and

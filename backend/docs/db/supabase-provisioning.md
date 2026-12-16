@@ -1,9 +1,102 @@
 # Supabase provisioning: preflight, emulation and run order
 
-Audience: the person who approves and runs database provisioning on the Supabase
-development project, and reviewers of the bootstrap.
-Status as of 2026-12-09: nothing has been run on Supabase. This page describes
+Audience: the person who approves and runs database provisioning on a Dinsii
+Supabase project (development or staging, §0), and reviewers of the bootstrap.
+Status as of 2026-12-16: nothing in this repository records a bootstrap,
+migration or preflight run on either Supabase project. This page describes
 what to check first and what the local tests already prove.
+
+## 0. Environments and project references
+
+There are two Supabase projects. The values below were provided by the owner
+from the Supabase dashboard; the staging values are as of 2026-12-16.
+
+| | Development | Staging |
+|---|---|---|
+| Project name | `dinsii-studio-dev` | `dinsii-studio-staging` |
+| Project reference | `fipatjxwpbmcvllbyxyl` | `lpopjhjlsunmpwuvlylh` |
+| Region | ap-south-1 (Mumbai) | South Asia (Mumbai), ap-south-1 |
+| PostgreSQL | 17.12 | 17.12.0.002 |
+| Session Pooler | `aws-1-ap-south-1.pooler.supabase.com`, port 5432, database `postgres` | the same host, port and database |
+| `DINSII_SUPABASE_URL` | `https://fipatjxwpbmcvllbyxyl.supabase.co` | `https://lpopjhjlsunmpwuvlylh.supabase.co` |
+| Pooler user names | `<role>.fipatjxwpbmcvllbyxyl` | `<role>.lpopjhjlsunmpwuvlylh` (the dashboard shows `postgres.lpopjhjlsunmpwuvlylh`) |
+| Purpose | Development | Staging demo, synthetic data only |
+| Open questions | The dashboard labels it **PRODUCTION**, which is unexplained (security review F4). Its migration state is unknown. | Reported empty: the Table Editor shows no tables or views in `public`. The preflight has not confirmed this yet. |
+
+Development is not staging. Never use `fipatjxwpbmcvllbyxyl` for a staging
+step, and never use `lpopjhjlsunmpwuvlylh` for a development step.
+
+### One pooler host serves both projects
+
+The Shared Session Pooler host is regional, not per project. Both projects,
+and other projects on the same regional pooler, are reached at
+`aws-1-ap-south-1.pooler.supabase.com:5432`. **The host name alone does not
+identify the project.** The pooler chooses the project from the suffix of the
+user name: `dinsii_migrator.lpopjhjlsunmpwuvlylh` reaches staging, and
+`dinsii_migrator.fipatjxwpbmcvllbyxyl` reaches development, both on the same
+host and port.
+
+What follows from this:
+- The host allowlist in `app/core/db_connection.py` (`APPROVED_POOLER_HOSTS`)
+  accepts this one host for both projects. It refuses other regions' poolers,
+  the direct `db.<project-ref>.supabase.co` host and the transaction pooler on
+  port 6543. It cannot tell staging from development.
+- Alembic and the API take the project reference from `DINSII_SUPABASE_URL`
+  and require the user name `<role>.<that reference>`. If
+  `DINSII_SUPABASE_URL` names the wrong project, the guard accepts the wrong
+  project's user name. The environment variables pick the target project; the
+  host does not.
+- For `psql` steps, `PGUSER` is set by hand and no code checks it.
+
+### Rule: verify the project reference before every database operation
+
+Before every hosted step (preflight, bootstrap, migration, catalog checks,
+smoke test, seed, dump or restore), the person running it:
+
+1. Opens the target project in the dashboard and reads its reference from
+   the URL (`/project/<project-ref>`).
+2. Checks that it is the reference in the table above for the environment the
+   approval names.
+3. Checks that `DINSII_SUPABASE_URL` and every user name in the session carry
+   that same reference: `PGUSER`, and the user in `DINSII_DATABASE_URL_MIGRATOR`
+   or `DINSII_DATABASE_URL_API`. Check the user name only, never the password.
+4. Stops on any mismatch, or if the approval does not name the project
+   reference.
+
+An approval for one project never covers the other.
+
+### Staging: verified and pending
+
+**Verified:**
+- From the dashboard, by the owner (2026-12-16):
+  - the project name, reference, region and PostgreSQL version;
+  - the Session Pooler host, port 5432 and database `postgres`;
+  - the administrator's pooler user name, `postgres.lpopjhjlsunmpwuvlylh`.
+- In this repository:
+  - the host is in `APPROVED_POOLER_HOSTS`, so no code change is needed to
+    reach it;
+  - the reference matches the reference pattern that the connection guards
+    accept.
+
+**Pending.** Each item below is a stop until it is settled:
+- The read-only preflight (§1) has not been run. The database state, the
+  administrator's attributes and grant options, the event triggers and the
+  `auth.users` triggers are unknown.
+- On any Supabase project, it is still unproven that:
+  - the pooler accepts the custom login roles `dinsii_migrator.<ref>` and
+    `dinsii_api.<ref>`;
+  - `verify-full` succeeds against the pooler's certificate using the
+    project's CA file;
+  - `supautils` permits the bootstrap's role and membership statements.
+- The Auth settings (§4) and the JWT signing key type (ES256 or RS256) are
+  not recorded.
+- The runbook's gate (`docs/integration/DINSII_DEPLOYMENT_RUNBOOK.md` §2) is
+  open:
+  - the owner's written approval naming `lpopjhjlsunmpwuvlylh` for each step
+    (G4);
+  - written confirmation that the project holds no real learner data (G7);
+  - the credential checklist decision (§5);
+  - the backup record (§6).
 
 ## 1. Read-only preflight (run this first)
 
@@ -12,7 +105,9 @@ catalogs and privilege functions. It writes nothing, creates nothing and grants
 nothing. A CI test runs it inside a READ ONLY transaction to prove that.
 
 **How to run it**
-1. Open the Supabase Dashboard SQL Editor for the **development** project.
+1. Open the Supabase Dashboard SQL Editor for the **target** project. Check its
+   reference against §0 first. The script's own header still says
+   "DEVELOPMENT project"; that comment predates staging.
 2. Paste the whole file and run it as the default `postgres` role.
 3. Copy the 30-row result table back for review. It contains role names, object
    names and privilege flags only: no passwords, keys or row data.
@@ -168,11 +263,16 @@ Supabase Auth admin API. That is a separate, approved change; it is not built.
 
 ## 5. Run order for a future, approved provisioning run
 
-This is for reference only. Each step needs its own approval. The project
-reference of `dinsii-studio-dev` is `fipatjxwpbmcvllbyxyl` (confirmed from the
-dashboard URL). Check it against the dashboard again before every run. It is
-not confirmed as a staging project, and whether it has been provisioned at all
-is unknown.
+This is for reference only. Each step needs its own approval, and that
+approval names the project reference. The commands below are written for
+**staging**, `dinsii-studio-staging` (`lpopjhjlsunmpwuvlylh`). Before every
+run, apply the rule in §0: check the reference against the dashboard, and
+check it again in `DINSII_SUPABASE_URL` and every user name.
+
+Development (`fipatjxwpbmcvllbyxyl`) is not a staging target. Its migration
+state is unknown, and its PRODUCTION label is unexplained. Running these steps
+on development needs its own approval naming that reference. Substitute the
+reference everywhere; the host stays the same.
 
 **Two different paths.** This section is the **full setup** of an empty
 project: preflight, bootstrap, then migrations 000–007 in one `alembic upgrade
@@ -185,11 +285,14 @@ without reading the membership rules in section 3.
 
 ### Accounts
 
-| Account | Used for | Never used for |
+The user name is `<role>.<project-ref>`. For staging it is the role followed
+by `.lpopjhjlsunmpwuvlylh`.
+
+| Account (staging) | Used for | Never used for |
 |---|---|---|
-| `postgres.<project-ref>` (Supabase's administrator, not a superuser) | Step 3 only: `scripts/db_bootstrap.sql`. The read-only preflight runs as `postgres` in the Dashboard SQL Editor (section 1). | Alembic, `docs/db-checks.sql`, the API |
-| `dinsii_migrator.<project-ref>` | Step 4 (`alembic upgrade`) and step 5 (`docs/db-checks.sql`) | The API at runtime |
-| `dinsii_api.<project-ref>` | Step 6 onwards: the API and the read-only smoke test | Migrations, diagnostics |
+| `postgres.lpopjhjlsunmpwuvlylh` (Supabase's administrator, not a superuser) | Step 3 only: `scripts/db_bootstrap.sql`. The read-only preflight runs as `postgres` in the Dashboard SQL Editor (section 1). | Alembic, `docs/db-checks.sql`, the API |
+| `dinsii_migrator.lpopjhjlsunmpwuvlylh` | Step 4 (`alembic upgrade`) and step 5 (`docs/db-checks.sql`) | The API at runtime |
+| `dinsii_api.lpopjhjlsunmpwuvlylh` | Step 6 onwards: the API and the read-only smoke test | Migrations, diagnostics |
 
 ### TLS and passwords for every `psql` step
 
@@ -228,16 +331,16 @@ name error, **stop**. Do not weaken `PGSSLMODE` to get past it.
    $migratorVerifier = python scripts/scram_verifier.py   # prompts: dinsii_migrator password
    $apiVerifier      = python scripts/scram_verifier.py   # prompts: dinsii_api password
    ```
-3. **Bootstrap, as `postgres.<project-ref>`** (writes: three roles, schemas
+3. **Bootstrap, as `postgres.lpopjhjlsunmpwuvlylh`** (writes: three roles, schemas
    `app` and `identity_anchor`, the anchor table). One transaction; a failure
    leaves nothing behind.
    ```powershell
-   $env:PGUSER = "postgres.<project-ref>"
+   $env:PGUSER = "postgres.lpopjhjlsunmpwuvlylh"
    psql -X -W -v ON_ERROR_STOP=1 -v migrator_verifier="$migratorVerifier" -v api_verifier="$apiVerifier" -f scripts/db_bootstrap.sql
    Remove-Variable migratorVerifier, apiVerifier
    ```
    Success means `psql` exits 0 and the last thing it prints is `COMMIT`.
-4. **Migrations, as `dinsii_migrator.<project-ref>`** (writes: DDL). Alembic
+4. **Migrations, as `dinsii_migrator.lpopjhjlsunmpwuvlylh`** (writes: DDL). Alembic
    does not use the `PG*` variables or `.env`; it reads its own process
    variables and refuses anything but the approved Session Pooler host, port
    5432, the user `dinsii_migrator.<ref of DINSII_SUPABASE_URL>` and
@@ -245,23 +348,23 @@ name error, **stop**. Do not weaken `PGSSLMODE` to get past it.
    migrations 001–004 check the role in SQL too. Its URL holds the password, so
    build it from a hidden prompt and remove it when done:
    ```powershell
-   $env:DINSII_SUPABASE_URL              = "https://<project-ref>.supabase.co"
+   $env:DINSII_SUPABASE_URL              = "https://lpopjhjlsunmpwuvlylh.supabase.co"
    $env:DINSII_ALEMBIC_ALLOW_REMOTE_HOST = "aws-1-ap-south-1.pooler.supabase.com"
    $env:DINSII_DATABASE_SSL_MODE         = "verify-full"
    $env:DINSII_DATABASE_SSL_ROOT_CERT    = $env:PGSSLROOTCERT
    $pw = Read-Host -AsSecureString "dinsii_migrator password"
    $plain = [System.Net.NetworkCredential]::new("", $pw).Password
-   $env:DINSII_DATABASE_URL_MIGRATOR = "postgresql://dinsii_migrator.<project-ref>:$([uri]::EscapeDataString($plain))@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
+   $env:DINSII_DATABASE_URL_MIGRATOR = "postgresql://dinsii_migrator.lpopjhjlsunmpwuvlylh:$([uri]::EscapeDataString($plain))@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
    Remove-Variable plain, pw
    alembic upgrade head
    Remove-Item Env:DINSII_DATABASE_URL_MIGRATOR, Env:DINSII_ALEMBIC_ALLOW_REMOTE_HOST
    ```
    Review `alembic upgrade head --sql` offline first. Success means
    `alembic current` (same variables) shows `007_learning (head)`.
-5. **Catalog checks, as `dinsii_migrator.<project-ref>`, and only as that
+5. **Catalog checks, as `dinsii_migrator.lpopjhjlsunmpwuvlylh`, and only as that
    role** (read-only):
    ```powershell
-   $env:PGUSER = "dinsii_migrator.<project-ref>"
+   $env:PGUSER = "dinsii_migrator.lpopjhjlsunmpwuvlylh"
    psql -X -W -v ON_ERROR_STOP=1 -f docs/db-checks.sql
    ```
    Do not run them as `postgres`, in the Dashboard SQL Editor, or as any other
@@ -289,7 +392,7 @@ name error, **stop**. Do not weaken `PGSSLMODE` to get past it.
    (`git show 8a0e2ac:backend/docs/db-checks.sql`), saved outside the
    repository; the runbook's §3a, step G4-2, has the commands. After 007, use
    the current file.
-6. Point the API at `dinsii_api.<project-ref>` (`docs/db/supabase-connection.md`)
+6. Point the API at `dinsii_api.lpopjhjlsunmpwuvlylh` (`docs/db/supabase-connection.md`)
    and run the opt-in, read-only `tests/supabase_smoke` test as that role.
    Afterwards, clear the session: `Remove-Item Env:PGUSER, Env:PGHOST, Env:PGPORT,
    Env:PGDATABASE, Env:PGSSLMODE, Env:PGSSLROOTCERT`.

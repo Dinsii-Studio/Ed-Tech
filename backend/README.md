@@ -332,13 +332,26 @@ Docker is required.
    Every check must return zero rows. The final `unrelated_public_objects` block
    is informational: it lists objects in `public` that are not Dinsii's.
 
-### Supabase development database (Session Pooler)
+### Supabase development and staging databases (Session Pooler)
 
-The API can connect to the Supabase development database through the Shared Session Pooler:
+There are two Supabase projects. They are separate; development is not staging:
 
-- Host `aws-1-ap-south-1.pooler.supabase.com`, port 5432.
-- User `dinsii_api.<project-ref>`, matching `DINSII_SUPABASE_URL`.
+| | Development | Staging |
+|---|---|---|
+| Project | `dinsii-studio-dev` | `dinsii-studio-staging` |
+| Project reference | `fipatjxwpbmcvllbyxyl` | `lpopjhjlsunmpwuvlylh` |
+| API user | `dinsii_api.fipatjxwpbmcvllbyxyl` | `dinsii_api.lpopjhjlsunmpwuvlylh` |
+
+The API connects to either one through the Shared Session Pooler:
+
+- Host `aws-1-ap-south-1.pooler.supabase.com`, port 5432. Both projects share this host.
+- User `dinsii_api.<project-ref>`, matching `DINSII_SUPABASE_URL`. For staging this is `dinsii_api.lpopjhjlsunmpwuvlylh`.
 - `verify-full` TLS with the Supabase root CA in `DINSII_DATABASE_SSL_ROOT_CERT`.
+
+The host name does not identify the project; the `.<project-ref>` suffix of
+the user name does. Check the project reference before every database
+operation. The rule, and what is verified and what is pending for staging,
+are in [docs/db/supabase-provisioning.md](docs/db/supabase-provisioning.md) §0.
 
 Anything else is refused at startup. Setup, CA placement, secret handling and the opt-in read-only smoke test are described in [docs/db/supabase-connection.md](docs/db/supabase-connection.md).
 
@@ -434,10 +447,10 @@ The backend does not use the service-role key for normal requests. Leave
 `DINSII_SUPABASE_SERVICE_ROLE_KEY` blank unless a separately reviewed
 administrative process needs it. Never send a service-role key to a client.
 
-## Legacy attendance migrations (`db/migrations`): do not apply to `dinsii-studio-dev`
+## Legacy attendance migrations (`db/migrations`): do not apply to `dinsii-studio-dev` or `dinsii-studio-staging`
 
-> **Legacy. Do NOT apply these files to the current `dinsii-studio-dev`
-> Supabase database.**
+> **Legacy. Do NOT apply these files to the `dinsii-studio-dev` or
+> `dinsii-studio-staging` Supabase databases.**
 >
 > - The current Dinsii database foundation is created only by
 >   `scripts/db_bootstrap.sql` followed by the Alembic migrations
@@ -447,7 +460,7 @@ administrative process needs it. Never send a service-role key to a client.
 >   [docs/db/supabase-connection.md](docs/db/supabase-connection.md).
 > - The legacy files below create `public.profiles`, `public.organizations` and
 >   `public.students`, the same names that Alembic migration `001_identity`
->   creates. Applying them to `dinsii-studio-dev` makes the Alembic migrations
+>   creates. Applying them to either project makes the Alembic migrations
 >   fail and leaves a schema the foundation does not expect.
 > - The legacy attendance and PostgREST endpoints (`/attendance`, `/batches`,
 >   `/organizations`, which read through `{DINSII_SUPABASE_URL}/rest/v1`) are
@@ -571,8 +584,9 @@ and in order.
 
 ### Development seed (legacy attendance schema)
 
-Legacy, like the migrations above: **do not run it on `dinsii-studio-dev`**.
-It needs the legacy attendance tables, which that database does not have.
+Legacy, like the migrations above: **do not run it on `dinsii-studio-dev` or
+`dinsii-studio-staging`**. It needs the legacy attendance tables, which those
+databases do not have.
 
 `db/seed/development_seed.sql` is development-only and must never be run in
 production. It is separate from the migrations and is never executed by the
@@ -593,7 +607,7 @@ Setup:
 
 1. Create synthetic users `owner@example.test` and `teacher@example.test` in the
    separate, disposable legacy attendance project's Auth service (never
-   `dinsii-studio-dev`). Do not use real production identities or IDs.
+   `dinsii-studio-dev` or `dinsii-studio-staging`). Do not use real production identities or IDs.
 2. Apply all four legacy migrations in order to that legacy project.
 3. In the SQL editor or psql session, run `set dinsii.seed = 'development-only';`
    followed by `db/seed/development_seed.sql`.
@@ -998,13 +1012,13 @@ below.
 
 ### Live Supabase tests (legacy attendance schema)
 
-> **Do not run these against `dinsii-studio-dev`.** `tests/test_live_supabase.py`
+> **Do not run these against `dinsii-studio-dev` or `dinsii-studio-staging`.** `tests/test_live_supabase.py`
 > exercises the legacy attendance schema (`batches`, `organizations`,
 > attendance fixtures) through PostgREST and, for the destructive test, through
 > the project's `postgres` connection. They belong to the separate legacy
 > attendance project described in
-> [Legacy attendance migrations](#legacy-attendance-migrations-dbmigrations-do-not-apply-to-dinsii-studio-dev).
-> The only live check intended for `dinsii-studio-dev` is the opt-in,
+> [Legacy attendance migrations](#legacy-attendance-migrations-dbmigrations-do-not-apply-to-dinsii-studio-dev-or-dinsii-studio-staging).
+> The only live check intended for `dinsii-studio-dev` and `dinsii-studio-staging` is the opt-in,
 > read-only `tests/supabase_smoke` test, run as `dinsii_api`
 > ([docs/db/supabase-connection.md](docs/db/supabase-connection.md)).
 > These tests read only process environment variables, never `.env`. They
@@ -1039,7 +1053,7 @@ $env:DINSII_TEST_LIVE_SUPABASE = "legacy-attendance-project"   # per-run opt-in
 $env:DINSII_SUPABASE_URL = "https://<project-ref>.supabase.co"
 $env:DINSII_SUPABASE_ANON_KEY = "<anon-key>"
 $env:DINSII_TEST_SUPABASE_SERVICE_ROLE_KEY = "<service-role-key>"
-# Legacy attendance project only (never dinsii-studio-dev). Every DSN must use
+# Legacy attendance project only (never dinsii-studio-dev or -staging). Every DSN must use
 # verify-full with the project's CA certificate, downloaded from the dashboard
 # (Project Settings -> Database -> SSL configuration) and stored outside the
 # repository. Use the Session Pooler on port 5432; the transaction pooler

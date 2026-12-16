@@ -1,23 +1,45 @@
-# Connecting the API to the Supabase development database
+# Connecting the API to the Supabase databases (development and staging)
 
 **Audience:** engineers setting up or reviewing the API's database connection.
 
-**Status (2026-12-08):**
+**Status (2026-12-08; environments updated 2026-12-16):**
 
 - The connection code and its unit tests are complete.
-- No connection to Supabase has been made yet.
-- The roles `dinsii_api`, `dinsii_migrator` and `dinsii_system` may not exist on the Supabase database. Creating them, and applying migrations 000–004, are separate remote changes. Each needs explicit approval.
+- No connection to Supabase has been made yet. Nothing in this repository records a connection to either project.
+- The roles `dinsii_api`, `dinsii_migrator` and `dinsii_system` may not exist on either Supabase database. Creating them and applying the migrations are separate remote changes. Each needs explicit approval naming the project reference.
+
+## Environments
+
+| | Development | Staging |
+|---|---|---|
+| Project | `dinsii-studio-dev` | `dinsii-studio-staging` |
+| Project reference | `fipatjxwpbmcvllbyxyl` | `lpopjhjlsunmpwuvlylh` |
+| `DINSII_SUPABASE_URL` | `https://fipatjxwpbmcvllbyxyl.supabase.co` | `https://lpopjhjlsunmpwuvlylh.supabase.co` |
+| API user | `dinsii_api.fipatjxwpbmcvllbyxyl` | `dinsii_api.lpopjhjlsunmpwuvlylh` |
+| Migrator user | `dinsii_migrator.fipatjxwpbmcvllbyxyl` | `dinsii_migrator.lpopjhjlsunmpwuvlylh` |
+
+`docs/db/supabase-provisioning.md` §0 is the reference for these values. It
+also records what is verified and what is pending. **Check the project
+reference before every database operation** (the rule in that section).
 
 ## The target
 
 | Setting | Value |
 |---|---|
 | Mode | Supabase **Shared Session Pooler** |
-| Host | `aws-1-ap-south-1.pooler.supabase.com` |
+| Host | `aws-1-ap-south-1.pooler.supabase.com`, shared by both projects (below) |
 | Port | `5432` (session mode). `6543` is the transaction pooler and is refused. |
 | Database | `postgres` |
-| User | `dinsii_api.<project-ref>`, where `<project-ref>` is the subdomain of `DINSII_SUPABASE_URL`. |
+| User | `dinsii_api.<project-ref>`, where `<project-ref>` is the subdomain of `DINSII_SUPABASE_URL`. For staging this is `dinsii_api.lpopjhjlsunmpwuvlylh`. |
 | TLS | `verify-full`, using the Supabase root CA certificate |
+
+**The host does not identify the project.** The Shared Session Pooler is
+regional: development, staging and other projects on the same regional pooler all use the
+same host and port. The pooler routes on the user name's `.<project-ref>`
+suffix. The code's host allowlist therefore cannot tell staging from
+development. What keeps a connection on the intended project is the reference
+in `DINSII_SUPABASE_URL`, which the user name must match. Set it for the
+intended project, and check it, every time.
 
 ## What the API enforces at startup
 
@@ -65,10 +87,15 @@ The rules live in `app/core/db_connection.py` and are applied by `Settings`.
 - `dinsii_api` has its own **database** password, set when the role is created with `scripts/db_bootstrap.sql -v api_verifier=...`. Only its SCRAM verifier is passed, which `scripts/scram_verifier.py` produces. It is never a Supabase API key.
 - The service-role key is not used by the database code at all. `app/db` and `app/domain` never read it (there is a test for this).
 
-## Session setup (PowerShell, development)
+## Session setup (PowerShell, staging)
+
+The values below are for staging, `lpopjhjlsunmpwuvlylh`. For development, use
+`fipatjxwpbmcvllbyxyl` in **both** places. The project reference in
+`DINSII_SUPABASE_URL` and in the user name must be the same.
 
 ```powershell
-$env:DINSII_DATABASE_URL_API = "postgresql://dinsii_api.<project-ref>:<password>@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
+$env:DINSII_SUPABASE_URL = "https://lpopjhjlsunmpwuvlylh.supabase.co"
+$env:DINSII_DATABASE_URL_API = "postgresql://dinsii_api.lpopjhjlsunmpwuvlylh:<password>@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
 $env:DINSII_DATABASE_SSL_MODE = "verify-full"
 $env:DINSII_DATABASE_SSL_ROOT_CERT = "$env:USERPROFILE\.dinsii\supabase-root-ca.crt"
 uvicorn app.main:app
@@ -105,11 +132,11 @@ A failure prints only `BLOCKED: <reason>`. An authentication failure ("Tenant or
 Not authorized at present. Off loopback, `migrations/env.py` (through `validate_migration_target` in `app/core/db_connection.py`) refuses the run unless all of these hold:
 
 - `DINSII_ALEMBIC_ALLOW_REMOTE_HOST` equals the URL's host exactly, for that run;
-- the host is the approved Session Pooler `aws-1-ap-south-1.pooler.supabase.com`, so another project's pooler (for example another region), the direct `db.<project-ref>.supabase.co` host and any other server are refused;
+- the host is the approved Session Pooler `aws-1-ap-south-1.pooler.supabase.com`, so another region's pooler, the direct `db.<project-ref>.supabase.co` host and any other server are refused. Development, staging and other projects on the same regional pooler share this host. The host check cannot pick the project; the user name check below does;
 - the port is `5432`, and the `6543` transaction pooler is refused;
 - the user is exactly `dinsii_migrator.<project-ref>`, where the ref comes from `DINSII_SUPABASE_URL` in the **process environment** (Alembic never reads `.env`);
 - TLS is `verify-full` with the CA file in `DINSII_DATABASE_SSL_ROOT_CERT`.
 
 After connecting it still refuses superuser and BYPASSRLS roles and any role other than `dinsii_migrator`.
 
-On Supabase, `postgres` is expected to be refused (it has BYPASSRLS there, as far as is known). The migrator connects as `dinsii_migrator.<project-ref>`.
+On Supabase, `postgres` is expected to be refused (it has BYPASSRLS there, as far as is known). The migrator connects as `dinsii_migrator.<project-ref>`: on staging, `dinsii_migrator.lpopjhjlsunmpwuvlylh`.
