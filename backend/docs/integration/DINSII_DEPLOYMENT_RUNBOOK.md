@@ -110,8 +110,9 @@ SHA-256 with the review, and check at least:
 
 - one `BEGIN` … `COMMIT` per revision, 000 to 007, each ending with its
   `alembic_version` update;
-- 000 stops unless schema `app` exists and is owned by `dinsii_migrator`,
-  and 001–004 stop unless the current user is `dinsii_migrator`;
+- every revision, 000 to 007, stops unless the current user is
+  `dinsii_migrator`, and 000 also stops unless schema `app` exists and is
+  owned by `dinsii_migrator`;
 - no `DROP`, `TRUNCATE` (other than the triggers that forbid it), `CREATE
   ROLE`, `ALTER ROLE`, `CREATE EXTENSION` or `SECURITY DEFINER`, and nothing
   written to schema `auth`;
@@ -157,7 +158,7 @@ the pooler host, `verify-full`, the `.<ref>` user-name rule and the
 `DINSII_SUPABASE_URL` match apply to them exactly as to the API. Each one
 refuses `postgres`, `dinsii_migrator` and any Supabase API key, supports
 `--dry-run` (every write inside a transaction that is rolled back), and
-writes an `audit_log` row per change. Order for staging:
+writes `audit_log` rows for what it changes. Order for staging:
 
 1. **Staff Auth users, in the dashboard** (Authentication → Users → Add
    user). Use synthetic addresses only, such as `@example.test`, which can
@@ -244,7 +245,7 @@ psql -X -W -v ON_ERROR_STOP=1 -f "$env:TEMP\db-checks-006.sql"
 | Backend code | Revert the files listed in the audit §4. Nothing is committed. |
 | CMS | Delete `frontend/js/config.js` (back to demo), or switch back to `day0/preflight`. |
 | A failed H3 | Nothing to do: it is one transaction. |
-| A failed H4 | Alembic stops at the failing revision, and that revision's transaction rolls back. Fix and re-run, or **restore from backup**. Do not downgrade once there is data. |
+| A failed H4 | Alembic stops at the failing revision, and that revision's transaction rolls back. Fix and re-run, or **restore from backup** (staging: see §4a). Do not downgrade once there is data. |
 | A failed G4-4 | 007 runs in one transaction, so the database stays at `006_people_admin`. Re-run G4-1 to confirm, fix, and re-run with a new approval. No restore is needed. |
 | 007 succeeded but is wrong | Fix forward with a new migration (recovery rule A6). **Downgrading 007 drops both quiz tables and every attempt.** Allowed only with the owner's approval for that run and only with no pilot data. |
 | 006 | Its downgrade removes only the two policies and the grant; rows created through them stay. Still needs approval. |

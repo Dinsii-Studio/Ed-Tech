@@ -61,7 +61,10 @@ smoke test, seed, dump or restore), the person running it:
    that same reference: `PGUSER`, and the user in `DINSII_DATABASE_URL_MIGRATOR`
    or `DINSII_DATABASE_URL_API`. Check the user name only, never the password.
    The CA file in `PGSSLROOTCERT` and `DINSII_DATABASE_SSL_ROOT_CERT` must be
-   that project's file, named with the same reference.
+   that project's file, named with the same reference. Its SHA-256
+   (`Get-FileHash`, or `sha256sum` outside Windows) is recorded alongside the
+   approval for the step, and must match the value recorded when the file
+   was downloaded. The file is public, so its hash is not a secret.
 4. Stops on any mismatch, or if the approval does not name the project
    reference.
 
@@ -358,7 +361,7 @@ name error, **stop**. Do not weaken `PGSSLMODE` to get past it.
    variables and refuses anything but the approved Session Pooler host, port
    5432, the user `dinsii_migrator.<ref of DINSII_SUPABASE_URL>` and
    `verify-full`. It also refuses every role but `dinsii_migrator`, and
-   migrations 001–004 check the role in SQL too. Its URL holds the password, so
+   migrations 000–007 check the role in SQL too. Its URL holds the password, so
    build it from a hidden prompt and remove it when done. Review `alembic
    upgrade head --sql` offline first (runbook H2).
 
@@ -383,9 +386,11 @@ name error, **stop**. Do not weaken `PGSSLMODE` to get past it.
    Then, in the same session and only once the check has passed:
    ```powershell
    alembic upgrade head
+   alembic current   # success: 007_learning (head)
    Remove-Item Env:DINSII_DATABASE_URL_MIGRATOR, Env:DINSII_ALEMBIC_ALLOW_REMOTE_HOST
    ```
-   Success means `alembic current` (same variables) shows `007_learning (head)`.
+   Success means the `alembic current` line, run before the variables are
+   removed, shows `007_learning (head)`.
 5. **Catalog checks, as `dinsii_migrator.lpopjhjlsunmpwuvlylh`, and only as that
    role** (read-only):
    ```powershell

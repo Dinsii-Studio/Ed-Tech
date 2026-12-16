@@ -85,7 +85,7 @@ The rules live in `app/core/db_connection.py` and are applied by `Settings`.
    | Staging | `%USERPROFILE%\.dinsii\supabase-ca-lpopjhjlsunmpwuvlylh.crt` | `~/.dinsii/supabase-ca-lpopjhjlsunmpwuvlylh.crt` |
    | Development | `%USERPROFILE%\.dinsii\supabase-ca-fipatjxwpbmcvllbyxyl.crt` | `~/.dinsii/supabase-ca-fipatjxwpbmcvllbyxyl.crt` |
 
-   Keep them separate even if the two downloads turn out to be identical: the path then names the project, and a session that mixes a staging user with the development file is visible at a glance. Record each file's SHA-256 (`Get-FileHash`) with the run record. The file is public, so its hash is not a secret. As a backstop, `.gitignore` excludes `*.crt`, `*.cer`, `*.pem` and `*.key`.
+   Keep them separate even if the two downloads turn out to be identical: the path then names the project, and a session that mixes a staging user with the development file is visible at a glance. Record each file's SHA-256 (`Get-FileHash`, or `sha256sum` outside Windows) when it is downloaded, and again alongside the approval for each step that uses it (`docs/db/supabase-provisioning.md` §0). The file is public, so its hash is not a secret. As a backstop, `.gitignore` excludes `*.crt`, `*.cer`, `*.pem` and `*.key`.
 3. Point `DINSII_DATABASE_SSL_ROOT_CERT` (and `PGSSLROOTCERT` for `psql`) at the absolute path of the **target** project's file. Its reference must match `DINSII_SUPABASE_URL` and the user name. The certificate is public; the password is the secret.
 
 ## Secret management
