@@ -24,9 +24,10 @@ and the frontend steps.
    3. Run `npm run serve`, then open `http://127.0.0.1:8000/auth.html`.
 4. **Staff accounts in live mode:** a staff user needs a Supabase Auth user, a
    `profiles` row and a `user_roles` row (`content_editor`,
-   `content_publisher` or `super_admin`). No API creates staff. Staff are
-   seeded by an administrator script, which is not built yet (contract S5);
-   this is a gap to plan.
+   `content_publisher`, `super_admin` or `mentor`). No API creates staff. A
+   person creates the Auth user in the dashboard, and
+   `scripts/provision_staff.py` adds the profile and role (README, "Staff
+   accounts and demo data (scripts)"; for staging, see H7 in §3).
 
 ## 2. Gate before any hosted Supabase step
 
@@ -81,10 +82,11 @@ Two gates stay separate and neither implies the other:
 | H1 | Re-run the read-only preflight | `postgres` (SQL editor) | none | 30 rows; row 27 = `none` |
 | H2 | Review `alembic upgrade head --sql` offline | local | none | the reviewer signs off |
 | H3 | `scripts/db_bootstrap.sql` | `postgres.<ref>` through psql with verify-full | roles, `app`, `identity_anchor` | psql exits 0 and the output ends with `COMMIT` |
+| H3-check | **Proposed.** `alembic current`, read-only connection check (below) | `dinsii_migrator.<ref>` | none | exits 0 and prints no revision | any error: stop before H4 |
 | H4 | `alembic upgrade head` | `dinsii_migrator.<ref>` | DDL for 000–007 | `alembic current` = `007_learning (head)` |
 | H5 | `docs/db-checks.sql` | `dinsii_migrator.<ref>` | none (READ ONLY, ROLLBACK) | psql exits 0, ends with `ROLLBACK`, every check returns 0 rows |
 | H6 | `tests/supabase_smoke` | `dinsii_api.<ref>` | none | passes |
-| H7 | Seed synthetic staff and content (script to be written and reviewed) | admin script | data | CMS live sign-in works; `/cms/concepts` lists the seed |
+| H7 | Seed synthetic staff, reference data and content with the existing scripts (below) | dashboard (Auth users), then `dinsii_api.<ref>` | data (synthetic) | each script's `--dry-run` passes first; CMS live sign-in works; `/cms/concepts` lists the seed |
 | H8 | Run `cms_backend_flow.js` against a staging API | — | workflow data (synthetic) | 16 of 16 |
 
 This table is the **full setup** of an empty project (bootstrap, then
@@ -96,6 +98,85 @@ instead. The two paths are different; do not mix their steps.
 `dinsii_migrator.lpopjhjlsunmpwuvlylh` and `dinsii_api.lpopjhjlsunmpwuvlylh`.
 Staging is reported empty, so this full-setup path is the one expected to
 apply to it, once preflight rows 19–23 confirm the project is empty (§2).
+
+### H2: what the offline review covers
+
+`alembic upgrade head --sql` connects to nothing: `migrations/env.py` uses a
+placeholder URL in offline mode and needs no credentials. Its output is for
+reading only. **Never run it with psql**: the online run adds what the file
+does not contain, namely the role guard, `lock_timeout` and `TIME ZONE 'UTC'`
+(`migrations/env.py`). Generate it outside the repository, record its
+SHA-256 with the review, and check at least:
+
+- one `BEGIN` … `COMMIT` per revision, 000 to 007, each ending with its
+  `alembic_version` update;
+- 000 stops unless schema `app` exists and is owned by `dinsii_migrator`,
+  and 001–004 stop unless the current user is `dinsii_migrator`;
+- no `DROP`, `TRUNCATE` (other than the triggers that forbid it), `CREATE
+  ROLE`, `ALTER ROLE`, `CREATE EXTENSION` or `SECURITY DEFINER`, and nothing
+  written to schema `auth`;
+- the only data rows are the platform organization (001) and the
+  `config_epoch` row (002);
+- every `GRANT` goes to `dinsii_api` or `dinsii_system` only, and the
+  statements that mention `anon`, `authenticated` and `service_role`
+  revoke privileges from them.
+
+Tables are created without a schema prefix, so they land in the first
+existing schema on the migrator's `search_path`, normally `public`. This is
+not silent: migrations 002 and 003 refer to `public.activity_log` explicitly
+and fail if it is elsewhere, and several H5 checks name `public` tables
+directly, so a table created elsewhere makes H5 fail.
+
+### H3-check: read-only connection check (proposed)
+
+Between H3 and H4, run `alembic current` with exactly the variables of H4
+(`docs/db/supabase-provisioning.md` §5, step 4). It needs the same
+approval as any hosted step.
+
+- **What it proves before any DDL:** the pooler accepts the custom role
+  `dinsii_migrator.<ref>` and its password; `verify-full` succeeds against
+  the pooler's certificate with the project's CA file; and the connected
+  role passes the guard in `migrations/env.py` (not a superuser, no BYPASSRLS,
+  exactly `dinsii_migrator`).
+- **What it writes:** nothing. `alembic current` runs with Alembic's
+  `dont_mutate` option, so it does not create `alembic_version` on an empty
+  database (checked in the Alembic 1.20.1 source). The guard's session
+  settings end with the session.
+- **Pass:** it exits 0 and prints no revision.
+- **Stop:** any error. A certificate or host-name error is a stop; never
+  weaken `DINSII_DATABASE_SSL_MODE` to get past it. An authentication error
+  ("Tenant or user not found", "password authentication failed") means the
+  pooler does not accept the role or the password is wrong; do not change
+  the role by hand, and report it before H4.
+- **Limits:** it does not prove that `dinsii_api.<ref>` can connect; H6 does.
+
+### H7: synthetic data with the existing scripts
+
+All three scripts run as `dinsii_api` through the API's own settings, so
+the pooler host, `verify-full`, the `.<ref>` user-name rule and the
+`DINSII_SUPABASE_URL` match apply to them exactly as to the API. Each one
+refuses `postgres`, `dinsii_migrator` and any Supabase API key, supports
+`--dry-run` (every write inside a transaction that is rolled back), and
+writes an `audit_log` row per change. Order for staging:
+
+1. **Staff Auth users, in the dashboard** (Authentication → Users → Add
+   user). Use synthetic addresses only, such as `@example.test`, which can
+   receive no mail. With "Confirm email" on (provisioning guide §4), such a
+   user can sign in only if it is created already confirmed; use the
+   dashboard's auto-confirm option for that. Never use a real person's
+   address.
+2. **`scripts/provision_staff.py <auth user uuid> --name … --role …`.**
+   The first `super_admin` runs without `--actor`; every later run names
+   that `super_admin`. Run `--dry-run` first.
+3. **`scripts/seed_demo.py --actor <super_admin uuid>`:** board CBSE,
+   grade 8, language `en`, subject maths, the organization "Demo School
+   (synthetic)" and fake students with no login, no guardian, no date of
+   birth and no contact data. It creates only what is missing.
+4. **`scripts/import_content.py content/demo/class8_maths_ch1_rational_numbers.json --actor <publisher or super_admin uuid>`.**
+
+Not for staging: `db/seed/development_seed.sql` (the legacy attendance
+schema; see the README). No script creates student logins; seeded
+students stay `pending_consent` without an Auth account.
 
 ### What 005, 006 and 007 add
 
@@ -171,6 +252,43 @@ psql -X -W -v ON_ERROR_STOP=1 -f "$env:TEMP\db-checks-006.sql"
 | Restore from backup | A separate action with its own approval and a named operator. Not part of any G4 step. |
 | Local test role | `DROP ROLE localtest_admin;` in the local container |
 
+### 4a. Staging recovery: rebuild from the repository
+
+Staging (`lpopjhjlsunmpwuvlylh`) holds synthetic data only, and everything
+in it can be recreated from this repository: the bootstrap, migrations
+000–007 and the H7 scripts. So the recovery plan for staging is to **re-run
+or rebuild, not to restore**. This applies only while no real learner data
+is there (G7). It does not replace the backup record in §6: that record is
+still required, even if it only says that the plan offers no restore
+points.
+
+| Situation | State after it | What to do |
+|---|---|---|
+| H3 fails | Nothing remains: one transaction | Fix the cause, then run H3 again with a new approval. |
+| H3-check fails | The bootstrap's roles and schemas exist; nothing from Alembic | Stop. Report the error; do not change the roles by hand and do not weaken TLS. H4 waits. |
+| H4 fails at revision N | Revisions before N are committed. N rolled back by itself (one transaction per revision). | `alembic current` shows the revision before N. Fix the cause, then run `alembic upgrade head` again with a new approval. It resumes from there. No downgrade and no restore. |
+| H5 reports a finding | Migrated, but not as expected | Stop before H6 and H7. Fix forward with a new migration (rule A6), or rebuild (below). |
+| H7 seed is wrong | Synthetic rows | The scripts create only what is missing, so re-running is safe. Removing rows is not scripted; if the data must go, rebuild. |
+| Staging must be rebuilt from empty | — | See below. |
+
+**Rebuild from empty.** This is a destructive operation. It needs its own
+written approval naming the project reference and the method, and the
+repository does not script it. The options, for the owner to choose:
+
+1. **A new Supabase project** (preferred). The old project is left
+   untouched until it is deleted on purpose. The new project has a new
+   reference, so `docs/db/supabase-provisioning.md` §0 and every document
+   that names the staging reference are updated first, and the whole gate in
+   §2 applies again, starting with the preflight.
+2. **Clear the same project.** `alembic downgrade base` is tested locally,
+   not on Supabase, and the bootstrap's roles, schemas and anchor table have
+   no scripted removal. This option needs a separate reviewed plan before
+   anyone uses it.
+
+What a rebuild loses: the H7 seed (re-run the scripts), the staff Auth
+users created in the dashboard (create them again; their UUIDs change, so
+every `--actor` changes too), and any quiz attempts made during a demo.
+
 ## 5. Credential rotation checklist (F1, F2; owner: Raihan)
 
 Completed before any hosted staging step. Record the date, the person and
@@ -218,3 +336,7 @@ Completed before any hosted staging step.
       record, the matching `db-checks.sql` returns 0 rows; remove the
       container afterwards.
 - [ ] The person allowed to restore is named. A restore needs its own approval.
+
+For staging, the recovery plan is the rebuild in §4a. Record what the
+dashboard shows here anyway. If the plan offers no restore points, write
+that down; it does not waive this checklist.

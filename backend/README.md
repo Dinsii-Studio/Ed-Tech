@@ -522,7 +522,7 @@ $env:PGPORT = "5432"
 $env:PGUSER = "postgres.<legacy-project-ref>"
 $env:PGDATABASE = "postgres"
 $env:PGSSLMODE = "verify-full"
-$env:PGSSLROOTCERT = "$env:USERPROFILE\.dinsii\supabase-root-ca.crt"
+$env:PGSSLROOTCERT = "$env:USERPROFILE\.dinsii\supabase-ca-<legacy-project-ref>.crt"   # that project's own CA file
 # No PGPASSWORD: psql prompts for the password (-W) and does not echo it.
 psql -X -q -W -v ON_ERROR_STOP=1 -f db/migrations/001_create_attendance_schema.sql
 psql -X -q -W -v ON_ERROR_STOP=1 -f db/migrations/002_enable_rls_and_policies.sql
