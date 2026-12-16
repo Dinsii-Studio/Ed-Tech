@@ -53,9 +53,21 @@ Do not proceed until **every** box is ticked by the named person:
       Both projects (and others on the same regional pooler) share the host
       `aws-1-ap-south-1.pooler.supabase.com`, so the host does not identify
       the target project. Only the `.<project-ref>` suffix of the user name does.
-- [ ] The `postgres` password was rotated after the earlier DSN exposure, and
-      the service-role key in the OneDrive `.env` was rotated and removed
-      (security review F1, F2; checklists in §5).
+- [ ] **Development credentials (security review F1, F2; checklist in §5).**
+      The development `postgres` password was rotated after the earlier DSN
+      exposure, and the development service-role key in the OneDrive `.env`
+      was rotated and removed. The owner's statement that these credentials
+      are restricted to the owner's access (§5) is recorded, but it does not
+      tick this box: restricting access is not rotation. Required before any
+      hosted step on development. It also stays required before any hosted
+      staging step, as before, unless the owner records otherwise in writing
+      (§5).
+- [ ] **Workstation (§5, "Workstation, both projects").** Complete before any
+      hosted step on either project: the same machine will hold staging
+      credentials.
+- [ ] **Staging credentials (§5a).** Generated independently of development,
+      stored only in the secret store, recorded without values. Required
+      before any hosted staging step.
 - [ ] A backup or restore point is recorded (database report §6; checklist in §6).
 - [ ] The target's current migration state is known. An unknown state is not
       a pass.
@@ -290,33 +302,89 @@ What a rebuild loses: the H7 seed (re-run the scripts), the staff Auth
 users created in the dashboard (create them again; their UUIDs change, so
 every `--actor` changes too), and any quiz attempts made during a demo.
 
-## 5. Credential rotation checklist (F1, F2; owner: Raihan)
+## 5. Development credentials: F1, F2 (owner: Raihan)
 
-Completed before any hosted staging step. Record the date, the person and
-the method only. Never record, paste or print a key or password value.
-Rotating keys is the owner's own action in the dashboard, not a step of this
-runbook (the "never touch JWT keys" rule above applies to the runbook steps).
+Record the date, the person and the method only. Never record, paste or
+print a key, password, token or connection string. Rotating keys is the
+owner's own action in the dashboard, not a step of this runbook (the "never
+touch JWT keys" rule above applies to the runbook steps).
 
-**F1, service-role key**
+### Owner statement (2026-12-16)
+
+The owner states that the existing **development** credentials are
+restricted to the owner's access. This is recorded as the owner's statement;
+nothing in this repository verifies it. It answers one question, not three:
+
+| Question | Status |
+|---|---|
+| **Access today:** who can read the development credentials now | Restricted to the owner, per the owner's statement. |
+| **Historical exposure:** were they copied before | **Not disproven.** The security review found the service-role key in a OneDrive-synced `.env` (F1), and an earlier administrator connection string was reported exposed the same way (F2). A synced file can remain in the cloud copy, on other synced devices and in version history, whoever can read the folder today. |
+| **Rotation:** has a new value replaced the old one | **Not recorded.** Only rotation makes an exposed value useless. Until the boxes below are ticked, treat the old development values as possibly exposed. |
+
+So the statement does not tick the development-credentials box in §2. That
+box stays required before any hosted step on development, and before any
+hosted staging step unless the owner records otherwise in writing. Such a
+record names who decided, the date, and that staging credentials are
+independent (§5a).
+
+### F1, development service-role key (dashboard)
 - [ ] The service-role key named in the security review is rotated in the
-      dashboard, or the legacy JWT keys are disabled.
+      development dashboard, or the legacy JWT keys are disabled.
 - [ ] If the legacy JWT secret was rotated, the anon key changed too: update
-      the CMS `frontend/js/config.js` (anon key only). The API verifies tokens
-      with the ES256 key set, so confirm it with H6 or G4-6.
+      the CMS `frontend/js/config.js` (anon key only). The API accepts only
+      asymmetric tokens (ES256 or RS256), so confirm sign-in afterwards with
+      H6 or G4-6.
+
+### F2, development `postgres` password (dashboard)
+- [ ] Reset in the development dashboard (Database settings) after the
+      earlier exposure. The new password is only in the secret store.
+- [ ] No step tests the old password against Supabase; that would be a hosted
+      connection.
+
+### Workstation, both projects
+
+These come from F1 and F2, but they protect every credential used on this
+machine, staging's included. Complete them before any hosted step on either
+project.
 - [ ] The OneDrive `.env` no longer has a `DINSII_SUPABASE_SERVICE_ROLE_KEY`
       line. Check the variable name only, without printing values.
 - [ ] The folder is out of OneDrive, or `.env` is excluded from sync; older
       synced copies of `.env` are removed from version history.
+- [ ] The old administrator connection string is not in any `.env`, shell
+      history, note or synced copy (check names and patterns, not values).
 - [ ] A `gitleaks` scan of the folder reports no Supabase keys, and any old
       `gitleaks-report.json` (it can hold matched values) is deleted.
 
-**F2, `postgres` password**
-- [ ] Reset in the dashboard (Database settings) after the earlier exposure.
-      The new password is only in the secret store.
-- [ ] The old administrator connection string is not in any `.env`, shell
-      history, note or synced copy (check names and patterns, not values).
-- [ ] No step tests the old password against Supabase; that would be a hosted
-      connection.
+## 5a. Staging credentials: generated independently (owner: Raihan)
+
+Staging (`lpopjhjlsunmpwuvlylh`) shares no credential with development
+(`fipatjxwpbmcvllbyxyl`). No value is copied, reused or derived from one
+project to the other, and a credential of one project is never tried against
+the other. Nothing done for F1 or F2 counts for staging, and nothing done
+here counts for development. Record the date, the person, the method and
+the name of the secret-store entry, never a value.
+
+| Staging credential | Generated | Used by | Rules |
+|---|---|---|---|
+| `postgres` administrator database password | Set when the project was created, or reset in the staging dashboard | H3 only, as `postgres.lpopjhjlsunmpwuvlylh` (the preflight runs in the SQL Editor and needs no password) | Unique to staging. Only in the secret store. If it has ever been in a `.env`, a synced folder, a chat, a ticket or a shell history, reset it before H3. |
+| `dinsii_migrator` database password | New for staging, before H3 | H3-check, H4, H5 | Unique to staging and different from every other password. Only its SCRAM verifier reaches the server (`scripts/scram_verifier.py`). The bootstrap refuses two equal verifiers in one run; uniqueness across projects is this checklist's job. |
+| `dinsii_api` database password | New for staging, before H3 | H6, H7 and the API | As for `dinsii_migrator`. Never a Supabase API key; the settings refuse one. |
+| Service-role (secret) API key | Exists in the staging dashboard | Nothing: the API and the scripts never use it | Not copied out of the dashboard, not in any `.env`. Any later use needs its own reviewed decision. |
+| Anon (publishable) API key | Exists in the staging dashboard | The CMS in live mode; the API's `DINSII_SUPABASE_ANON_KEY`, if set (legacy PostgREST client, health status) | Public by design, but staging's own: never the development key. |
+| JWT signing keys | Managed by Supabase | Supabase Auth; the API reads only the public JWKS | Never exported. The runbook steps never touch them. |
+
+The CA certificate is public, not a credential. It still follows the
+per-project file rule (`docs/db/supabase-connection.md`).
+
+- [ ] Each staging password above exists only in the secret store, under an
+      entry named for staging. None is in `.env`, a synced folder, a script,
+      a note or a chat.
+- [ ] None of the three staging database passwords equals, or is derived
+      from, a development password or another staging password.
+- [ ] The staging service-role key is not on this machine.
+- [ ] If any staging credential is exposed (pasted, synced, logged or sent),
+      it is rotated before the next hosted step, and the exposure and the
+      rotation are recorded.
 
 ## 6. Backup and restore checklist (owner: Raihan)
 

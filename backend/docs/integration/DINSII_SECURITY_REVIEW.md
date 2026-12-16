@@ -15,6 +15,18 @@ configuration around it. No secret values appear in this document.
 | F6 | Low | The super-admin dashboard in live mode still shows generated student and mentor figures. They are labelled "Demo data", but someone could still mistake them for real figures. | Hide or replace them once student and attendance endpoints exist. |
 | F7 | Info | `bootstrap-review.txt`, `db-checks-review.txt`, `docs-review.txt`, `integration-review.txt` and `claude-hardening.patch` are untracked in the backend root. | Decide whether to keep them; do not commit them by accident. |
 
+### Status of F1 and F2 (2026-12-16)
+
+The owner states that the existing development credentials are now
+restricted to the owner's access. That limits who can read them today. It
+does not show that they were not copied while the `.env` was synced, and it
+is not rotation. F1 and F2 therefore stay open: **rotation not recorded**.
+The checklists are in `DINSII_DEPLOYMENT_RUNBOOK.md` §5. F1 and F2
+concern development's credentials; their workstation items apply to both
+projects. Staging (`lpopjhjlsunmpwuvlylh`) must use its own, independently
+generated credentials (runbook §5a); that is a requirement, not yet a
+recorded fact.
+
 ## What was checked and found sound
 
 - **Token verification:** JWKS with asymmetric algorithms only, HS* and `none`
