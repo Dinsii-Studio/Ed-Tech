@@ -93,6 +93,7 @@ The rules live in `app/core/db_connection.py` and are applied by `Settings`.
 - Never commit `DINSII_DATABASE_URL_API` with a real password. `.env` is git-ignored, and in staging and production the URL is accepted only from the process environment.
 - `dinsii_api` has its own **database** password, set when the role is created with `scripts/db_bootstrap.sql -v api_verifier=...`. Only its SCRAM verifier is passed, which `scripts/scram_verifier.py` produces. It is never a Supabase API key.
 - The service-role key is not used by the database code at all. `app/db` and `app/domain` never read it (there is a test for this).
+- Development and staging credentials are independent: every password and key is the project's own, and none is copied, reused or tried against the other project. Which staging credentials exist and how they are protected is in `docs/integration/DINSII_DEPLOYMENT_RUNBOOK.md` §5a.
 
 ## Session setup (PowerShell, staging)
 

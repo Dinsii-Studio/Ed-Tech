@@ -104,7 +104,10 @@ An approval for one project never covers the other.
   open:
   - the owner's written approval naming `lpopjhjlsunmpwuvlylh` for each step
     (G4);
-  - the credential checklist decision (runbook §5);
+  - the credential checklists: development F1/F2 (runbook §5) and staging's
+    independent credentials (runbook §5a). The owner's statement that the
+    development credentials are restricted to the owner's access is recorded
+    in runbook §5; it is not rotation and does not settle F1/F2;
   - the backup record (runbook §6).
 
 G7 (real data) is a separate gate, and preparing an empty staging project
