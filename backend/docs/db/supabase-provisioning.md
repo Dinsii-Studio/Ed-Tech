@@ -82,11 +82,16 @@ An approval for one project never covers the other.
     reach it;
   - the reference matches the reference pattern that the connection guards
     accept.
+- On staging, read-only, by the owner (2026-12-16): the preflight (§1, H1)
+  and the follow-up checks C1–C3 (§1, "Follow-up checks"). Results and
+  assessment: `docs/db/staging-h1-assessment-2026-12-16.md`. The project
+  is empty; `ensure_rls` and `rls_auto_enable()` are technically
+  acceptable; `supautils` is loaded through `session_preload_libraries`.
 
 **Pending.** Each item below is a stop until it is settled:
-- The read-only preflight (§1) has not been run. The database state, the
-  administrator's attributes and grant options, the event triggers and the
-  `auth.users` triggers are unknown.
+- The owner's decisions on the preflight findings (rows 04, 18 and 24–30)
+  are not recorded. Row 18 needs the explicit decision C4 on DDL logging
+  (`docs/db/staging-h1-assessment-2026-12-16.md`, R1).
 - On any Supabase project, it is still unproven that:
   - the pooler accepts the custom login roles `dinsii_migrator.<ref>` and
     `dinsii_api.<ref>`;
@@ -132,23 +137,41 @@ nothing. A CI test runs it inside a READ ONLY transaction to prove that.
 | Row | What it tells us | Needed for a clean bootstrap |
 |---|---|---|
 | 01–03 | PostgreSQL version, current user, database | **16 or later** (17.x expected), `postgres`, `postgres`. On 15 or older the bootstrap stops at its second statement and changes nothing (section 3a). |
-| 04 | The administrator's attributes | `superuser=f createrole=t`. The bootstrap needs no SUPERUSER and no BYPASSRLS. |
+| 04 | The administrator's attributes | `superuser=f createrole=t`. The bootstrap needs no SUPERUSER and no BYPASSRLS. On staging the administrator also has CREATEDB, BYPASSRLS, REPLICATION and INHERIT (2026-12-16); the bootstrap does not depend on them. |
 | 05 | `createrole_self_grant` | Informational. Whatever it is, the bootstrap sets it to empty for its own transaction, so creating the roles never gives the administrator SET or INHERIT on them. |
 | 06 | `password_encryption` | `scram-sha-256` (the bootstrap passes SCRAM verifiers) |
 | 07–08 | Database owner; CREATE on the database | CREATE = `true` (the administrator creates schemas `app` and `identity_anchor`) |
 | 09–11 | Owner of `public`; USAGE and CREATE on it WITH GRANT OPTION | Both `true`. If not, the bootstrap stops at its assertions with "dinsii_migrator lacks USAGE and CREATE on schema public". |
 | 12 | The administrator's default privileges | Informational. The bootstrap revokes anything they grant on the anchor. |
 | 13–17 | Ownership of `auth`; REFERENCES on `auth.users`; the auth owner's USAGE | 16 = `true` (the anchor's foreign key) and 17 = `true` |
-| 18 | `log_statement` | Informational. With SCRAM verifiers, no plaintext password is ever logged. |
+| 18 | `log_statement` | **Needs a decision.** No plaintext password is ever logged, but with `ddl` or `all` the bootstrap's `CREATE ROLE … PASSWORD 'SCRAM-SHA-256$…'` statements, verifiers included, are. Setting passwords later with psql's `\password` does not avoid this: it still sends the verifier in an `ALTER ROLE` statement. Staging shows `ddl`: decision C4. |
 | 19–20 | Existing `dinsii*` roles; existing `app` and `identity_anchor` schemas | `none` on a first run |
 | 21–23 | Name clashes in `public`, all `public` tables, and foreign keys from `public` to `auth.users` | 21 = `none`. Anything in 21 makes migration 001 fail and roll back. 22 and 23 show whether the legacy attendance migrations were applied. |
-| 24 | Event triggers | Informational (Supabase's own triggers will also fire on Dinsii DDL) |
+| 24 | Event triggers | Informational (Supabase's own triggers will also fire on Dinsii DDL). The row does not show which function a trigger calls: check C2. |
 | 25 | Non-internal triggers on `auth.users`: name, enabled state, function, whether it is SECURITY DEFINER, its owner | `none` expected. A sign-up trigger (for example one that inserts into a `public.profiles` table) would fire on every new Supabase user and could collide with Dinsii's `profiles` and identity anchor; review it before the bootstrap. The anchor's own foreign-key triggers are internal and not listed. `MISSING` means there is no `auth.users`. |
-| 26 | Functions defined in schema `public`: signature, kind, owner, SECURITY DEFINER, owning extension | Informational. Dinsii defines no functions in `public` (its helpers live in `app`), so everything here belongs to someone else. A SECURITY DEFINER function here deserves a look. |
+| 26 | Functions defined in schema `public`: signature, kind, owner, SECURITY DEFINER, owning extension | Informational. Dinsii defines no functions in `public` (its helpers live in `app`), so everything here belongs to someone else. A SECURITY DEFINER function here deserves a look: check C1. |
 | 27 | Roles without CREATEROLE or SUPERUSER that can use the administrator's rights (by inheriting them, or by `SET ROLE` to a role that does) | **`none`**. This is exactly the bootstrap's ADMIN OPTION rule (section 3). Any name here means the bootstrap will refuse with `can use the ADMIN OPTION that postgres holds`; stop and decide before provisioning. Reports `n/a` on PostgreSQL 15 or older. |
 | 28 | Direct members of the administrator: name, ADMIN OPTION, CREATEROLE, SUPERUSER, grantor | Informational context for row 27. Members that are themselves CREATEROLE or SUPERUSER administrators are permitted. |
 | 29 | Existing memberships into or out of any `dinsii*` role | `none` on a first run. On a re-run, see the membership rules in section 3. |
-| 30 | `shared_preload_libraries` | Informational. On Supabase this normally includes `supautils`, which changes what the `postgres` role may do (for example role creation). `not visible or empty` is also acceptable. |
+| 30 | `shared_preload_libraries` | Informational. `supautils` changes what the `postgres` role may do (for example role creation), but it may be loaded through `session_preload_libraries` instead, so its absence here does not mean it is inactive: check C3. `not visible or empty` is also acceptable. |
+
+### Follow-up checks C1–C3 (read-only)
+
+The preflight shows owners and flags, not what a function does. Three more
+read-only checks settle rows 24, 26 and 30. Each is a hosted read and needs
+the same approval as the preflight; run them in the SQL Editor of the target
+project, as `postgres`.
+
+| Check | Query | Acceptable when |
+|---|---|---|
+| C1 | `SELECT p.proowner::regrole, p.prosecdef, p.proconfig, pg_get_functiondef(p.oid) FROM pg_proc p WHERE p.oid = 'public.rls_auto_enable()'::regprocedure;` | `search_path` is pinned in `proconfig` and every reference is qualified; it only enables RLS, never forces it; a failure on a table it does not own is caught, not raised. |
+| C2 | `SELECT evtname, evtevent, evtfoid::regprocedure, evttags, evtenabled FROM pg_event_trigger;` | Every trigger's function and tags are known, and none can block or re-grant on Dinsii's DDL. |
+| C3 | `SHOW session_preload_libraries;` | Records whether `supautils` is loaded per session. Its effect is still first tested by H3. |
+
+Staging results (2026-12-16) and their assessment are in
+`docs/db/staging-h1-assessment-2026-12-16.md`. Repeat C1 and C2 on the day
+of the migration run: the function and trigger belong to the platform and
+can change.
 
 ## 2. Emulation used by the tests and CI
 
