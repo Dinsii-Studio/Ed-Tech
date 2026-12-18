@@ -754,6 +754,10 @@ Open these URLs:
 - OpenAPI docs: <http://127.0.0.1:8000/docs>
 - OpenAPI JSON: <http://127.0.0.1:8000/openapi.json>
 
+The documentation routes (`/docs`, `/redoc`, `/openapi.json`) exist only when
+`DINSII_ENVIRONMENT=development` is set (`.env.example` sets it). In every other
+environment, and when the variable is not set at all, they answer 404.
+
 Example health response:
 
 ```json
@@ -1155,7 +1159,8 @@ Settings are read from environment variables prefixed with `DINSII_` and from
 | --- | --- | --- |
 | `DINSII_APP_NAME` | `Dinsii Studio API` | Service name shown in docs and health |
 | `DINSII_APP_VERSION` | `0.1.0` | Application version |
-| `DINSII_ENVIRONMENT` | `development` | `development`, `test`, `staging`, or `production` |
+| `DINSII_ENVIRONMENT` | `development` | `development`, `test`, `staging`, or `production`. **Set it explicitly in every deployment.** API docs are served only when it is set to `development` |
+| `DINSII_REQUEST_MAX_BYTES` | `10000000` | Largest accepted request body in bytes (1 to 100,000,000); larger bodies get 413 |
 | `DINSII_DEBUG` | `false` | Debug flag available to future code |
 | `DINSII_API_V1_PREFIX` | `/api/v1` | Versioned API mount path |
 | `DINSII_CORS_ORIGINS` | `http://localhost:3000` | Comma-separated allowed browser origins |

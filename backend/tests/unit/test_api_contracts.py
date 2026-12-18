@@ -350,6 +350,7 @@ def test_readyz_is_503_without_a_database(no_db_client: TestClient) -> None:
 
 
 def test_openapi_does_not_expose_unbuilt_write_routes(db_client: TestClient) -> None:
-    paths = db_client.get("/openapi.json").json()["paths"]
+    # The schema itself; /openapi.json is not served in the test environment.
+    paths = db_client.app.openapi()["paths"]
     assert "post" not in paths.get("/api/v1/parents/children", {})
     assert not any("child-login" in path or "onboarding" in path for path in paths)
