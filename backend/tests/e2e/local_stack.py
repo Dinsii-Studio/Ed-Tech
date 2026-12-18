@@ -58,7 +58,10 @@ def main() -> None:
 
         settings = Settings(
             _env_file=None,
-            environment="test",
+            # A local stack: development, so /docs and /openapi.json are served
+            # (cms/tests/e2e/cms_backend_flow.js checks both). Otherwise it
+            # behaves exactly like "test".
+            environment="development",
             cors_origins=[args.cors_origin],
             supabase_url="https://local-e2e.supabase.co",
             database_url_api=handle.api_url,
