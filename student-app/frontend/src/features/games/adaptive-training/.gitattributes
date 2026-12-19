@@ -1,0 +1,10 @@
+# Approved standalone game files: keep them byte-for-byte identical to the
+# QA-approved source (no line-ending conversion on checkout or commit).
+DINSII-Shape-Studio.html -text
+adaptive-engine.js -text
+adaptive-tests.cjs -text
+bee-coach.js -text
+guided-practice.js -text
+student-progress.js -text
+tutor-tour.js -text
+dinsii-logo.webp binary

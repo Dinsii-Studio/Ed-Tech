@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import test, { beforeEach } from 'node:test';
+import {
+  GAME_ART,
+  calmSounds,
+  cognitiveCategories,
+  cognitiveExtras,
+  searchGames,
+  searchSounds,
+  totalGames,
+} from '../src/features/games/cognitive-data.js';
+import { brainQuotes, titleDesignNames } from '../src/features/games/cognitive-brain.js';
+import {
+  getCognitiveView,
+  headerViewSlots,
+  onCognitiveViewChange,
+  resetCognitiveView,
+  setCognitiveView,
+} from '../src/features/games/cognitive-view.js';
+import { HEADER_MODES, headerModeFor } from '../src/shared/layouts/student-layout.js';
+
+beforeEach(() => resetCognitiveView());
+
+// Prototype counts; Memory gains Adaptive Training and retires Dual N-back (13 + 1 - 1).
+test('catalogue reproduces every prototype category in order with its game count', () => {
+  assert.deepEqual(cognitiveCategories.map(({ name, games }) => [name, games.length]), [
+    ['Mindfulness', 5],
+    ['Breathing exercises', 6],
+    ['Attention', 7],
+    ['Reasoning', 6],
+    ['Memory', 13],
+    ['Coordination', 6],
+    ['Visuospatial', 6],
+    ['Strategic', 5],
+    ['Math Games', 6],
+    ['Photographic Memory', 8],
+    ['Extras', 4],
+  ]);
+  assert.equal(totalGames(), 72);
+});
+
+test('every game has a name, art, colour and description, and SVG art ids resolve', () => {
+  for (const category of cognitiveCategories) {
+    assert.equal(category.colors.length, 2);
+    for (const game of category.games) {
+      assert.ok(game.name && game.description && game.color && game.art, game.name);
+      if (/^[a-z0-9]+$/.test(game.art)) assert.ok(GAME_ART[game.art], `${game.name} art ${game.art}`);
+    }
+  }
+  const ids = cognitiveCategories.flatMap(({ games }) => games.map(({ id }) => id));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('statuses: Memory sequence and Adaptive Training are playable, every other catalogue game is coming soon', () => {
+  const games = cognitiveCategories.flatMap(({ games }) => games);
+  assert.deepEqual(games.filter((game) => game.status === 'playable').map(({ id }) => id), ['memory--memory-sequence', 'memory--adaptive-training']);
+  assert.equal(games.filter((game) => game.status === 'coming-soon').length, 70);
+});
+
+test('mindfulness previews and the calm sound garden match the prototype', () => {
+  const previews = Object.fromEntries(cognitiveCategories[0].games.map(({ name, preview }) => [name, preview]));
+  assert.deepEqual(previews, { Meditation: 'bowl', Frequency: 'hz432', Fluid: 'drops', Drums: 'drums', Space: 'space' });
+  assert.equal(calmSounds.length, 11);
+  assert.ok(Object.values(previews).every((id) => calmSounds.some((sound) => sound.id === id)));
+  assert.deepEqual(Object.keys(cognitiveExtras).sort(), ['boost', 'habit', 'neuro']);
+});
+
+test('search ranks name matches first and finds categories, descriptions and sounds', () => {
+  assert.equal(searchGames('  ').length, 0);
+  assert.equal(searchGames('sudoku')[0].game.name, 'Sudoku');
+  assert.ok(searchGames('breathing').some(({ category }) => category.name === 'Breathing exercises'));
+  assert.ok(searchGames('checkmate').some(({ game }) => game.name === 'Chess'));
+  assert.equal(searchGames('zzzqqq').length, 0);
+  assert.deepEqual(searchSounds('rain').map(({ id }) => id), ['rain']);
+  assert.equal(searchSounds('r').length, 0);
+});
+
+test('brain mascot has its quotes and 15 title designs', () => {
+  assert.ok(brainQuotes.length >= 10);
+  assert.equal(titleDesignNames.length, 15);
+});
+
+test('header configuration per page', () => {
+  assert.equal(headerModeFor('/student/today'), 'learning');
+  assert.equal(headerModeFor('/student/learn'), 'learning');
+  assert.equal(headerModeFor('/student/cognitive'), 'cognitive');
+  for (const path of ['/student/ranks', '/student/progress', '/student/shop']) assert.equal(headerModeFor(path), null);
+  assert.equal(headerModeFor('/student/profile'), 'learning');
+  assert.equal(headerModeFor('/student/cognitive/memory-sequence'), null);
+  assert.equal(headerModeFor('/student/cognitive/adaptive-training'), null);
+  assert.equal(Object.keys(HEADER_MODES).length, 8);
+});
+
+test('cognitive view selectors show Neurobic + Habits and always offer a way back', () => {
+  assert.equal(getCognitiveView(), 'games');
+  assert.deepEqual(headerViewSlots(), ['neuro', 'habit']);
+  const seen = [];
+  onCognitiveViewChange((view, previous) => seen.push([previous, view]));
+  assert.equal(setCognitiveView('neuro'), true);
+  assert.deepEqual(headerViewSlots(), ['games', 'habit']);
+  assert.equal(setCognitiveView('neuro'), false);
+  setCognitiveView('habit');
+  assert.deepEqual(headerViewSlots(), ['neuro', 'games']);
+  assert.deepEqual(seen, [['games', 'neuro'], ['neuro', 'habit']]);
+  assert.throws(() => setCognitiveView('chapters'), RangeError);
+});

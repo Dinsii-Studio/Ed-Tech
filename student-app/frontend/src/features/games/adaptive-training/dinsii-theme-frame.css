@@ -1,0 +1,76 @@
+/*
+ * Dinsii Student App theme for the Adaptive Training gameplay frame: the
+ * document the game writes into iframe#training for real rounds and guided
+ * practice (board, Position/Sound controls, progress, pause dialog, practice
+ * summary and the Bee coach status panel).
+ *
+ * ../adaptive-training-page.js inserts this as a <style> after the game's own
+ * styles when the game sets the frame's srcdoc. It is inlined (no @import or
+ * url()), so the frame never waits on the network before its round starts.
+ * Presentation only: colours, type, surfaces, borders, radii and shadows.
+ * Sizes, layout, timings and interactions stay as the game defines them.
+ */
+:root {
+  --purple: #0b4a9e;  /* used by the summary score */
+  --mint: #ffe9dc;    /* Sound control */
+  --line: #cfdfe6;
+  color: #0b2f5e;
+  background: #eef8ff;
+  font-family: 'Nunito Sans', system-ui, sans-serif;
+}
+
+body {
+  background:
+    radial-gradient(60% 40% at 15% 0, #d6f1ff, transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, #fff3c4, transparent 70%),
+    #eef8ff;
+}
+
+header { border-bottom-color: var(--line); background: rgb(255 255 255 / 62%); }
+.brand { color: #0b4a9e; font-family: Quicksand, 'Nunito Sans', system-ui, sans-serif; letter-spacing: 0.02em; }
+.edition { color: #4a5a64; }
+
+.card { border-color: var(--line); box-shadow: 0 14px 40px rgb(11 74 158 / 12%); }
+h1, h2 { color: #0b4a9e; font-family: Quicksand, 'Nunito Sans', system-ui, sans-serif; font-weight: 700; letter-spacing: -0.02em; }
+p { color: #4a5a64; }
+.level { color: #0b4a9e; background: #dff1ff; box-shadow: inset 0 0 0 1px #b9dcf5; font-family: Quicksand, 'Nunito Sans', system-ui, sans-serif; }
+.row { color: #4a5a64; }
+
+/* progress */
+.track { background: #e6f0f7; }
+.track i { background: linear-gradient(90deg, #2bb8ff, #5b6cff); }
+
+/* board */
+.board { background: #e6f0f7; }
+.tile { background: #fff; border-color: #cfdfe6; }
+.tile.on { background: #0b4a9e; border-color: #083a7d; box-shadow: inset 0 -4px #083a7d; }
+.tile.on::after { background: #d6f1ff; }
+
+/* buttons */
+button:focus-visible { outline-color: #2bb8ff; }
+.quiet { color: #0b4a9e; }
+.quiet:hover { background: #eef8ff; }
+.match { color: #0b4a9e; background: #dff1ff; border-bottom-color: #a9d4f5; font-family: Quicksand, 'Nunito Sans', system-ui, sans-serif; }
+.match.sound { color: #7a3410; background: var(--mint); border-color: #ffc29e; }
+.primary {
+  color: #fff;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #e2561a, #c4501b);
+  box-shadow: 0 4px 0 #9a3a10, 0 10px 20px rgb(255 122 61 / 26%);
+  font-family: Quicksand, 'Nunito Sans', system-ui, sans-serif;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 15%);
+}
+.primary:active { transform: translateY(3px); box-shadow: 0 1px 0 #9a3a10; }
+
+/* status and cue text */
+.cue { color: #4a5a64; }
+.status { color: #0b2f5e; }
+
+/* pause dialog */
+dialog { color: #0b2f5e; border-color: var(--line); box-shadow: 0 20px 50px -12px rgb(11 74 158 / 35%); }
+dialog::backdrop { background: rgb(7 38 80 / 45%); }
+
+/* guided practice (Bee coach status panel and highlights) */
+.guided .status { color: #0b2f5e; background: #eef8ff; box-shadow: inset 0 0 0 1px #cfe6f7; }
+.guided .lit { outline-color: #ff7a3d; }
+.guided .match.lit::before { border-top-color: #ff7a3d; }

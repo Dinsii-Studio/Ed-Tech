@@ -148,7 +148,9 @@ test('shop totals handle deals, diamonds and delivery fees', () => {
 test('cognitive search matches game names and categories', () => {
   assert.equal(searchGames('').length, 0);
   assert.ok(searchGames('memory').every(({ category, game }) => `${category.name} ${game.name} ${game.description}`.toLowerCase().includes('memory')));
-  assert.ok(cognitiveCategories.some(({ games }) => games.some((game) => game.questions)));
+  // The prototype marks every catalogue game as coming soon; Memory sequence and Adaptive Training are now playable.
+  const playable = new Set(['Memory sequence', 'Adaptive Training']);
+  assert.ok(cognitiveCategories.every(({ games }) => games.every((game) => game.status === (playable.has(game.name) ? 'playable' : 'coming-soon'))));
 });
 
 test('progress totals and subscription prices are consistent', () => {

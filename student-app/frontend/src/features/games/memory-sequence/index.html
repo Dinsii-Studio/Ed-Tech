@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f2f1fb">
+<meta name="description" content="DINSII Memory Sequence. Watch the tiles and repeat the pattern.">
+<title>Memory Sequence · DINSII</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="sequence.css?v=bee-react9"><script src="sequence.js?v=bee-react10" defer></script>
+<noscript><style>#splash{display:none!important}</style></noscript>
+</head><body>
+<section id="splash" class="splash" aria-label="DINSII Memory Sequence opening screen">
+ <div class="splash-face">
+  <div class="splash-orbit" aria-hidden="true">
+   <svg viewBox="0 0 160 160"><path d="M80 21 21 80 80 139 139 80Z" fill="none" stroke="#9f8ec5" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 7"/><path d="M80 62C83 74 89 77 98 80 89 83 83 86 80 98 77 86 71 83 62 80 71 77 77 74 80 62Z" fill="#d9c7f5"/></svg>
+   <span class="splash-north">≋</span><span class="splash-west">✦</span><span class="splash-east">⌁</span><span class="splash-south">◎</span>
+  </div>
+  <p class="splash-brand">DINSII</p>
+  <p class="splash-name">Memory Sequence</p>
+  <p class="splash-line">Watch. Remember. Repeat.</p>
+ </div>
+</section>
+<main id="gameApp">
+<header><div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>DINSII</div><h1>Memory Sequence</h1><p>Watch which tiles light up. Tap them back in order.</p></header>
+<nav class="game-nav" aria-label="Memory Sequence screens"><button type="button" id="playTab" aria-current="page">Play</button><button type="button" id="statsTab">Stats</button><button type="button" id="helpTab" aria-haspopup="dialog">How to play</button></nav>
+<section id="playView" aria-label="Play Memory Sequence">
+<div class="scores" aria-label="Scores"><div><span>Score</span><strong id="score">0</strong></div><div><span>Best</span><strong id="best">0</strong></div></div>
+<div class="card">
+<p class="status" id="status" role="status" aria-live="polite" aria-atomic="true">Ready when you are</p>
+<section class="pads" aria-label="Four pattern tiles">
+<svg class="orbit-guide" viewBox="0 0 360 270" preserveAspectRatio="none" aria-hidden="true">
+ <path class="orbit-edge" d="M180 47 60 135 180 223 300 135Z"/>
+ <path class="orbit-cross" d="M180 111c2 12 8 19 18 24-10 4-16 11-18 24-2-13-8-20-18-24 10-5 16-12 18-24Z"/>
+ <path class="orbit-tiny" d="M104 34v12m-6-6h12M270 217v12m-6-6h12M76 218v8m-4-4h8"/>
+ <circle cx="263" cy="42" r="4"/><circle cx="95" cy="198" r="2"/><circle cx="291" cy="188" r="2"/>
+</svg>
+<button class="pad wave" type="button" data-pad="0" aria-label="Wave tile" aria-keyshortcuts="1" disabled><span class="sigil" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M3 12c4.5 0 4.5-4 8.5-4s4.5 4 8.5 4 4.5-4 9-4"/><path d="M3 20c4.5 0 4.5-4 8.5-4s4.5 4 8.5 4 4.5-4 9-4"/></svg></span><span aria-hidden="true" class="tile-label">Wave</span><kbd aria-hidden="true">1</kbd></button>
+<button class="pad spark" type="button" data-pad="1" aria-label="Spark tile" aria-keyshortcuts="2" disabled><span class="sigil" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 3l3.7 9.3L29 16l-9.3 3.7L16 29l-3.7-9.3L3 16l9.3-3.7z"/></svg></span><span aria-hidden="true" class="tile-label">Spark</span><kbd aria-hidden="true">2</kbd></button>
+<button class="pad steps" type="button" data-pad="2" aria-label="Steps tile" aria-keyshortcuts="3" disabled><span class="sigil" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 26h7v-7h8v-7h9V5M4 26V18m15-6V5"/></svg></span><span aria-hidden="true" class="tile-label">Steps</span><kbd aria-hidden="true">3</kbd></button>
+<button class="pad orbit" type="button" data-pad="3" aria-label="Orbit tile" aria-keyshortcuts="4" disabled><span class="sigil" aria-hidden="true"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="7"/><g class="orbit-loop"><ellipse cx="16" cy="16" rx="14" ry="7" transform="rotate(-25 16 16)"/></g></svg></span><span aria-hidden="true" class="tile-label">Orbit</span><kbd aria-hidden="true">4</kbd></button>
+</section>
+<button type="button" id="start" class="start">Start</button>
+</div>
+<footer><span id="startHint" class="start-hint"></span><button class="sound" type="button" id="sound" aria-pressed="false"><span aria-hidden="true">♫</span> <span id="soundText">Sound off</span></button></footer>
+</section>
+<section id="statsView" class="stats-view" aria-labelledby="statsHeading" hidden>
+  <div class="stats-title"><div><h2 id="statsHeading" tabindex="-1">Your stats</h2><p>See what you remembered and how much you played.</p></div><span id="statsLevel" class="level-chip"></span></div>
+  <div class="stats-source"><button id="demoToggle" type="button" aria-pressed="false">Show sample data</button><span id="demoLabel" hidden>Example scores only</span></div>
+  <div class="periods" role="group" aria-label="Stats period"><button type="button" data-period="today" aria-pressed="true">Today</button><button type="button" data-period="week" aria-pressed="false">This week</button><button type="button" data-period="all" aria-pressed="false">All time</button><button type="button" data-period="pick" aria-pressed="false">Pick dates</button></div>
+  <div id="periodInput" class="period-input" hidden>
+    <label for="periodKind">Show <select id="periodKind"><option value="week">A week</option><option value="month">A month</option></select></label>
+    <label for="periodDate">Pick any day <input type="date" id="periodDate" aria-describedby="periodGuide"></label>
+    <p id="periodGuide">The full week or month containing this date is shown.</p>
+  </div>
+  <p id="statsRange" class="stats-range" aria-live="polite"></p>
+  <dl class="summary"><div><dt>Games</dt><dd id="statGames">0</dd></div><div><dt>Best pattern</dt><dd id="statBest">—</dd></div><div><dt>Avg. tiles</dt><dd id="statAvg">—</dd></div></dl>
+  <section class="trend" aria-labelledby="chartTitle">
+ <div class="trend-switch" role="group" aria-label="Chart to show"><button type="button" data-metric="pattern" aria-pressed="true">Tiles</button><button type="button" data-metric="activity" aria-pressed="false">Games</button><button type="button" data-metric="time" aria-pressed="false">Time</button><button type="button" data-metric="overview" aria-pressed="false">Overview</button></div>
+ <h3 id="chartTitle">Your pattern length</h3>
+ <p id="barDetails" class="bar-details" aria-live="polite"></p>
+ <div id="chartFrame" class="chart-frame" hidden>
+   <div id="chartAxis" class="chart-axis" aria-hidden="true"></div>
+   <div class="chart" id="statsChart" role="group" aria-labelledby="chartTitle"></div>
+ </div>
+ <div id="extraChart" hidden></div>
+ <p id="chartScrollNote" class="chart-scroll-note" hidden>Swipe the chart to see more dates.</p>
+ </section>
+  <section class="attempts" aria-labelledby="attemptsTitle"><h3 id="attemptsTitle">Game history</h3><ol id="statsHistory"></ol><p id="historyEmpty" hidden>No games during this period.</p><button id="moreHistory" type="button" hidden>Show more games</button></section>
+  <p id="statsNote" class="stats-note">History is saved on this browser. It doesn’t sync across devices.</p>
+</section>
+</main>
+<dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourCopy">
+  <span id="tourStep" class="tour-step">QUICK GUIDE</span>
+  <h2 id="tourTitle" tabindex="-1">How to play</h2>
+  <p id="tourCopy">Watch the tiles light up, then tap them in the same order. Get it right and the pattern grows by one tile.</p>
+  <div id="tourTiles" class="tour-tiles" role="group" aria-label="Practice tiles" hidden></div>
+  <p id="tourStatus" role="status" aria-live="polite">Practice won’t count toward your stats.</p>
+  <div class="tour-actions">
+    <button type="button" id="openTutor" class="start" autofocus>Start tutor</button>
+    <button type="button" id="tourNext" class="start">Quick practice</button>
+    <button type="button" id="tourClose" class="guide-close">Back to game</button>
+  </div>
+</dialog>
+<section id="beeGuide" aria-labelledby="beeTitle" hidden>
+  <div id="beeSpot" aria-hidden="true"></div>
+  <svg id="beePointer" aria-hidden="true" width="100%" height="100%"><defs><marker id="beeHead" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1L7 4L1 7" fill="none" stroke="#36234e" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker></defs><line id="beeLine" stroke="#36234e" stroke-width="2.5" marker-end="url(#beeHead)" stroke-linecap="round"/></svg>
+  <div id="beeFlight" data-mood="welcome" aria-hidden="true">
+    <div class="bee-flight-shadow"></div>
+    <div class="bee-hover"><div class="bee-gesture">
+      <svg class="bee-mascot" viewBox="0 0 112 94">
+        <defs>
+          <radialGradient id="beeGold" cx=".31" cy=".25" r=".78"><stop stop-color="#ffe9a0"/><stop offset=".48" stop-color="#ffcc58"/><stop offset="1" stop-color="#d78425"/></radialGradient>
+          <radialGradient id="beeChest" cx=".34" cy=".29" r=".8"><stop stop-color="#b77939"/><stop offset=".66" stop-color="#664325"/><stop offset="1" stop-color="#3b2b29"/></radialGradient>
+          <linearGradient id="beeGlass" x1="0" x2=".9" y1="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f6fcff" stop-opacity=".97"/><stop offset=".55" stop-color="#e9f1ff" stop-opacity=".83"/><stop offset="1" stop-color="#b7aee7" stop-opacity=".83"/></linearGradient>
+          <clipPath id="beeAbdomen"><path d="M56 42C45 32 29 38 19 51c-5 7-8 15-10 24 10 3 25 5 37-3 12-8 18-20 10-30z"/></clipPath>
+        </defs>
+        <g class="bee-feather far" stroke="#746996" stroke-width="1.45" stroke-linejoin="round">
+          <path d="M56 49C52 37 59 15 73 10 85 6 90 15 85 24 79 35 70 42 56 49Z" fill="url(#beeGlass)"/>
+          <path d="M60 44q11-13 21-27m-14 17 3-13m4 11 9-10" fill="none" opacity=".65"/>
+        </g>
+        <g stroke="#492f26" stroke-width="2.8" stroke-linecap="round" fill="none">
+          <path d="m66 60-3 13 9 7m-15-15-6 11 4 7m18-28 5 11 7 2"/>
+
+        </g>
+        <g class="bee-feelers" fill="#3a2827" stroke="#492f26" stroke-width="2.2" stroke-linecap="round">
+          <path d="M81 34q-1-13-8-16m16 16q7-11 12-10" fill="none"/>
+          <circle cx="73" cy="18" r="2.1"/><circle cx="101" cy="24" r="2.1"/>
+        </g>
+        <path d="M56 42C45 32 29 38 19 51c-5 7-8 15-10 24 10 3 25 5 37-3 12-8 18-20 10-30z" fill="url(#beeGold)" stroke="#432b26" stroke-width="2.1"/>
+        <g clip-path="url(#beeAbdomen)" stroke="#412f31" stroke-width="10" fill="none"><path d="M21 49q-3 18 14 33m1-44q-5 20 16 36m-1-43q-3 13 13 28"/></g>
+        <path d="M27 47q5-5 11-5m0 30 6-3" fill="none" stroke="#fff2be" stroke-opacity=".64" stroke-width="2" stroke-linecap="round"/>
+        <ellipse cx="61" cy="51" rx="17" ry="16" transform="rotate(-22 61 51)" fill="url(#beeChest)" stroke="#432b26" stroke-width="2.1"/>
+        <path d="m53 39-2-4m8 3-1-5m6 4 2-4m-13 26-5 3m8 0-3 5" fill="none" stroke="#9d6639" stroke-width="1.35" stroke-linecap="round"/>
+        <g class="bee-feather near" stroke="#746996" stroke-width="1.35" stroke-linejoin="round">
+          <path d="M56 47C40 48 18 39 12 26 6 11 22 8 36 18 47 26 55 38 56 47Z" fill="url(#beeGlass)"/>
+          <path d="M53 44Q34 33 20 17m22 21-16-4m10-3-3-11m-8 6-9-4" fill="none" opacity=".69"/>
+        </g>
+        <ellipse cx="82" cy="46" rx="17" ry="16" transform="rotate(-15 82 46)" fill="url(#beeGold)" stroke="#432b26" stroke-width="2.1"/>
+        <path d="M72 37q4-4 9-4" fill="none" stroke="#fff2bf" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="72.5" cy="51" r="3" fill="#ed8c59" opacity=".76"/>
+        <circle cx="94" cy="50" r="2.2" fill="#ed8c59" opacity=".73"/>
+        <g class="bee-eyes" fill="#382531">
+          <g class="bee-face" data-face="welcome teach prompt retry">
+            <ellipse cx="79" cy="44.4" rx="3.5" ry="4.8"/><ellipse cx="89" cy="43.6" rx="3.6" ry="4.95"/>
+            <circle cx="80" cy="42.5" r="1.22" fill="#fff8e8"/><circle cx="90" cy="41.7" r="1.25" fill="#fff8e8"/>
+          </g>
+          <g class="bee-face" data-face="watch">
+            <ellipse cx="79.8" cy="44.6" rx="3.5" ry="4.9"/><ellipse cx="90.4" cy="44" rx="3.58" ry="5.1"/>
+            <circle cx="81" cy="43" r="1.14" fill="#fff8e8"/><circle cx="91.5" cy="42.3" r="1.16" fill="#fff8e8"/>
+          </g>
+          <path class="bee-face" data-face="right cheer finish" d="M75.3 45q3.4-5.5 7.2-.6m3.4-.9q3.9-5.7 7.6-.5" fill="none" stroke="#382531" stroke-width="1.85" stroke-linecap="round"/>
+        </g>
+        <g fill="none" stroke="#503126" stroke-width="1.35" stroke-linecap="round">
+          <path class="bee-face" data-face="welcome prompt" d="M75 37.6q2.3-2.8 5.5-1.7m5.1-.6q3.5-2.7 6.9-.1"/>
+          <path class="bee-face" data-face="teach" d="M75.5 38.5q2-1.9 5.1-1.2m5.3-.6q3.5-2.9 6.6-1.1"/>
+          <path class="bee-face" data-face="watch" d="m76 37.9 5.6 1.2m4.8-.4 5.5-2.4"/>
+          <path class="bee-face" data-face="retry" d="M75.4 38.1q3 0 5.4-2.9m4.7-.4q2.1 2.5 6.1 2.4"/>
+          <path class="bee-face" data-face="right cheer finish" d="M75.6 37.2q2.2-2.5 5.2-1.4m5.4-.8q2.7-2.2 6.2-.9"/>
+        </g>
+        <g stroke="#503126" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+          <path class="bee-face bee-smile" data-face="welcome teach prompt finish" d="M80.8 52.1q4 4.5 8-1.2" fill="none"/>
+          <ellipse class="bee-talk" cx="85.2" cy="52.4" rx="3.2" ry="2.85" fill="#67362d"/>
+          <ellipse class="bee-face" data-face="watch" cx="85.8" cy="52.3" rx="1.8" ry="2.05" fill="#67362d"/>
+          <path class="bee-face" data-face="retry" d="M81.5 53.3q3.2 2.8 6.7-.4" fill="none"/>
+          <path class="bee-face" data-face="right cheer" d="M79.8 50.8q4.7 2.9 10.6-1.1-1.9 7.3-6.1 7.3-3.1 0-4.5-6.2Z" fill="#753a35"/>
+          <path class="bee-face" data-face="right cheer" d="M83.1 55.3q2.2-1.8 4.1-.9" fill="none" stroke="#f5987d"/>
+        </g>
+        <g class="bee-joy" fill="#ffe893" stroke="#9a692a" stroke-width="1">
+          <path d="M100 35q1.4-4.6 3.1 0 4.6 1.4 0 3.1-1.7 4.6-3.1 0-4.6-1.7 0-3.1Z"/>
+          <path d="M92 18q1-3.3 2 0 3.4 1 0 2-1 3.3-2 0-3.4-1 0-2Z"/>
+        </g>
+      </svg>
+    </div></div>
+  </div>
+  <div id="beeCard">
+    <div class="bee-header">
+      <span class="bee-badge" aria-hidden="true">✦</span>
+      <strong>Honey Bee</strong><span id="beeCount" aria-live="polite"></span>
+    </div>
+    <h2 id="beeTitle" tabindex="-1"></h2>
+    <p id="beeCopy" aria-live="polite"></p>
+    <div class="bee-actions"><button id="beeExit" type="button" class="guide-close">Exit tour</button><button id="beeBack" type="button" class="guide-close">Back</button><button id="beeNext" type="button" class="start">Next</button></div>
+  </div>
+</section>
+</body></html>

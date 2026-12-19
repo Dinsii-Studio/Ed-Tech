@@ -1,0 +1,150 @@
+@import url('https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@600;700;800&family=Quicksand:wght@600;700&display=swap');
+/*
+ * Dinsii Student App theme for the Adaptive Training game document
+ * (DINSII-Shape-Studio.html: splash, home, about, stats, results, settings
+ * dialog, tutor tour and its Bee coach box).
+ *
+ * Added at runtime by ../adaptive-training-page.js as the last <style> of the
+ * game document, so it only ever applies inside the game iframe and never
+ * reaches other Student App pages. Presentation only: colours, type, surfaces,
+ * borders, radii and shadows. Layout, sizes, timings and interactions stay as
+ * the standalone game defines them.
+ *
+ * Tokens come from the login page (src/features/auth/login-ui.html) and the
+ * student theme (src/shared/styles/student-theme.css).
+ */
+:root {
+  --dn-bg1: #d6f1ff;      /* login --bg1 */
+  --dn-bg2: #fff3c4;      /* login --bg2 */
+  --dn-base: #eef8ff;     /* auth flow page base */
+  --dn-fill: #e6f0f7;     /* login --fill */
+  --dn-line: #cfdfe6;     /* login --bd */
+  --dn-navy: #0b4a9e;     /* login --hd */
+  --dn-ink: #0b2f5e;      /* student --ink */
+  --dn-text: #07262b;     /* login --tx */
+  --dn-muted: #4a5a64;    /* login --mut */
+  --dn-sky: #2bb8ff;      /* login --pri */
+  --dn-sky-2: #5b6cff;    /* login --pri2 */
+  --dn-orange: #ff7a3d;   /* login --org */
+  --dn-cta: linear-gradient(135deg, #e2561a, #c4501b); /* login .cta, deepened for white-text contrast */
+  --dn-cta-lip: #9a3a10;
+  --dn-shadow: 0 10px 30px rgb(11 74 158 / 12%);
+  --dn-head: Quicksand, 'Nunito Sans', system-ui, sans-serif;
+  --dn-body: 'Nunito Sans', system-ui, sans-serif;
+  font-family: var(--dn-body);
+  color-scheme: light;
+}
+
+body,
+body[data-theme] {
+  --bg: var(--dn-base);
+  --surface: #fff;
+  --ink: var(--dn-ink);
+  --muted: var(--dn-muted);
+  --line: var(--dn-line);
+  --accent: var(--dn-navy);
+  --on: #fff;
+  --radius: 24px;
+  --display: var(--dn-head);
+  color: var(--dn-ink);
+  background:
+    radial-gradient(60% 40% at 15% 0, var(--dn-bg1), transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, var(--dn-bg2), transparent 70%),
+    var(--dn-base);
+  background-attachment: fixed;
+}
+
+/* ---------- type ---------- */
+h1, h2, h3 { color: var(--dn-navy); font-family: var(--dn-head); font-weight: 700; letter-spacing: -0.02em; }
+.intro h1, .hero h1, .screenhead h1 { font-weight: 700; letter-spacing: -0.03em; }
+p { color: var(--dn-muted); }
+.eyebrow, .micro { font-family: var(--dn-head); font-weight: 700; letter-spacing: 0.08em; color: var(--dn-navy); }
+.metrics b, .ds-metric strong { color: var(--dn-ink); font-family: var(--dn-head); }
+.metrics span { color: var(--dn-muted); }
+
+/* ---------- top bar ---------- */
+#top { border-bottom: 1px solid var(--dn-line); background: rgb(255 255 255 / 62%); backdrop-filter: blur(10px); }
+.wordmark { color: var(--dn-navy); font-family: var(--dn-head); letter-spacing: 0.02em; }
+.brandline { color: var(--dn-muted); border-left-color: var(--dn-line); }
+.xp-tag { color: #8a4b00; background: var(--dn-bg2); box-shadow: inset 0 0 0 1px #ffd98a; font-family: var(--dn-head); }
+.studiohead::before { background: var(--dn-sky); }
+
+/* ---------- buttons ---------- */
+button, select {
+  color: var(--dn-navy);
+  border: 1px solid var(--dn-line);
+  background: #fff;
+  font-family: var(--dn-body);
+  font-weight: 700;
+}
+body[data-theme] button { border-radius: 16px; }
+button:hover { border-color: var(--dn-sky); }
+button:focus-visible, select:focus-visible, summary:focus-visible, a:focus-visible, input:focus-visible,
+.ds :is(button, select):focus-visible { outline: 3px solid var(--dn-sky); outline-offset: 3px; }
+button.active, .ds button[aria-pressed=true] { color: #fff; background: var(--dn-navy); border-color: var(--dn-navy); box-shadow: none; }
+body[data-theme] button.primary {
+  color: #fff;
+  border: 0;
+  border-radius: 999px;
+  background: var(--dn-cta);
+  box-shadow: 0 4px 0 var(--dn-cta-lip), 0 10px 20px rgb(255 122 61 / 28%);
+  font-family: var(--dn-head);
+  text-shadow: 0 1px 0 rgb(0 0 0 / 15%);
+}
+body[data-theme] button.primary:hover { filter: brightness(1.05); }
+body[data-theme] button.primary:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--dn-cta-lip); }
+input[type=checkbox] { accent-color: var(--dn-navy); }
+
+/* ---------- surfaces ---------- */
+.panel, .ds-chart, .ds-compare, .ds-insight, .ds-empty, .ds-result-hero {
+  background: #fff;
+  border: 1px solid var(--dn-line);
+  box-shadow: var(--dn-shadow);
+}
+.ds-result-hero { background: linear-gradient(135deg, #fff, #f3faff); }
+body[data-theme] .ds-metric { border-color: var(--dn-line); }
+body[data-theme] .ds-metric:nth-child(odd) { background: #f3faff; }
+.feedback { background: var(--dn-base); }
+.historyRow { border-bottom-color: var(--dn-line); }
+.progress { background: var(--dn-fill); }
+
+/* ---------- home ---------- */
+/* The home card keeps its illustration, recoloured to the app's blues. */
+.homegrid.playHome {
+  --cover: var(--dn-bg1) !important;
+  --poster-ink: var(--dn-ink) !important;
+  --art: url('dinsii-shape-art.svg') !important;
+}
+.playHome .hero { border-color: var(--dn-line); box-shadow: var(--dn-shadow); }
+.playHome .hero h1 { color: var(--dn-navy); }
+.playHome .links button { color: var(--dn-navy); background: #e3f4ff; border-color: #b9dcf5; }
+.playHome .links button:nth-child(2) { background: var(--dn-bg2); border-color: #ffe08a; }
+.playHome .links button:nth-child(3) { background: #ffe9dc; border-color: #ffc9a8; }
+
+/* ---------- about: example boards ---------- */
+.cell { background: #f3faff; border-color: var(--dn-line); }
+body[data-theme] .cell { box-shadow: 0 3px 0 var(--dn-line); }
+.cell.on { color: #fff; background: var(--dn-navy); border-color: var(--dn-navy); }
+
+/* ---------- splash ---------- */
+.splash .wordmark { color: var(--dn-navy); }
+.splash .shapeArt img { content: url('dinsii-shape-art.svg'); }
+.shapeArt { box-shadow: 0 14px 36px rgb(11 74 158 / 18%); }
+.launchLine { background: var(--dn-fill); }
+.launchLine::before { background: var(--dn-cta); }
+
+/* ---------- dialogs ---------- */
+dialog { color: var(--dn-ink); border-color: var(--dn-line); box-shadow: 0 20px 50px -12px rgb(11 74 158 / 35%); }
+dialog::backdrop { background: rgb(7 38 80 / 45%); }
+
+/* ---------- tutor tour + Bee coach box ---------- */
+.showGuide .spotlight {
+  outline-color: var(--dn-sky);
+  box-shadow: 0 0 0 200vmax rgb(7 38 80 / 58%);
+  color: var(--dn-ink);
+  background: #fff;
+}
+.guideBox { border: 1px solid var(--dn-line); box-shadow: 0 20px 50px -12px rgb(11 74 158 / 40%); }
+.guideBox small { color: #b4501b; font-family: var(--dn-head); }
+.guideBox h2 { color: var(--dn-navy); }
+.guideBox .skipIntro { color: var(--dn-navy); background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; }
