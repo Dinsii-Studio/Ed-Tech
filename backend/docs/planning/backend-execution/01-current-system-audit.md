@@ -58,7 +58,9 @@ The development database was **not** queried in this pass. Its last verified sta
 | Migrations | `db/migrations/001–004_*.sql`, `db/seed/development_seed.sql` | **Archive. Never apply** (decision N-05) |
 | Tests | 406 offline (≈100 product, ≈306 harness safety); 4 gated integration tests | Keep the JWT/config tests. Archive the PostgREST, attendance and harness tests. |
 | CI / deployment | None: no remote, no workflow, no Dockerfile | Build (02, 06) |
-| Dependencies | `pyproject.toml`: `httpx2` (provenance unverified), no SQLAlchemy/asyncpg/Alembic/mypy, no lockfile | Replace `httpx2` with `httpx`; add the Manual Day 1 stack; lock |
+| Dependencies | `pyproject.toml`: `httpx2` (provenance unverified at the time of this audit; verified 18 Dec 2026, see the update below), no SQLAlchemy/asyncpg/Alembic/mypy, no lockfile | **Keep** `httpx2>=2.17,<3.0` (decision 18 Dec 2026; replaces the earlier "replace `httpx2` with `httpx`"); add the Manual Day 1 stack; lockfile policy still to be decided |
+
+**Update 18 Dec 2026: B01 HTTP dependency decision.** The earlier recommendation to replace `httpx2` with `httpx` is withdrawn; `httpx2>=2.17,<3.0` is retained. `httpx2` is published on PyPI by the Pydantic organisation, with signed provenance from `github.com/pydantic/httpx2`, as a continuation of HTTPX. Starlette's test client (used through FastAPI's `TestClient`; Starlette 1.10.0 in the verified environment) imports `httpx2` first; with only `httpx` installed it falls back to it and raises a deprecation warning. The 15 PostgREST repository tests (`tests/test_postgrest_repository.py`) pass with `httpx2` 2.18.1. This settles only the HTTP-dependency part of B01 and does not by itself complete B01. No lockfile exists yet; the dependency-locking policy (tool, format, update process) is still to be decided.
 
 ### 2.2 Technically incorrect or insecure (relative to the agreed architecture)
 
@@ -164,5 +166,5 @@ Status codes:
 |---|---|
 | **Reuse** | JWT verifier; config and URL validation; app-factory pattern; ruff config; unit-test style with fakes; CMS visual shell and completeness-check UI logic; student app visuals, learn path, quiz and onboarding screens |
 | **Archive** (tag `archive/attendance-postgrest-v0`, then remove from `main` in one reviewed PR) | `app/db/postgrest.py`, `app/db/protocols.py`, `app/db/models.py`, `app/services/attendance.py`, attendance/batches/organizations routes and schemas, `db/migrations/001–004`, `db/seed/`, harness-safety and PostgREST tests; Stage 3D runner in `%TEMP%` |
-| **Refactor before new work** | Layout to Manual §7.2; errors → RFC 9457; health → `/healthz`, `/readyz`; CORS; F-12; dependencies (`httpx`, SQLAlchemy async, asyncpg, Alembic, mypy, pytest-asyncio) |
+| **Refactor before new work** | Layout to Manual §7.2; errors → RFC 9457; health → `/healthz`, `/readyz`; CORS; F-12; dependencies (keep `httpx2`, see the §2.1 update of 18 Dec 2026; SQLAlchemy async, asyncpg, Alembic, mypy, pytest-asyncio) |
 | **Duplicated / competing** | 4 CMS variants (D-04); 3 copies of the student ZIP (identical content); role taxonomies (backend owner/admin/teacher…, CMS content-manager/super-admin/admin-mentor; canonical list = Blueprint §14.2) |
