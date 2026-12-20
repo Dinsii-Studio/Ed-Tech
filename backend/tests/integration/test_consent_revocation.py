@@ -31,6 +31,18 @@ def test_repair_and_irreversible_downgrade(fresh_database):
     async def corrupt():
         async with connect(db.admin_url) as c:
             await c.execute(WITHDRAW, w.consent_a)
+            # Legacy timestamps suggest renewal but cannot establish event order.
+            await c.execute(
+                "UPDATE consent_documents SET status='published' WHERE id=$1", w.terms_v2_draft
+            )
+            await c.execute(
+                """INSERT INTO consents(student_id,consent_document_id,given_by,
+                verification_method,given_at)
+                VALUES ($1,$2,$3,'staff_verified',clock_timestamp())""",
+                w.student_a,
+                w.terms_v2_draft,
+                w.parent_a,
+            )
             await c.execute(ACTIVATE, w.student_p)
             assert await c.fetchval(STATUS, w.student_a) == "active"
 
@@ -127,14 +139,11 @@ async def test_racing_activation(family, withdraw_first):
         async with a.transaction():
             await a.execute(*first)
             waiter = asyncio.create_task(b.execute(*second))
-            for _ in range(100):
-                if await a.fetchval(
+            async with asyncio.timeout(5):
+                while not await a.fetchval(
                     "SELECT pg_backend_pid()=ANY(pg_blocking_pids($1))", b.get_server_pid()
                 ):
-                    break
-                await asyncio.sleep(0.01)
-            else:
-                pytest.fail("concurrent writer did not block")
+                    assert not waiter.done()
         if withdraw_first:
             with pytest.raises(asyncpg.CheckViolationError):
                 await waiter
