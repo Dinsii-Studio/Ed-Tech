@@ -4,6 +4,8 @@ import { renderStudentLayout } from '../shared/layouts/student-layout.js';
 import { renderLearnHub } from '../features/learn/learn-hub.js';
 import { renderTodayPage } from '../features/today/today-page.js';
 import { renderCognitivePage } from '../features/games/cognitive-page.js';
+import { MEMORY_SEQUENCE_PATH, renderMemorySequencePage } from '../features/games/memory-sequence-page.js';
+import { ADAPTIVE_TRAINING_PATH, renderAdaptiveTrainingPage } from '../features/games/adaptive-training-page.js';
 import { renderRanksPage } from '../features/leaderboard/ranks-page.js';
 import { renderProgressPage } from '../features/progress/progress-page.js';
 import { renderShopPage } from '../features/shop/shop-page.js';
@@ -20,6 +22,15 @@ export const studentPages = [
   { path: '/student/shop', label: 'Shop' },
   { path: '/student/profile', label: 'Profile' },
   { path: '/student/subscription', label: 'Subscription' },
+];
+
+/**
+ * Playable games opened from inside a section rather than from a nav tab.
+ * `tab` is the bottom-nav tab that stays highlighted while the game is open.
+ */
+export const studentGamePages = [
+  { path: MEMORY_SEQUENCE_PATH, label: 'Memory Sequence', tab: '/student/cognitive', render: renderMemorySequencePage },
+  { path: ADAPTIVE_TRAINING_PATH, label: 'Adaptive Training', tab: '/student/cognitive', render: renderAdaptiveTrainingPage },
 ];
 
 export const parentPages = [
@@ -122,6 +133,11 @@ export const appRoutes = [
     ...page,
     audience: 'student',
     render: () => renderStudentLayout(page, studentRenderers[page.path]()),
+  })),
+  ...studentGamePages.map(({ render, ...page }) => ({
+    ...page,
+    audience: 'student',
+    render: () => renderStudentLayout(page, render()),
   })),
   ...parentPages.map((page) => ({
     ...page,

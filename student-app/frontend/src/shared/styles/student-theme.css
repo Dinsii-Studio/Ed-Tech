@@ -231,6 +231,11 @@ body:has(.app-shell--student) {
   margin: 14px auto 0;
 }
 
+/* Ranks, Progress and Shop have no global header: start below the notch only. */
+.app-shell--student.app-shell--no-header .app-main {
+  margin-top: calc(14px + env(safe-area-inset-top, 0px));
+}
+
 .app-shell--student .app-nav.student-nav {
   position: fixed;
   z-index: 45;
