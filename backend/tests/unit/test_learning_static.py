@@ -218,6 +218,9 @@ SYSTEM_ROLE_CALL_SITES = sorted(
         ("app/domain/cms/people.py", "list_students"),
         ("app/domain/cms/service.py", "load_lesson"),
         ("app/domain/cms/service.py", "CmsService.transition_concept"),
+        # Synthetic MVP: publication seed check and audit, then scoped consent and status writes.
+        ("app/domain/consent/synthetic.py", "publish_demo_document"),
+        ("app/domain/consent/synthetic.py", "_learner"),
         ("app/domain/identity/login_lockout.py", "LoginLockout.retry_after_seconds"),
         ("app/domain/identity/login_lockout.py", "LoginLockout.record_failure"),
         ("app/domain/identity/login_lockout.py", "LoginLockout.reset"),
