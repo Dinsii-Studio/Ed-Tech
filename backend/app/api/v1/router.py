@@ -7,6 +7,7 @@ from app.api.v1.routes import (
     consent,
     curriculum,
     health,
+    learn,
     organizations,
     parents,
     users,
@@ -18,6 +19,7 @@ router.include_router(users.router, tags=["users"])
 router.include_router(parents.router, tags=["parents"])
 router.include_router(consent.router, tags=["consent"])
 router.include_router(curriculum.router, tags=["curriculum"])
+router.include_router(learn.router, tags=["learn"])
 router.include_router(cms.router, tags=["cms"])
 # Legacy attendance domain (PostgREST). Kept working; out of MVP scope.
 router.include_router(organizations.router, tags=["organizations"])

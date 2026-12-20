@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import os
+import secrets
+import subprocess
+import sys
 from collections.abc import Callable
 from uuid import uuid4
 
@@ -14,7 +18,7 @@ from alembic.script import ScriptDirectory
 from sqlalchemy.exc import DBAPIError
 
 from tests.integration.catalog_snapshot import differences, snapshot
-from tests.integration.conftest import ROOT, DbHandle
+from tests.integration.conftest import ROOT, DbHandle, scram, with_login
 
 pytestmark = pytest.mark.integration
 
@@ -56,14 +60,14 @@ def _current(database: DbHandle) -> str | None:
 
 def test_alembic_history_is_consistent() -> None:
     script = ScriptDirectory.from_config(Config(str(ROOT / "alembic.ini")))
-    assert script.get_heads() == ["007_learning"]
+    assert script.get_heads() == ["009_student_binding"]
     assert len(script.get_bases()) == 1
 
 
 def test_empty_database_to_head(fresh_database: Callable[..., DbHandle]) -> None:
     database = fresh_database()
     command.upgrade(database.alembic_config(), "head")
-    assert _current(database) == "007_learning"
+    assert _current(database) == "009_student_binding"
     assert _tables(database) == APP_TABLES
 
 
@@ -121,6 +125,10 @@ def test_one_step_downgrade_and_back(fresh_database: Callable[..., DbHandle]) ->
     config = database.alembic_config()
     command.upgrade(config, "head")
     command.downgrade(config, "-1")
+    assert _current(database) == "008_consent_revocation"
+    command.downgrade(config, "-1")
+    assert _current(database) == "007_learning"
+    command.downgrade(config, "-1")
     assert _current(database) == "006_people_admin"
     assert _tables(database) == APP_TABLES - {"quiz_attempts", "quiz_attempt_answers"}
     command.downgrade(config, "-1")
@@ -130,7 +138,7 @@ def test_one_step_downgrade_and_back(fresh_database: Callable[..., DbHandle]) ->
     assert "concept_videos" not in _tables(database)
     assert "subjects" in _tables(database)
     command.upgrade(config, "head")
-    assert _current(database) == "007_learning"
+    assert _current(database) == "009_student_binding"
 
 
 def test_t01_007_upgrade_downgrade_upgrade_is_identical(
@@ -166,6 +174,125 @@ def test_migrations_refuse_a_superuser(
     config.attributes["database_url"] = database.admin_url
     with pytest.raises(RuntimeError, match="Refusing to migrate"):
         command.upgrade(config, "head")
+
+
+# --- B06a: env.py refuses every role but a plain dinsii_migrator --------------
+
+
+def _version_tables(database: DbHandle) -> int:
+    """alembic_version tables in any schema (not only the one search_path picks)."""
+    count = _fetchval(database, "SELECT count(*) FROM pg_class WHERE relname = 'alembic_version'")
+    assert isinstance(count, int)
+    return count
+
+
+def test_migrations_refuse_a_bypassrls_role(
+    fresh_database: Callable[..., DbHandle],
+    admin_url: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    database = fresh_database()
+    # The override env.py used to honour is gone: setting it changes nothing.
+    monkeypatch.setenv("DINSII_ALEMBIC_ALLOW_PRIVILEGED_ROLE", "1")
+    # A throwaway role for this test only: BYPASSRLS, not a superuser. It is
+    # created with its own random password and dropped again; no existing
+    # role is altered.
+    role = f"dinsii_test_bypassrls_{secrets.token_hex(4)}"
+    password = secrets.token_hex(24)
+    verifier = scram.scram_sha256_verifier(password)
+    _admin_execute(
+        database,
+        f"CREATE ROLE {role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE BYPASSRLS "
+        f"PASSWORD '{verifier}'",
+    )
+    try:
+        assert (
+            _fetchval(
+                database,
+                f"SELECT rolbypassrls AND NOT rolsuper FROM pg_roles WHERE rolname = '{role}'",
+            )
+            is True
+        )
+        config = Config(str(ROOT / "alembic.ini"))
+        config.attributes["database_url"] = with_login(admin_url, role, password, database.name)
+        with pytest.raises(
+            RuntimeError,
+            match="superuser or BYPASSRLS roles must not own application objects",
+        ):
+            command.upgrade(config, "head")
+    finally:
+        _admin_execute(database, f"DROP ROLE IF EXISTS {role}")
+    assert _version_tables(database) == 0
+
+
+def test_migrations_refuse_a_normal_role_other_than_the_migrator(
+    fresh_database: Callable[..., DbHandle],
+) -> None:
+    database = fresh_database()
+    # dinsii_api is a plain role (no superuser, no BYPASSRLS), so only the
+    # role-name rule can refuse it.
+    assert (
+        _fetchval(
+            database,
+            "SELECT NOT (rolsuper OR rolbypassrls) FROM pg_roles WHERE rolname = 'dinsii_api'",
+        )
+        is True
+    )
+    config = Config(str(ROOT / "alembic.ini"))
+    config.attributes["database_url"] = database.api_url
+    with pytest.raises(RuntimeError, match="migrations run only as dinsii_migrator"):
+        command.upgrade(config, "head")
+    assert _version_tables(database) == 0
+
+
+def _alembic_current_cli(database: DbHandle) -> str:
+    """``alembic current`` through the real CLI, configured the way an operator
+    runs it: only the migrator URL in the process environment (no other DINSII_*
+    setting inherited). Returns stdout; a non-zero exit fails the test."""
+    environ = {k: v for k, v in os.environ.items() if not k.startswith("DINSII_")}
+    environ["DINSII_DATABASE_URL_MIGRATOR"] = database.migrator_url
+    result = subprocess.run(
+        [sys.executable, "-m", "alembic", "-c", str(ROOT / "alembic.ini"), "current"],
+        cwd=ROOT,
+        env=environ,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    # stderr carries no URL or password (env.py and db_connection.py never print them).
+    assert result.returncode == 0, result.stderr.strip().splitlines()[-1:]
+    return result.stdout.strip()
+
+
+def test_current_on_an_empty_database_changes_nothing(
+    fresh_database: Callable[..., DbHandle],
+) -> None:
+    database = fresh_database()
+    before = asyncio.run(snapshot(database.admin_url))
+    assert _alembic_current_cli(database) == ""  # no revision to report
+    assert _version_tables(database) == 0
+    assert differences(before, asyncio.run(snapshot(database.admin_url))) == {}
+
+
+def test_version_table_is_created_and_found_in_public(
+    fresh_database: Callable[..., DbHandle],
+) -> None:
+    database = fresh_database()
+    command.upgrade(database.alembic_config(), "000_baseline")
+    assert (
+        _fetchval(
+            database,
+            "SELECT string_agg(n.nspname, ',') FROM pg_class c "
+            "JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relname = 'alembic_version'",
+        )
+        == "public"
+    )
+    # A search_path without public, set on this disposable database only: Alembic
+    # still finds the table, because env.py names its schema (version_table_schema).
+    _admin_execute(database, f'ALTER DATABASE "{database.name}" SET search_path = pg_catalog')
+    assert _alembic_current_cli(database) == "000_baseline"
+    assert _version_tables(database) == 1
 
 
 # --- Migration 000 verifies schema app; it never creates it -------------------
@@ -267,4 +394,4 @@ def test_downgrading_rls_removes_the_profile_column_grants(
         == 0
     )
     command.upgrade(config, "head")
-    assert _current(database) == "007_learning"
+    assert _current(database) == "009_student_binding"

@@ -14,6 +14,9 @@ Rules (Blueprint §11.5, Manual §7.4, §8):
   and 000 (upgrade) also check the role in SQL themselves, which covers SQL
   rendered with ``--sql`` and run elsewhere.
 * ``lock_timeout`` is set for every migration (Manual §8.1 checklist).
+* ``alembic_version`` lives in the schema named by ``version_table_schema`` in
+  alembic.ini (``public``), passed to both ``configure()`` calls, so it is
+  created and found there regardless of the search_path.
 * Remote guard (app/core/db_connection.py): a non-loopback host is refused
   unless ``DINSII_ALEMBIC_ALLOW_REMOTE_HOST`` names exactly that host, the host
   is the approved Supabase Session Pooler, the port is 5432 (never the 6543
@@ -42,13 +45,26 @@ from app.core.db_connection import (
 )
 
 MIGRATOR_URL_ENV = "DINSII_DATABASE_URL_MIGRATOR"
-ALLOW_PRIVILEGED_ENV = "DINSII_ALEMBIC_ALLOW_PRIVILEGED_ROLE"
 MIGRATOR_ROLE = "dinsii_migrator"
 MIGRATION_LOCK_TIMEOUT = "5s"
 MIGRATION_CONNECT_TIMEOUT_SECONDS = 10.0
 
 config = context.config
 target_metadata = None
+
+
+def _version_table_schema() -> str:
+    """The schema of alembic_version, from alembic.ini (``version_table_schema``).
+
+    Alembic only honours it when passed to ``context.configure()``. Naming it
+    keeps the table in ``public`` and makes Alembic find it there, whatever the
+    session's search_path is. Missing, it fails closed instead of falling back
+    to the search_path.
+    """
+    schema = (config.get_main_option("version_table_schema") or "").strip()
+    if not schema:
+        raise RuntimeError("Set version_table_schema in alembic.ini (it must be public).")
+    return schema
 
 
 def _migration_target() -> DatabaseTarget:
@@ -69,6 +85,7 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         transaction_per_migration=True,
+        version_table_schema=_version_table_schema(),
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -81,14 +98,14 @@ def _assert_safe_migration_role(connection: Connection) -> None:
             "FROM pg_roles r WHERE r.rolname = current_user"
         )
     ).one()
-    privileged = row.rolsuper or row.rolbypassrls
-    if privileged and os.environ.get(ALLOW_PRIVILEGED_ENV) != "1":
+    # No override for either check: a superuser or BYPASSRLS role is always
+    # refused, and every migration (upgrade and downgrade) runs as the migrator,
+    # which owns schema app and every object the migrations create.
+    if row.rolsuper or row.rolbypassrls:
         raise RuntimeError(
             f"Refusing to migrate as role {row.name!r}: superuser or BYPASSRLS roles must not "
             "own application objects. Connect as dinsii_migrator."
         )
-    # No override: every migration (upgrade and downgrade) runs as the migrator,
-    # which owns schema app and every object the migrations create.
     if row.name != MIGRATOR_ROLE:
         raise RuntimeError(
             f"Refusing to migrate as role {row.name!r}: migrations run only as "
@@ -106,6 +123,7 @@ def _run_sync(connection: Connection) -> None:
         connection=connection,
         target_metadata=target_metadata,
         transaction_per_migration=True,
+        version_table_schema=_version_table_schema(),
     )
     with context.begin_transaction():
         context.run_migrations()

@@ -1,2 +1,15 @@
+# Local browser state must stay outside source control.
+prof/
+.browser-profile/
+browser-profile/
+chrome-profile/
+chromium-profile/
+firefox-profile/
+playwright-profile/
+user-data-dir/
+User Data/
+.playwright/.auth/
+playwright/.auth/
 
+# Local Student App browser profile (dev-inzamam).
 student-app/prof/

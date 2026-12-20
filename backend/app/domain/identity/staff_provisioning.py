@@ -8,8 +8,7 @@ through dinsii_system, exactly like POST /me/bootstrap:
    it, the run may only create the very first super_admin (no super_admin exists
    yet); that is how a new environment gets its first administrator.
 2. Refuse a role outside PROVISIONABLE_STAFF_ROLES, a deleted or suspended
-   profile, and a profile that holds the student role (a child account is never
-   staff).
+   profile, and any student role or student link, even if the two disagree.
 3. Anchor the id (identity_anchor.auth_users). The anchor's policy lets an account
    anchor only its own id (app.user_id), so for that one statement the context is
    set to the new user's id and then restored. This adds no privilege: whoever can
@@ -37,14 +36,15 @@ from app.domain.policies import PROVISIONABLE_STAFF_ROLES
 
 MAX_NAME = 120
 
-PLATFORM_ORG_SQL = text("SELECT id FROM organizations WHERE type = 'platform'")
+PLATFORM_ORG_SQL = text("SELECT id FROM organizations WHERE type = 'platform' AND status='active'")
 ANY_SUPER_ADMIN_SQL = text("SELECT EXISTS (SELECT 1 FROM user_roles WHERE role = 'super_admin')")
 TARGET_SQL = text(
     """
     SELECT p.status, p.full_name,
+           EXISTS (SELECT FROM students WHERE user_id=p.id) AS linked_student,
            coalesce((SELECT array_agg(r.role ORDER BY r.role) FROM user_roles r
                      WHERE r.user_id = p.id), '{}'::text[]) AS roles
-    FROM profiles p WHERE p.id = :id
+    FROM profiles p WHERE p.id = :id FOR NO KEY UPDATE OF p
     """
 )
 INSERT_ANCHOR_SQL = text(
@@ -139,7 +139,15 @@ async def provision_staff(
                             "without --actor only the first super_admin can be provisioned"
                         )
                     result.first_super_admin = True
-                org_id = (await session.execute(PLATFORM_ORG_SQL)).scalar_one()
+                org_id = (await session.execute(PLATFORM_ORG_SQL)).scalar_one_or_none()
+                if org_id is None or (
+                    actor_id is not None
+                    and not any(
+                        grant.role == "super_admin" and grant.organization_id == org_id
+                        for grant in ctx.roles
+                    )
+                ):
+                    raise ProvisionRefusedError("An active platform administrator is required.")
 
                 target = (await session.execute(TARGET_SQL, {"id": user_id})).mappings().first()
                 if target is not None:
@@ -148,7 +156,7 @@ async def provision_staff(
                         raise ProvisionRefusedError(
                             f"the profile is {target['status']}; it cannot be provisioned"
                         )
-                    if "student" in result.roles_before:
+                    if target["linked_student"] or "student" in result.roles_before:
                         raise ProvisionRefusedError(
                             "a student account cannot be given a staff role"
                         )
@@ -157,7 +165,17 @@ async def provision_staff(
                         result.name_updated = True
                 else:
                     await _anchor(session, user_id, context_user=ctx.user_id)
-                    await session.execute(INSERT_PROFILE_SQL, {"id": user_id, "full_name": name})
+                    # The target lookup cannot lock an absent row. Only this
+                    # transaction's own successful insert permits a new grant.
+                    created = (
+                        await session.execute(
+                            INSERT_PROFILE_SQL, {"id": user_id, "full_name": name}
+                        )
+                    ).scalar_one_or_none()
+                    if created != user_id:
+                        raise ProvisionRefusedError(
+                            "Profile creation conflicted. Recheck eligibility before retrying."
+                        )
                     result.profile_created = True
 
                 added = (

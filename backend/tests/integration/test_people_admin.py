@@ -374,6 +374,201 @@ def test_seed_on_an_empty_database_then_import_and_reseed(
     assert set(published.values()) == {"published"}
 
 
+SEED_TABLES = (
+    "boards",
+    "grades",
+    "languages",
+    "subjects",
+    "organizations",
+    "students",
+    "audit_log",
+)
+# Identity, guardian and consent tables: the seed must leave every one untouched.
+UNTOUCHED_TABLES = (
+    "auth.users",
+    "identity_anchor.auth_users",
+    "profiles",
+    "user_roles",
+    "parent_student_links",
+    "consents",
+)
+THREE = ["demo_student_01", "demo_student_02", "demo_student_03"]
+
+
+async def _counts(url: str) -> dict[str, int]:
+    async with connect(url) as conn:
+        return {
+            table: await conn.fetchval(f"SELECT count(*) FROM {table}")  # constants above
+            for table in (*SEED_TABLES, *UNTOUCHED_TABLES)
+        }
+
+
+def _empty_database_with_a_super_admin(
+    fresh_database: Callable[..., DbHandle],
+) -> tuple[DbHandle, UUID]:
+    handle = fresh_database()
+    command.upgrade(handle.alembic_config(), "head")
+    admin = _run(_new_auth_user(handle))
+
+    async def first_admin(database: Database) -> Any:
+        return await provision_staff(
+            database,
+            user_id=admin,
+            full_name="Synthetic Admin",
+            role="super_admin",
+            actor_id=None,
+            dry_run=False,
+        )
+
+    _run(_with_database(handle, first_admin))
+    return handle, admin
+
+
+def test_seed_dry_run_of_three_rolls_back_every_table(
+    fresh_database: Callable[..., DbHandle],
+) -> None:
+    handle, admin = _empty_database_with_a_super_admin(fresh_database)
+    before = _run(_counts(handle.admin_url))
+
+    dry = _run(_with_database(handle, lambda db: run_seed(db, admin, students=3, dry_run=True)))
+
+    assert dry.dry_run
+    assert (dry.students_created, dry.audit_rows) == (3, 4 + 1 + 3)
+    assert [outcome for *_, outcome in dry.reference] == ["created (published)"] * 4
+    assert _run(_counts(handle.admin_url)) == before
+    leftovers = _run(
+        _fetch(handle.admin_url, "SELECT 1 FROM audit_log WHERE request_id = $1", dry.request_id)
+    )
+    assert leftovers == []
+
+
+def test_seed_of_three_creates_login_free_students_audits_them_and_reruns_cleanly(
+    fresh_database: Callable[..., DbHandle],
+) -> None:
+    handle, admin = _empty_database_with_a_super_admin(fresh_database)
+    before = _run(_counts(handle.admin_url))
+
+    seeded = _run(_with_database(handle, lambda db: run_seed(db, admin, students=3, dry_run=False)))
+    assert (seeded.students_created, seeded.students_existing, seeded.audit_rows) == (3, 0, 8)
+
+    after = _run(_counts(handle.admin_url))
+    assert {t: after[t] - before[t] for t in SEED_TABLES} == {
+        "boards": 1,
+        "grades": 1,
+        "languages": 1,
+        "subjects": 1,
+        "organizations": 1,
+        "students": 3,
+        "audit_log": 8,
+    }
+    assert {t: after[t] for t in UNTOUCHED_TABLES} == {t: before[t] for t in UNTOUCHED_TABLES}
+
+    students = _run(
+        _fetch(
+            handle.admin_url,
+            "SELECT s.id, s.username, s.display_name, s.user_id, s.date_of_birth, s.status, "
+            "s.referral_source, s.organization_id, o.slug, o.type, g.number AS grade, "
+            "b.code AS board, l.code AS language "
+            "FROM students s JOIN organizations o ON o.id = s.organization_id "
+            "JOIN grades g ON g.id = s.grade_id JOIN boards b ON b.id = s.board_id "
+            "JOIN languages l ON l.id = s.language_id ORDER BY s.username",
+        )
+    )
+    assert [row["username"] for row in students] == THREE
+    assert [row["display_name"] for row in students] == [
+        "Demo Student 01",
+        "Demo Student 02",
+        "Demo Student 03",
+    ]
+    for row in students:
+        assert row["user_id"] is None and row["date_of_birth"] is None
+        assert row["status"] == "pending_consent"
+        assert row["referral_source"] == "synthetic-demo"
+        assert (row["slug"], row["type"]) == ("demo-school", "institute")
+        assert (row["grade"], row["board"], row["language"]) == (8, "CBSE", "en")
+    no_links = _run(
+        _fetch(
+            handle.admin_url,
+            "SELECT 1 FROM parent_student_links WHERE student_id = ANY($1::uuid[]) "
+            "UNION ALL SELECT 1 FROM consents WHERE student_id = ANY($1::uuid[])",
+            [row["id"] for row in students],
+        )
+    )
+    assert no_links == []
+
+    audit = _run(
+        _fetch(
+            handle.admin_url,
+            "SELECT actor_id, actor_role, organization_id, action, entity_type, entity_id, "
+            "new_values::text AS v, reason FROM audit_log WHERE request_id = $1",
+            seeded.request_id,
+        )
+    )
+    assert seeded.request_id.startswith("seed:")
+    assert sorted(row["action"] for row in audit) == sorted(
+        ["board.create", "grade.create", "language.create", "subject.create"]
+        + ["organization.create"]
+        + ["student.create"] * 3
+    )
+    assert {(row["actor_id"], row["actor_role"]) for row in audit} == {(admin, "super_admin")}
+    assert {row["reason"] for row in audit} == {"synthetic demo seed (scripts/seed_demo.py)"}
+    student_audit = [row for row in audit if row["action"] == "student.create"]
+    assert {row["entity_id"] for row in student_audit} == {str(row["id"]) for row in students}
+    assert {row["organization_id"] for row in student_audit} == {students[0]["organization_id"]}
+    assert all('"synthetic": true' in row["v"] for row in student_audit)
+
+    again = _run(_with_database(handle, lambda db: run_seed(db, admin, students=3, dry_run=False)))
+    assert (again.students_created, again.students_existing, again.audit_rows) == (0, 3, 0)
+    assert _run(_counts(handle.admin_url)) == after
+    rerun_audit = _run(
+        _fetch(handle.admin_url, "SELECT 1 FROM audit_log WHERE request_id = $1", again.request_id)
+    )
+    assert rerun_audit == []
+
+
+def test_seed_failing_mid_transaction_rolls_back_everything(
+    writable: tuple[DbHandle, World, TestClient, TokenFactory],
+) -> None:
+    """A live demo_student_02 in another organization makes the second student insert
+    violate students_username_uq, after the organization and student 01 were written.
+    """
+    from sqlalchemy.exc import IntegrityError
+
+    handle, world, _client_, _tokens = writable
+
+    async def occupy_username() -> None:
+        async with connect(handle.admin_url) as conn:
+            await conn.execute(
+                "INSERT INTO students (organization_id, username, display_name, grade_id, "
+                "board_id, language_id) VALUES ($1, 'demo_student_02', 'Synthetic Other', "
+                "$2, $3, $4)",
+                world.org_b,
+                world.grade_8,
+                world.board_cbse,
+                world.language_en,
+            )
+
+    _run(occupy_username())
+    before = _run(_counts(handle.admin_url))
+
+    with pytest.raises(IntegrityError, match="students_username_uq"):
+        _run(
+            _with_database(
+                handle, lambda db: run_seed(db, world.super_admin, students=3, dry_run=False)
+            )
+        )
+
+    assert _run(_counts(handle.admin_url)) == before
+    assert (
+        _run(_fetch(handle.admin_url, "SELECT 1 FROM organizations WHERE slug = 'demo-school'"))
+        == []
+    )
+    assert (
+        _run(_fetch(handle.admin_url, "SELECT 1 FROM audit_log WHERE request_id LIKE 'seed:%'"))
+        == []
+    )
+
+
 def test_seed_refuses_a_non_super_admin(
     writable: tuple[DbHandle, World, TestClient, TokenFactory],
 ) -> None:

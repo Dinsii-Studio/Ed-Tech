@@ -45,7 +45,7 @@ SUBJECT_EXISTS_SQL = text("SELECT 1 FROM subjects WHERE id = :subject_id AND sta
 
 OWN_STUDENT_SQL = text(
     """
-    SELECT s.status, s.board_id, s.grade_id
+    SELECT s.status, s.board_id, s.grade_id, s.organization_id
     FROM students s
     WHERE s.user_id = app.current_user_id() AND s.deleted_at IS NULL
     """
@@ -122,6 +122,7 @@ class ChapterSummary:
 class _StudentScope:
     board_id: UUID
     grade_id: UUID
+    organization_id: UUID
 
 
 async def _authorize(ctx: RequestContext) -> _StudentScope | None:
@@ -137,7 +138,22 @@ async def _authorize(ctx: RequestContext) -> _StudentScope | None:
         raise ForbiddenError("No student record is linked to this account.")
     if row["status"] != "active":
         raise ConsentRequiredError("A guardian must complete consent first.")
-    return _StudentScope(board_id=row["board_id"], grade_id=row["grade_id"])
+    return _StudentScope(
+        board_id=row["board_id"], grade_id=row["grade_id"], organization_id=row["organization_id"]
+    )
+
+
+async def require_learner(ctx: RequestContext) -> _StudentScope:
+    """Only the student's own organization can grant lesson access."""
+    if not ctx.profile_exists:
+        raise ProfileRequiredError("Complete sign-up first.")
+    orgs = [r.organization_id for r in ctx.roles if r.role == "student"]
+    if len(orgs) != 1:
+        raise ForbiddenError("You do not have permission to perform this action.")
+    scope = await _authorize(ctx)
+    if scope is None or scope.organization_id != orgs[0]:
+        raise ForbiddenError("You do not have permission to perform this action.")
+    return scope
 
 
 class CurriculumService:

@@ -27,6 +27,8 @@ EXPECTED_CHAIN = [
     "005_lesson_content",
     "006_people_admin",
     "007_learning",
+    "008_consent_revocation",
+    "009_student_binding",
 ]
 # DELETE is granted to dinsii_api only for re-ordering (chapter_concepts) and for
 # editing the parts of a draft lesson (005); content itself is archived.
@@ -56,9 +58,22 @@ def downgrade_sql() -> str:
 
 def test_history_is_linear_with_one_head() -> None:
     script = ScriptDirectory.from_config(_config())
-    assert script.get_heads() == ["007_learning"]
+    assert script.get_heads() == ["009_student_binding"]
     chain = [rev.revision for rev in reversed(list(script.walk_revisions("base", "heads")))]
     assert chain == EXPECTED_CHAIN
+
+
+def test_version_table_is_always_public_alembic_version(
+    upgrade_sql: str, downgrade_sql: str
+) -> None:
+    # env.py passes alembic.ini's version_table_schema to configure(), so the
+    # version table never depends on the search_path.
+    assert _config().get_main_option("version_table_schema") == "public"
+    assert "CREATE TABLE public.alembic_version (" in upgrade_sql
+    for sql in (upgrade_sql, downgrade_sql):
+        mentions = re.findall(r"(?<![\w.])(?:\w+\.)?alembic_version\b(?!_pkc)", sql)
+        assert mentions, "no version-table statements rendered"
+        assert set(mentions) == {"public.alembic_version"}
 
 
 def test_every_revision_has_a_real_downgrade() -> None:
