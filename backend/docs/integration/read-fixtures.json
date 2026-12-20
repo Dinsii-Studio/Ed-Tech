@@ -1,0 +1,907 @@
+{
+  "chapter": {
+    "chapter": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "order_no": 1
+    },
+    "concepts": [
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "title_en": "Solving linear equations",
+        "order_no": 1,
+        "est_minutes": 8
+      }
+    ]
+  },
+  "lesson": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "title_en": "Solving linear equations",
+    "order_no": 1,
+    "est_minutes": 8,
+    "summary_en": "Undo addition on both sides.",
+    "video": {
+      "provider": "youtube",
+      "external_id": "DEMO_VIDEO1",
+      "duration_s": 180
+    },
+    "key_points": [
+      {
+        "order_no": 1,
+        "text": "Identify the unknown."
+      },
+      {
+        "order_no": 2,
+        "text": "Subtract the same amount from both sides."
+      },
+      {
+        "order_no": 3,
+        "text": "Check by substitution."
+      }
+    ],
+    "questions": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "order_no": 1,
+        "prompt": "Solve x + 2 = 5.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000100",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000101",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000102",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000103",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "order_no": 2,
+        "prompt": "Solve x + 2 = 7.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000104",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000105",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000106",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000107",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "order_no": 3,
+        "prompt": "Solve x + 2 = 9.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000108",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000109",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000110",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000111",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "order_no": 4,
+        "prompt": "Solve x + 2 = 11.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000112",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000113",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000114",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000115",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "order_no": 5,
+        "prompt": "Solve x + 2 = 13.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000116",
+            "order_no": 1,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000117",
+            "order_no": 2,
+            "text": "11"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000118",
+            "order_no": 3,
+            "text": "15"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000119",
+            "order_no": 4,
+            "text": "19"
+          }
+        ]
+      }
+    ]
+  },
+  "empty": {
+    "chapter": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "order_no": 1
+    },
+    "concepts": []
+  },
+  "subjects": {
+    "subjects": [
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "code": "maths",
+        "name_en": "Mathematics",
+        "icon": null
+      }
+    ]
+  },
+  "chapters": {
+    "subject_id": "00000000-0000-4000-8000-000000000003",
+    "chapters": [
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "order_no": 1,
+        "board": "CBSE",
+        "grade": 8,
+        "concepts": [
+          {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "code": "syn-linear",
+            "difficulty": 2,
+            "est_minutes": 8,
+            "order_no": 1
+          }
+        ]
+      }
+    ]
+  },
+  "noSubjects": {
+    "subjects": []
+  },
+  "noChapters": {
+    "subject_id": "00000000-0000-4000-8000-000000000003",
+    "chapters": []
+  },
+  "nullableChapter": {
+    "chapter": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "order_no": 1
+    },
+    "concepts": [
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "title_en": null,
+        "order_no": 1,
+        "est_minutes": 8
+      }
+    ]
+  },
+  "nullableLesson": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "title_en": null,
+    "order_no": 1,
+    "est_minutes": 8,
+    "summary_en": null,
+    "video": {
+      "provider": "youtube",
+      "external_id": "DEMO_VIDEO1",
+      "duration_s": null
+    },
+    "key_points": [
+      {
+        "order_no": 1,
+        "text": "Identify the unknown."
+      },
+      {
+        "order_no": 2,
+        "text": "Subtract the same amount from both sides."
+      },
+      {
+        "order_no": 3,
+        "text": "Check by substitution."
+      }
+    ],
+    "questions": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "order_no": 1,
+        "prompt": "Solve x + 2 = 5.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000100",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000101",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000102",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000103",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "order_no": 2,
+        "prompt": "Solve x + 2 = 7.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000104",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000105",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000106",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000107",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "order_no": 3,
+        "prompt": "Solve x + 2 = 9.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000108",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000109",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000110",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000111",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "order_no": 4,
+        "prompt": "Solve x + 2 = 11.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000112",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000113",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000114",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000115",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "order_no": 5,
+        "prompt": "Solve x + 2 = 13.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000116",
+            "order_no": 1,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000117",
+            "order_no": 2,
+            "text": "11"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000118",
+            "order_no": 3,
+            "text": "15"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000119",
+            "order_no": 4,
+            "text": "19"
+          }
+        ]
+      }
+    ]
+  },
+  "missingVideo": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "title_en": "Solving linear equations",
+    "order_no": 1,
+    "est_minutes": 8,
+    "summary_en": "Undo addition on both sides.",
+    "video": null,
+    "key_points": [
+      {
+        "order_no": 1,
+        "text": "Identify the unknown."
+      },
+      {
+        "order_no": 2,
+        "text": "Subtract the same amount from both sides."
+      },
+      {
+        "order_no": 3,
+        "text": "Check by substitution."
+      }
+    ],
+    "questions": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "order_no": 1,
+        "prompt": "Solve x + 2 = 5.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000100",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000101",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000102",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000103",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "order_no": 2,
+        "prompt": "Solve x + 2 = 7.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000104",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000105",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000106",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000107",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "order_no": 3,
+        "prompt": "Solve x + 2 = 9.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000108",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000109",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000110",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000111",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "order_no": 4,
+        "prompt": "Solve x + 2 = 11.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000112",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000113",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000114",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000115",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "order_no": 5,
+        "prompt": "Solve x + 2 = 13.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000116",
+            "order_no": 1,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000117",
+            "order_no": 2,
+            "text": "11"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000118",
+            "order_no": 3,
+            "text": "15"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000119",
+            "order_no": 4,
+            "text": "19"
+          }
+        ]
+      }
+    ]
+  },
+  "emptyChildren": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "title_en": "Solving linear equations",
+    "order_no": 1,
+    "est_minutes": 8,
+    "summary_en": "Undo addition on both sides.",
+    "video": {
+      "provider": "youtube",
+      "external_id": "DEMO_VIDEO1",
+      "duration_s": 180
+    },
+    "key_points": [],
+    "questions": []
+  },
+  "otherChapter": {
+    "chapter": {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "order_no": 2
+    },
+    "concepts": [
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "title_en": "Solving linear equations",
+        "order_no": 3,
+        "est_minutes": 8
+      }
+    ]
+  },
+  "errors": {
+    "401": {
+      "error": {
+        "code": "authentication_required",
+        "message": "A valid Bearer access token is required.",
+        "details": null
+      }
+    },
+    "invalid": {
+      "error": {
+        "code": "invalid_token",
+        "message": "The access token is invalid or has expired.",
+        "details": null
+      }
+    },
+    "anonymous": {
+      "error": {
+        "code": "anonymous_not_allowed",
+        "message": "Anonymous sessions cannot use this service. Sign in with an account.",
+        "details": null
+      }
+    },
+    "profile": {
+      "error": {
+        "code": "profile_required",
+        "message": "Complete sign-up first.",
+        "details": null
+      }
+    },
+    "suspended": {
+      "error": {
+        "code": "account_suspended",
+        "message": "This account is not active.",
+        "details": null
+      }
+    },
+    "role": {
+      "error": {
+        "code": "forbidden",
+        "message": "You do not have permission to perform this action.",
+        "details": null
+      }
+    },
+    "unlinked": {
+      "error": {
+        "code": "forbidden",
+        "message": "No student record is linked to this account.",
+        "details": null
+      }
+    },
+    "403": {
+      "error": {
+        "code": "consent_required",
+        "message": "A guardian must complete consent first.",
+        "details": null
+      }
+    },
+    "404": {
+      "error": {
+        "code": "not_found",
+        "message": "The requested resource was not found.",
+        "details": null
+      }
+    },
+    "subject": {
+      "error": {
+        "code": "not_found",
+        "message": "Subject not found.",
+        "details": null
+      }
+    },
+    "route": {
+      "error": {
+        "code": "not_found",
+        "message": "Not Found",
+        "details": null
+      }
+    },
+    "method": {
+      "error": {
+        "code": "method_not_allowed",
+        "message": "Method Not Allowed",
+        "details": null
+      }
+    },
+    "oversize": {
+      "error": {
+        "code": "content_too_large",
+        "message": "The request body is too large.",
+        "details": null
+      }
+    },
+    "422": {
+      "error": {
+        "code": "validation_error",
+        "message": "Request validation failed.",
+        "details": [
+          {
+            "location": "path.subject_id",
+            "message": "Input should be a valid UUID, invalid length: found 3"
+          }
+        ]
+      }
+    },
+    "chapterId": {
+      "error": {
+        "code": "validation_error",
+        "message": "Request validation failed.",
+        "details": [
+          {
+            "location": "path.chapter_id",
+            "message": "Input should be a valid UUID, invalid length: found 3"
+          }
+        ]
+      }
+    },
+    "conceptId": {
+      "error": {
+        "code": "validation_error",
+        "message": "Request validation failed.",
+        "details": [
+          {
+            "location": "path.concept_id",
+            "message": "Input should be a valid UUID, invalid length: found 3"
+          }
+        ]
+      }
+    },
+    "500": {
+      "error": {
+        "code": "internal_error",
+        "message": "An unexpected error occurred.",
+        "details": null
+      }
+    },
+    "503": {
+      "error": {
+        "code": "database_unavailable",
+        "message": "The database is not configured on this server.",
+        "details": null
+      }
+    },
+    "authConfig": {
+      "error": {
+        "code": "authentication_unavailable",
+        "message": "Authentication is not configured on this server.",
+        "details": null
+      }
+    },
+    "authProvider": {
+      "error": {
+        "code": "authentication_unavailable",
+        "message": "Authentication is temporarily unavailable.",
+        "details": null
+      }
+    }
+  },
+  "otherLesson": {
+    "id": "00000000-0000-4000-8000-000000000002",
+    "title_en": "Solving linear equations",
+    "order_no": 3,
+    "est_minutes": 8,
+    "summary_en": "Undo addition on both sides.",
+    "video": {
+      "provider": "youtube",
+      "external_id": "DEMO_VIDEO1",
+      "duration_s": 180
+    },
+    "key_points": [
+      {
+        "order_no": 1,
+        "text": "Identify the unknown."
+      },
+      {
+        "order_no": 2,
+        "text": "Subtract the same amount from both sides."
+      },
+      {
+        "order_no": 3,
+        "text": "Check by substitution."
+      }
+    ],
+    "questions": [
+      {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "order_no": 1,
+        "prompt": "Solve x + 2 = 5.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000100",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000101",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000102",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000103",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "order_no": 2,
+        "prompt": "Solve x + 2 = 7.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000104",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000105",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000106",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000107",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "order_no": 3,
+        "prompt": "Solve x + 2 = 9.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000108",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000109",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000110",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000111",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "order_no": 4,
+        "prompt": "Solve x + 2 = 11.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000112",
+            "order_no": 1,
+            "text": "3"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000113",
+            "order_no": 2,
+            "text": "5"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000114",
+            "order_no": 3,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000115",
+            "order_no": 4,
+            "text": "9"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "order_no": 5,
+        "prompt": "Solve x + 2 = 13.",
+        "options": [
+          {
+            "id": "00000000-0000-4000-8000-000000000116",
+            "order_no": 1,
+            "text": "7"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000117",
+            "order_no": 2,
+            "text": "11"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000118",
+            "order_no": 3,
+            "text": "15"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000119",
+            "order_no": 4,
+            "text": "19"
+          }
+        ]
+      }
+    ]
+  }
+}

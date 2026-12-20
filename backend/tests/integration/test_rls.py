@@ -168,7 +168,9 @@ async def test_system_role_writes_only_the_granted_columns(
     migrated: DbHandle, world: World
 ) -> None:
     async with api_tx(migrated, world.parent_a, system=True) as conn:
-        await conn.execute("UPDATE students SET status = 'active' WHERE id = $1", world.student_a2)
+        await conn.execute(
+            "UPDATE students SET status = 'suspended' WHERE id = $1", world.student_a2
+        )
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
             await conn.execute(
                 "UPDATE consents SET student_id = $1 WHERE id = $2",

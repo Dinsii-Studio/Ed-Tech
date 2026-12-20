@@ -1,4 +1,4 @@
-"""Models for migration 001_identity. Mirror only; see app/db/base.py."""
+"""Identity models through 008_consent_revocation. Mirror only; see app/db/base.py."""
 
 from datetime import date, datetime
 from typing import Any
@@ -167,3 +167,5 @@ class Consent(Base):
     given_at: Mapped[datetime] = created_at_column()
     ip: Mapped[str | None] = mapped_column(INET)
     withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    event_no: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default="0")
+    grant_event_no: Mapped[int | None] = mapped_column(BigInteger)

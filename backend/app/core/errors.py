@@ -268,4 +268,9 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
         log_unhandled_error(request, exc)
-        return _error_response(500, *_INTERNAL_ERROR)
+        headers = (
+            {"Cache-Control": "private, no-store"}
+            if getattr(request.state, "private_response", False)
+            else None
+        )
+        return _error_response(500, *_INTERNAL_ERROR, headers=headers)

@@ -216,7 +216,7 @@ async def seed_world(admin_url: str) -> World:
                     ids["grade_8"],
                     ids["board_cbse"],
                     ids["language_en"],
-                    status,
+                    "pending_consent" if status == "active" else status,
                 )
 
             links = [
@@ -269,6 +269,7 @@ async def seed_world(admin_url: str) -> World:
                     ids["terms_v1"],
                     ids[parent],
                 )
+                await conn.execute("UPDATE students SET status='active' WHERE id=$1", ids[student])
 
             await conn.execute(
                 "INSERT INTO audit_log (actor_id, actor_role, action, entity_type, entity_id) "
@@ -419,8 +420,16 @@ async def seed_learning_world(admin_url: str, world: World) -> LearningWorld:
                     world.grade_8,
                     world.board_cbse,
                     world.language_en,
-                    status,
+                    "pending_consent" if status == "active" else status,
                 )
+            await conn.execute(
+                """INSERT INTO consents(student_id,consent_document_id,given_by,verification_method)
+               VALUES ($1,$2,$3,'staff_verified')""",
+                ids["student_c"],
+                world.terms_v1,
+                world.parent_b,
+            )
+            await conn.execute("UPDATE students SET status='active' WHERE id=$1", ids["student_c"])
             await _seed_lesson(conn, world.k_orgb, "published")
             await conn.execute(
                 "INSERT INTO questions (id, concept_id, order_no, prompt_en, status) "
