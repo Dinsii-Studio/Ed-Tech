@@ -134,6 +134,9 @@ class Settings(BaseSettings):
     api_v1_prefix: str = "/api/v1"
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    # Largest request body accepted, in bytes (DINSII_REQUEST_MAX_BYTES). Larger
+    # bodies get 413 before or while they are read (app/core/request_limits.py).
+    request_max_bytes: int = Field(default=10_000_000, gt=0, le=100_000_000)
 
     supabase_url: str | None = None
     supabase_anon_key: SecretStr | None = None
@@ -320,6 +323,17 @@ class Settings(BaseSettings):
                 f"Unsupported: {', '.join(sorted(unsupported))}."
             )
         return algorithms
+
+    @property
+    def api_docs_enabled(self) -> bool:
+        """``/docs``, ``/redoc`` and ``/openapi.json`` are served only in development.
+
+        Fails closed: the environment must be *set* to development (process
+        environment, ``.env`` or an explicit argument). The field's default is
+        also development, but a deployment that forgets DINSII_ENVIRONMENT must
+        not publish its API documentation.
+        """
+        return self.environment == "development" and "environment" in self.model_fields_set
 
     @property
     def supabase_configured(self) -> bool:
