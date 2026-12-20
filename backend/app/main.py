@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1.router import router as v1_router
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
+from app.core.request_limits import RequestBodyLimitMiddleware
 from app.db.postgrest import PostgrestRepository
 from app.db.protocols import DataRepository
 from app.db.session import Database
@@ -65,10 +66,17 @@ def create_app(
     Passing settings and services explicitly keeps the application easy to test.
     """
     resolved_settings = settings or get_settings()
+    # /docs, /redoc and /openapi.json exist only when DINSII_ENVIRONMENT is set
+    # to development (Settings.api_docs_enabled); otherwise they are never
+    # registered, so they answer 404 like any unknown path.
+    docs_enabled = resolved_settings.api_docs_enabled
     application = FastAPI(
         title=resolved_settings.app_name,
         version=resolved_settings.app_version,
         lifespan=lifespan,
+        docs_url="/docs" if docs_enabled else None,
+        redoc_url="/redoc" if docs_enabled else None,
+        openapi_url="/openapi.json" if docs_enabled else None,
     )
     application.state.settings = resolved_settings
     application.state.auth_service = (
@@ -86,6 +94,11 @@ def create_app(
         else None
     )
 
+    # add_middleware puts each new middleware outside the previous ones, so CORS
+    # (added next) wraps the body limit and its 413/400 keep the CORS headers.
+    application.add_middleware(
+        RequestBodyLimitMiddleware, max_body_bytes=resolved_settings.request_max_bytes
+    )
     application.add_middleware(
         CORSMiddleware,
         allow_origins=resolved_settings.cors_origins,
