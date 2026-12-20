@@ -26,7 +26,7 @@ from app.domain.identity import staff_provisioning as prov
 from app.domain.platform import demo_seed as seed
 from app.domain.policies import PROVISIONABLE_STAFF_ROLES, STAFF_ROLES, can_view_people
 from app.schemas.cms import StaffMemberResponse, StudentSummaryResponse
-from tests.unit.cms_fakes import FakeDatabase, FakeSession, Result
+from tests.unit.cms_fakes import ORG, FakeDatabase, FakeSession, Result
 
 NOW = datetime(2026, 12, 10, tzinfo=UTC)
 CONTACT_COLUMNS = ("email", "mobile", "date_of_birth", "username", "whatsapp", "avatar")
@@ -229,8 +229,10 @@ def _prov_session(
     return MatchingSession(
         {
             "SELECT EXISTS (SELECT 1 FROM user_roles": Result(scalar=super_admin_exists),
-            "WHERE type = 'platform'": Result(scalar=uuid4()),
-            "FROM profiles p WHERE p.id": Result([target] if target else []),
+            "WHERE type = 'platform'": Result(scalar=ORG),
+            "FROM profiles p WHERE p.id": Result(
+                [{"linked_student": False, **target}] if target else []
+            ),
             "INSERT INTO user_roles": Result(scalar=uuid4() if role_added else None),
         }
     )
@@ -239,6 +241,7 @@ def _prov_session(
 async def test_first_super_admin_without_actor_anchors_creates_and_audits() -> None:
     session = _prov_session(super_admin_exists=False, target=None)
     user = uuid4()
+    session.fragments["INSERT INTO profiles"] = Result(scalar=user)
     result = await prov.provision_staff(
         FakeDatabase(session, (), profile_exists=False),  # type: ignore[arg-type]
         user_id=user,
@@ -301,6 +304,7 @@ async def test_actor_must_be_a_super_admin(actor_roles: tuple[str, ...]) -> None
 async def test_actor_provisioning_anchors_with_the_new_users_context_then_restores() -> None:
     session = _prov_session(super_admin_exists=True, target=None)
     actor, user = uuid4(), uuid4()
+    session.fragments["INSERT INTO profiles"] = Result(scalar=user)
     await prov.provision_staff(
         FakeDatabase(session, ("super_admin",)),  # type: ignore[arg-type]
         user_id=user,
@@ -319,11 +323,29 @@ async def test_actor_provisioning_anchors_with_the_new_users_context_then_restor
     assert audit["actor_id"] == actor and audit["actor_role"] == "super_admin"
 
 
+@pytest.mark.parametrize("returned", [None, uuid4()])
+async def test_unconfirmed_profile_insert_aborts_role_and_audit(returned: UUID | None) -> None:
+    session = _prov_session(super_admin_exists=True, target=None)
+    session.fragments["INSERT INTO profiles"] = Result(scalar=returned)
+    with pytest.raises(prov.ProvisionRefusedError, match="conflicted"):
+        await prov.provision_staff(
+            FakeDatabase(session, ("super_admin",)),  # type: ignore[arg-type]
+            user_id=uuid4(),
+            full_name="Synthetic Editor",
+            role="content_editor",
+            actor_id=uuid4(),
+            dry_run=False,
+        )
+    for statement in session.statements():
+        assert "INSERT INTO user_roles" not in statement
+        assert "INSERT INTO audit_log" not in statement
+
+
 async def test_missing_auth_user_is_a_clear_refusal() -> None:
     session = MatchingSession(
         {
             "SELECT EXISTS (SELECT 1 FROM user_roles": Result(scalar=True),
-            "WHERE type = 'platform'": Result(scalar=uuid4()),
+            "WHERE type = 'platform'": Result(scalar=ORG),
         },
         raise_on="identity_anchor.auth_users",
     )

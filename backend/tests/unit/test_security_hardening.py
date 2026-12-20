@@ -281,6 +281,7 @@ GUARDED_MIGRATIONS = (
     "006_people_admin",
     "007_learning",
     "008_consent_revocation",
+    "009_student_binding",
 )
 
 

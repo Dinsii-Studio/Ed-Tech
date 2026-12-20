@@ -223,6 +223,8 @@ SYSTEM_ROLE_CALL_SITES = sorted(
         ("app/domain/identity/login_lockout.py", "LoginLockout.reset"),
         ("app/domain/identity/service.py", "IdentityService.bootstrap_parent"),
         ("app/domain/identity/staff_provisioning.py", "provision_staff"),
+        # BE-05: fixed binding SQL and anchor only. See docs/db/synthetic-student-binding.md.
+        ("app/domain/identity/student_provisioning.py", "bind_demo_student"),
         ("app/domain/platform/demo_seed.py", "run_seed"),
         ("app/domain/platform/idempotency.py", "IdempotencyStore.claim"),
         ("app/domain/platform/idempotency.py", "IdempotencyStore.complete_in"),
