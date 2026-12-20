@@ -235,6 +235,10 @@ def test_unavailable_database():
 
 async def seed_contract(db, admin):
     learner = await _provision_demo_login(db, admin)
+    return await seed_content(db, learner)
+
+
+async def seed_content(db, learner):
     fixture = DATA["lesson"]
     async with connect(db.admin_url) as conn, conn.transaction():
         sid = UUID(DATA["chapters"]["subject_id"])

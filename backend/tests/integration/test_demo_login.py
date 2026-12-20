@@ -72,12 +72,10 @@ async def _provision_demo_login(db: DbHandle, actor: UUID) -> UUID:
         user = uuid4()
         await conn.execute("INSERT INTO auth.users (id) VALUES ($1)", user)
         await conn.execute("INSERT INTO identity_anchor.auth_users (id) VALUES ($1)", user)
-        await conn.execute("INSERT INTO profiles (id,full_name) VALUES ($1,$2)", user, display)
-        await conn.execute(
-            "INSERT INTO user_roles (user_id,role,organization_id) VALUES ($1,'student',$2)",
-            user,
-            org,
-        )
+        await conn.execute("SELECT set_config('app.user_id',$1,true)", str(actor))
+        await conn.execute("SET LOCAL ROLE dinsii_system")
+        await conn.execute("UPDATE students SET user_id=$1 WHERE id=$2", user, student)
+        await conn.execute("SET LOCAL ROLE NONE")
         doc = await conn.fetchval(
             """INSERT INTO consent_documents
                (kind,version,language,body_ref,effective_from,status)
@@ -91,9 +89,7 @@ async def _provision_demo_login(db: DbHandle, actor: UUID) -> UUID:
             doc,
             actor,
         )
-        await conn.execute(
-            "UPDATE students SET user_id=$1,status='active' WHERE id=$2", user, student
-        )
+        await conn.execute("UPDATE students SET status='active' WHERE id=$1", student)
         await conn.execute(
             """INSERT INTO audit_log (actor_id,actor_role,organization_id,
                action,entity_type,entity_id)
