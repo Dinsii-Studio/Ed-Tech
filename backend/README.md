@@ -238,6 +238,10 @@ python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
+CI installs from the hashed lockfile `requirements.txt` instead; see
+[Dependency lockfile](#dependency-lockfile). It is resolved for Linux, so on
+Windows keep using the command above.
+
 Create your local environment file:
 
 ```powershell
@@ -248,6 +252,64 @@ Copy-Item .env.example .env
 The application and default test suite start without Supabase credentials.
 Protected endpoints require a configured Supabase project and a valid user
 access token. Attendance endpoints also require the Phase 3 migrations.
+
+## Dependency lockfile
+
+`pyproject.toml` declares the direct dependencies and their allowed ranges, and it
+stays the only place to edit them. `requirements.txt` is the lockfile compiled
+from it with [pip-tools](https://pip-tools.readthedocs.io/): every runtime and
+development dependency, transitive ones included, pinned to one version with
+SHA-256 hashes, plus `setuptools`, the build backend of the editable install.
+CI installs only from it:
+
+```bash
+pip install --require-hashes -r requirements.txt
+pip install --no-deps --no-build-isolation -e .
+pip check
+```
+
+The project itself is not in the lockfile: pip refuses editable requirements in
+hash-checking mode ("there is no single file to hash"), and pip-compile would
+record the editable line as an absolute path of the machine that generated it.
+
+**Target platform.** The lockfile is resolved for CI: Linux (Ubuntu 24.04),
+CPython 3.12. pip-compile resolves for the interpreter it runs on and writes no
+environment markers, so the file contains Linux-only packages (for example
+`uvloop`) and omits Windows-only ones (for example `colorama`). Do not install
+it on Windows; use `python -m pip install -e ".[dev]"` there. That install is
+not locked: pip resolves the newest versions allowed by `pyproject.toml`, so a
+Windows environment can run newer versions than CI. Compare with
+`requirements.txt` (`python -m pip freeze`) when a failure appears in only one
+of the two.
+
+**Tool versions.** Generated with pip-tools 7.7.0 (pip 26.3) on CPython 3.12.3.
+Regenerate with the same pip-tools version, so that changes in the file come
+from dependencies, not from the tool.
+
+**Regenerate** in `backend/`, on Linux with Python 3.12 (for example WSL Ubuntu
+24.04; there `python3 -m virtualenv` works when `python3-venv` is not installed):
+
+```bash
+python3.12 -m venv /tmp/piptools
+/tmp/piptools/bin/pip install "pip-tools==7.7.0"
+/tmp/piptools/bin/pip-compile --extra dev --generate-hashes --allow-unsafe \
+  --build-deps-for editable --strip-extras --output-file requirements.txt pyproject.toml
+```
+
+The same command is recorded at the top of `requirements.txt`. Without
+`--upgrade`, pip-compile keeps every existing pin that still satisfies
+`pyproject.toml`, so regenerating does not move versions by itself.
+
+**Changing dependencies on purpose:**
+
+- Add or remove a dependency, or change a range, in `pyproject.toml`, then
+  regenerate. CI's `pip check` fails if `pyproject.toml` requires something the
+  lockfile does not satisfy.
+- Upgrade one package within its range: add `--upgrade-package <name>`
+  (repeatable).
+- Upgrade everything within the ranges: add `--upgrade`.
+- Commit `pyproject.toml` and `requirements.txt` together, and review the pin
+  changes in the pull request.
 
 ## Six-step MVP database foundation (local PostgreSQL 17)
 
