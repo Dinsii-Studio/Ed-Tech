@@ -10,12 +10,15 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 
+from app.db.session import RequestContext
 from app.domain.cms import people
 from app.domain.cms.service import CmsService
 from app.domain.errors import ForbiddenError, ProfileRequiredError
@@ -479,3 +482,235 @@ async def test_seed_student_count_is_bounded(count: int) -> None:
             students=count,
             dry_run=True,
         )
+
+
+# --- demo seed: three synthetic students (B05) ---------------------------------------------
+
+# The only tables the seed may write. Anything identity-, guardian- or consent-related
+# (Supabase Auth, the identity anchor, profiles, user_roles, parent_student_links,
+# consents) must never appear in a statement at all.
+SEED_WRITABLE_TABLES = {
+    "boards",
+    "grades",
+    "languages",
+    "subjects",
+    "organizations",
+    "students",
+    "audit_log",
+}
+SEED_FORBIDDEN_TABLES = (
+    "auth.users",
+    "identity_anchor",
+    "profiles",
+    "user_roles",
+    "parent_student_links",
+    "consents",
+    "consent_documents",
+    "invitations",
+)
+WRITE_TARGET = re.compile(r"^\s*(?:INSERT\s+INTO|UPDATE|DELETE\s+FROM)\s+([\w.]+)", re.IGNORECASE)
+
+
+class StatefulSeedSession(FakeSession):
+    """Remembers what the seed inserted, so a second run sees the first run's rows.
+
+    ``snapshot``/``restore`` let TransactionalFakeDatabase model a rollback.
+    """
+
+    def __init__(self) -> None:
+        super().__init__({})
+        self.reference: dict[str, UUID] = {}  # table -> id
+        self.org: UUID | None = None
+        self.students: list[dict[str, Any]] = []
+        self.audit: list[dict[str, Any]] = []
+
+    def snapshot(self) -> tuple[Any, ...]:
+        return (dict(self.reference), self.org, list(self.students), list(self.audit))
+
+    def restore(self, state: tuple[Any, ...]) -> None:
+        reference, self.org, students, audit = state
+        self.reference, self.students, self.audit = dict(reference), list(students), list(audit)
+
+    async def execute(self, statement: Any, params: dict[str, Any] | None = None) -> Result:
+        await super().execute(statement, params)
+        sql = str(statement)
+        p = dict(params or {})
+        for table in ("boards", "grades", "languages", "subjects"):
+            if f"FROM {table} WHERE" in sql:
+                found = self.reference.get(table)
+                return Result([{"id": found, "status": "published"}] if found else [])
+            if f"INSERT INTO {table}" in sql:
+                self.reference[table] = uuid4()
+                return Result(scalar=self.reference[table])
+        if "SELECT id FROM organizations WHERE slug" in sql:
+            return Result(scalar=self.org)
+        if "INSERT INTO organizations" in sql:
+            self.org = uuid4()
+            return Result(scalar=self.org)
+        if "SELECT lower(username)" in sql:
+            return Result(
+                [{"username": s["username"]} for s in self.students if s["org"] == p["org"]]
+            )
+        if "INSERT INTO students" in sql:
+            self.students.append({**p, "id": uuid4()})
+            return Result(scalar=self.students[-1]["id"])
+        if "INSERT INTO audit_log" in sql:
+            self.audit.append(p)
+        return Result()
+
+
+class TransactionalFakeDatabase(FakeDatabase):
+    """Like Database.request(): commits on a normal exit, rolls back on any exception.
+
+    Records how each request block ended, so a test can see that a dry run leaves it
+    by an exception (which is what makes the real Database roll back).
+    """
+
+    def __init__(self, session: StatefulSeedSession, roles: tuple[str, ...]) -> None:
+        super().__init__(session, roles)
+        self.state = session
+        self.exits: list[type[BaseException] | None] = []
+
+    @asynccontextmanager
+    async def request(self, user_id: UUID) -> AsyncIterator[RequestContext]:
+        before = self.state.snapshot()
+        try:
+            async with super().request(user_id) as ctx:
+                yield ctx
+        except BaseException as error:
+            self.exits.append(type(error))
+            self.state.restore(before)
+            raise
+        self.exits.append(None)
+
+
+async def _seed_three(database: FakeDatabase, *, dry_run: bool = False) -> seed.SeedSummary:
+    return await seed.run_seed(database, uuid4(), students=3, dry_run=dry_run)  # type: ignore[arg-type]
+
+
+async def test_three_students_produce_exactly_three_synthetic_identities() -> None:
+    session = _seed_session(existing=False)
+    summary = await _seed_three(FakeDatabase(session, ("super_admin",)))
+    inserted = [
+        session.params[i]
+        for i, sql in enumerate(session.statements())
+        if "INSERT INTO students" in sql
+    ]
+    assert summary.students_created == 3 and summary.students_existing == 0
+    assert [(p["username"], p["display_name"]) for p in inserted] == [
+        ("demo_student_01", "Demo Student 01"),
+        ("demo_student_02", "Demo Student 02"),
+        ("demo_student_03", "Demo Student 03"),
+    ]
+
+
+async def test_fresh_seed_of_three_writes_exactly_eight_audit_rows() -> None:
+    session = StatefulSeedSession()
+    summary = await _seed_three(TransactionalFakeDatabase(session, ("super_admin",)))
+    assert summary.audit_rows == 8 == len(session.audit)  # 4 reference + 1 organization + 3
+    assert sorted(row["action"] for row in session.audit) == sorted(
+        [
+            "board.create",
+            "grade.create",
+            "language.create",
+            "subject.create",
+            "organization.create",
+            "student.create",
+            "student.create",
+            "student.create",
+        ]
+    )
+    assert summary.request_id.startswith("seed:")
+    assert {row["request_id"] for row in session.audit} == {summary.request_id}
+    assert {row["reason"] for row in session.audit} == {seed.REASON}
+    students = {str(s["id"]) for s in session.students}
+    student_rows = [row for row in session.audit if row["action"] == "student.create"]
+    assert {row["entity_id"] for row in student_rows} == students
+    assert {row["organization_id"] for row in student_rows} == {session.org}
+    for row in student_rows:
+        assert json.loads(row["new_values"]) == {
+            "username": next(
+                s["username"] for s in session.students if str(s["id"]) == row["entity_id"]
+            ),
+            "synthetic": True,
+        }
+
+
+async def test_student_insert_leaves_user_id_and_status_to_the_database() -> None:
+    session = StatefulSeedSession()
+    await _seed_three(TransactionalFakeDatabase(session, ("super_admin",)))
+    columns = str(seed.INSERT_STUDENT_SQL).split("VALUES")[0]
+    assert "user_id" not in columns  # stays NULL: no login
+    assert "status" not in columns  # stays the column default, pending_consent
+    for student in session.students:
+        assert set(student) - {"id"} == {
+            "org",
+            "username",
+            "display_name",
+            "grade_id",
+            "board_id",
+            "language_id",
+        }
+
+
+async def test_seed_writes_only_reference_org_student_and_audit_tables() -> None:
+    session = StatefulSeedSession()
+    await _seed_three(TransactionalFakeDatabase(session, ("super_admin",)))
+    targets = {m.group(1) for sql in session.statements() if (m := WRITE_TARGET.match(sql))}
+    assert targets == SEED_WRITABLE_TABLES
+    for sql in session.statements():
+        assert not any(table in sql for table in SEED_FORBIDDEN_TABLES), sql
+
+
+async def test_reseeding_creates_no_duplicate_students_or_audit_rows() -> None:
+    session = StatefulSeedSession()
+    database = TransactionalFakeDatabase(session, ("super_admin",))
+    first = await _seed_three(database)
+    first_statements = len(session.log)
+    second = await _seed_three(database)
+
+    assert (first.students_created, first.audit_rows) == (3, 8)
+    assert (second.students_created, second.students_existing, second.audit_rows) == (0, 3, 0)
+    assert [outcome for *_, outcome in second.reference] == ["already exists"] * 4
+    assert second.organization.endswith("already exists")
+    assert len(session.students) == 3 and len(session.audit) == 8
+    assert len({s["username"] for s in session.students}) == 3
+    again = session.statements()[first_statements:]
+    assert not any(WRITE_TARGET.match(sql) for sql in again)
+
+
+async def test_dry_run_leaves_the_transaction_by_exception_and_keeps_nothing() -> None:
+    session = StatefulSeedSession()
+    database = TransactionalFakeDatabase(session, ("super_admin",))
+    dry = await _seed_three(database, dry_run=True)
+
+    # It reports what it would do and writes the same statements as a real run...
+    assert dry.dry_run and (dry.students_created, dry.audit_rows) == (3, 8)
+    assert sum("INSERT INTO audit_log" in sql for sql in session.statements()) == 8
+    assert seed.format_summary(dry).startswith("DRY RUN")
+    # ...but leaves the request block by an exception, so Database.request() rolls back,
+    # and run_seed() swallows that exception instead of reporting a failure.
+    assert database.exits == [seed._DryRunRollback]
+    assert (session.reference, session.org, session.students, session.audit) == ({}, None, [], [])
+
+    real = await _seed_three(database)
+    assert database.exits[-1] is None  # a real run commits
+    assert (real.students_created, real.audit_rows) == (3, 8)
+    assert seed.format_summary(real).startswith("SEEDED")
+
+
+async def test_a_failure_mid_seed_propagates_and_keeps_nothing() -> None:
+    from sqlalchemy.exc import IntegrityError
+
+    class FailingSession(StatefulSeedSession):
+        async def execute(self, statement: Any, params: dict[str, Any] | None = None) -> Result:
+            if "INSERT INTO students" in str(statement) and len(self.students) == 1:
+                raise IntegrityError(str(statement), params, Exception("username taken"))
+            return await super().execute(statement, params)
+
+    session = FailingSession()
+    database = TransactionalFakeDatabase(session, ("super_admin",))
+    with pytest.raises(IntegrityError):
+        await _seed_three(database)
+    assert database.exits == [IntegrityError]
+    assert (session.reference, session.org, session.students, session.audit) == ({}, None, [], [])
