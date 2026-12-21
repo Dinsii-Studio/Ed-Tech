@@ -1,0 +1,73 @@
+# Student App: static frontend and mock Edge Function contracts, tested with
+# Node built-in tests. No dependencies, no secrets, no network services.
+#
+# Not a required branch-protection check. The changes/tests split mirrors
+# cms.yml so it could become one later without leaving pull requests pending.
+name: student-app
+
+on:
+  push:
+    branches: [main]
+    paths: ["student-app/**", ".github/workflows/student-app.yml"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: student-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    # Decides whether the tests below must run. Kept in the workflow (no
+    # workflow-level path filter on pull requests) so that "student-app-tests"
+    # always reports: run, or skipped when the pull request does not touch
+    # student-app. Fails safe: on any error, and on push, the tests run.
+    name: student-app-changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if ! files="$(git diff --name-only "$BASE...$HEAD")"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if printf '%s\n' "$files" | grep -qE '^(student-app/|\.github/workflows/student-app\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  student-app-tests:
+    # Keep this check name unique across workflows.
+    name: student-app-tests
+    needs: changes
+    # Runs unless the change detection succeeded and found nothing relevant.
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.run == 'true') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: student-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install
+        run: npm ci
+      - name: Tests
+        run: npm test
