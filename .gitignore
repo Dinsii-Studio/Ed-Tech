@@ -13,3 +13,13 @@ playwright/.auth/
 
 # Local Student App browser profile (dev-inzamam).
 student-app/prof/
+
+# Addition Game (Cognitive Games): Python caches, local venv, and student progress.
+# Progress files hold student data: never commit them.
+__pycache__/
+.pytest_cache/
+.venv/
+student-app/backend/addition-game/data/
+dinsii_student_progress*.json
+*.json.lock
+*.attempts.json

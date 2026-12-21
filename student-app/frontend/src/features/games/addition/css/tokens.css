@@ -1,0 +1,64 @@
+/* Dinsii design tokens — one source for colour, type, radius, shadow, motion. */
+:root {
+  /* Surfaces & text */
+  --cream: #FFF8EE;
+  --cream-2: #FFF0DA;
+  --card: #FFFFFF;
+  --ink: #2A2250;
+  --ink-soft: #5E5784;
+  --ink-faint: #9A93B8;
+  --line: #EEE4D3;
+
+  /* Brand palette */
+  --purple: #7B5CFA;
+  --purple-700: #5536D6;
+  --purple-100: #ECE6FF;
+  --purple-50: #F6F2FF;
+  --sky: #38B2F5;
+  --sky-700: #168BCF;
+  --sky-100: #E0F2FE;
+  --sun: #FFC83D;
+  --sun-700: #DFA000;
+  --sun-100: #FFF3CC;
+  --orange: #FF8A3D;
+  --orange-700: #DD6517;
+  --orange-100: #FFE7D6;
+  --mint: #22C493;
+  --mint-700: #0F9C72;
+  --mint-100: #D8F6EB;
+  --pink: #FF8FB1;
+  --locked: #D9D3E6;
+  --locked-700: #B5ADC8;
+
+  /* Type */
+  --font-display: "Fredoka", "Baloo 2", "Nunito", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-xs: 0.85rem;
+  --text-sm: 0.95rem;
+  --text-md: 1.1rem;
+  --text-lg: 1.35rem;
+  --text-xl: clamp(1.6rem, 3.5vw, 2.1rem);
+  --text-2xl: clamp(2rem, 5vw, 3rem);
+  --text-num: clamp(2.2rem, 7vw, 3.6rem);
+
+  /* Shape */
+  --radius-sm: 12px;
+  --radius: 20px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+  --tap: 56px;            /* minimum touch target */
+
+  /* Depth */
+  --shadow-sm: 0 2px 0 rgba(42, 34, 80, .06), 0 4px 14px rgba(42, 34, 80, .06);
+  --shadow: 0 4px 0 rgba(42, 34, 80, .05), 0 14px 34px rgba(42, 34, 80, .10);
+  --focus: 0 0 0 4px rgba(56, 178, 245, .55);
+
+  /* Motion */
+  --ease-bounce: cubic-bezier(.34, 1.56, .64, 1);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --dur: .25s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0s; }
+}
