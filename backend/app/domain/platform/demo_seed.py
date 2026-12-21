@@ -3,7 +3,7 @@
 Creates, only where missing (safe to run again):
 
 * reference data the importer and students need, published: board CBSE,
-  grade 8, language en, subject maths;
+  grades 1-10, language en, subject English;
 * one institute organization, "Demo School (synthetic)" (slug demo-school);
 * N clearly fake students in it ("Demo Student 01", username demo_student_01),
   grade 8, CBSE, English. No login (students.user_id stays NULL), no guardian,
@@ -34,6 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.roles import system_role
 from app.db.session import Database, RequestContext
+from app.domain.curriculum.mvp import GRADES, SUBJECT
 
 DEMO_ORG_SLUG = "demo-school"
 DEMO_ORG_NAME = "Demo School (synthetic)"
@@ -59,7 +60,7 @@ REFERENCE: tuple[_Lookup, ...] = (
         "CBSE",
         {"name_en": "Central Board of Secondary Education"},
     ),
-    _Lookup("grade", "grades", "number", 8, {"label": "Class 8"}),
+    *(_Lookup("grade", "grades", "number", n, {"label": f"Class {n}"}) for n in GRADES),
     _Lookup(
         "language",
         "languages",
@@ -67,7 +68,7 @@ REFERENCE: tuple[_Lookup, ...] = (
         "en",
         {"name": "English", "script": "Latin", "available": True},
     ),
-    _Lookup("subject", "subjects", "code", "maths", {"name_en": "Mathematics"}),
+    _Lookup("subject", "subjects", "code", SUBJECT, {"name_en": "English"}),
 )
 
 ORG_SQL = text("SELECT id FROM organizations WHERE slug = :slug")
@@ -140,9 +141,9 @@ async def run_seed(
 
             ids: dict[str, UUID] = {}
             for lookup in REFERENCE:
-                ids[lookup.kind] = await _ensure_reference(
-                    session, lookup, actor_id, summary, audit
-                )
+                reference_id = await _ensure_reference(session, lookup, actor_id, summary, audit)
+                if lookup.kind != "grade" or lookup.key == 8:
+                    ids[lookup.kind] = reference_id
 
             async with system_role(session):
                 org_id = (

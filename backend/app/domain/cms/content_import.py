@@ -55,7 +55,7 @@ from app.domain.policies import can_publish_content
 
 FORMAT = "dinsii-content/1"
 LOCKED_STATUSES = frozenset({"approved", "published", "archived"})
-CODE_PATTERN = r"^[a-z0-9][a-z0-9_-]{1,63}$"
+CODE_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_-]{1,63}$"
 
 
 # --- File format (hand-written, strict) -------------------------------------------
@@ -127,7 +127,7 @@ class ContentFile(_Strict):
 
     @model_validator(mode="after")
     def codes_are_unique(self) -> ContentFile:
-        codes = [concept.code for concept in self.concepts]
+        codes = [concept.code.lower() for concept in self.concepts]
         duplicates = sorted({code for code in codes if codes.count(code) > 1})
         if duplicates:
             raise ValueError(f"duplicate concept codes: {', '.join(duplicates)}")
@@ -264,6 +264,12 @@ class ImportSummary:
         return sum(1 for item in self.concepts if item.placement != "kept")
 
 
+# One low-volume chapter import at a time. Take this before any catalog locks.
+# The separate lookup statement must see the winner after a waiter wakes up.
+IMPORT_LOCK_SQL = text(
+    "SELECT current_setting('transaction_isolation') FROM pg_advisory_xact_lock(611, 1)"
+)
+
 LOOKUP_SQL = text(
     """
     SELECT (SELECT id FROM boards WHERE code = :board) AS board_id,
@@ -273,7 +279,7 @@ LOOKUP_SQL = text(
 )
 CHAPTER_SQL = text(
     """
-    SELECT id, title_en, status FROM chapters
+    SELECT id, title_en, status, organization_id FROM chapters
     WHERE board_id = :board_id AND grade_id = :grade_id AND subject_id = :subject_id
       AND order_no = :number
     FOR UPDATE
@@ -293,7 +299,7 @@ RETITLE_CHAPTER_SQL = text(
 CONCEPTS_BY_CODE_SQL = text(
     """
     SELECT id, code, title_en, summary_en, difficulty, est_minutes, status, organization_id
-    FROM concepts WHERE code = ANY (:codes)
+    FROM concepts WHERE lower(code COLLATE "C") = ANY (:codes)
     FOR UPDATE
     """
 )
@@ -518,6 +524,10 @@ async def run_import(
                 )
             session = ctx.session
 
+            isolation = (await session.execute(IMPORT_LOCK_SQL)).scalar_one()
+            if isolation != "read committed":
+                raise ImportRefusedError(["Concept imports require READ COMMITTED isolation."])
+
             ids = (
                 (
                     await session.execute(
@@ -545,14 +555,22 @@ async def run_import(
                 raise ImportRefusedError(missing)
 
             # Decide everything before writing anything.
-            rows = {
-                row["code"]: row
-                for row in (
-                    await session.execute(
-                        CONCEPTS_BY_CODE_SQL, {"codes": [c.code for c in content.concepts]}
+            requested = {c.code.lower(): c.code for c in content.concepts}
+            matches = await session.execute(CONCEPTS_BY_CODE_SQL, {"codes": list(requested)})
+            rows = {}
+            for match in matches.mappings():
+                code = match["code"]
+                incoming = requested[code.lower()]
+                if code != incoming:
+                    raise ImportRefusedError(
+                        [
+                            f"Concept {incoming} conflicts with an existing code by case. "
+                            "Use the exact stored spelling or request staff review."
+                        ]
                     )
-                ).mappings()
-            }
+                if match["organization_id"] is not None:
+                    raise ImportRefusedError(["Shared imports cannot reuse tenant concepts."])
+                rows[code] = match
 
             results: list[ConceptResult] = []
             refused: list[str] = []
@@ -598,6 +616,8 @@ async def run_import(
                 ).scalar_one()
                 chapter_action = "created"
             else:
+                if chapter["organization_id"] is not None:
+                    raise ImportRefusedError(["Shared imports cannot reuse tenant chapters."])
                 chapter_id = chapter["id"]
                 if chapter["title_en"] != content.chapter.title:
                     await session.execute(

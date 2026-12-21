@@ -360,7 +360,7 @@ async def test_curriculum_link_rules(migrated: DbHandle, world: World) -> None:
             "VALUES ($1, $2, $3, 1)",
             world.board_cbse,
             world.grade_8,
-            world.subject_maths,
+            world.subject_english,
         ),
     )
 

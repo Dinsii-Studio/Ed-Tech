@@ -455,8 +455,8 @@ async def test_seed_creates_everything_with_the_right_roles_and_audits_each_row(
         dry_run=False,
     )
     assert summary.students_created == 12 and summary.students_existing == 0
-    assert [outcome for *_, outcome in summary.reference] == ["created (published)"] * 4
-    assert summary.audit_rows == 4 + 1 + 12
+    assert [outcome for *_, outcome in summary.reference] == ["created (published)"] * 13
+    assert summary.audit_rows == 13 + 1 + 12
 
     def role_of(fragment: str) -> set[str]:
         return {role for role, sql in session.log if fragment in sql}
@@ -491,7 +491,7 @@ async def test_seed_reports_a_reference_row_that_is_not_published() -> None:
         uuid4(),
         dry_run=False,
     )
-    assert len(summary.warnings) == 4
+    assert len(summary.warnings) == 13
     assert not any("UPDATE" in sql for sql in session.statements())
 
 
@@ -541,7 +541,7 @@ class StatefulSeedSession(FakeSession):
 
     def __init__(self) -> None:
         super().__init__({})
-        self.reference: dict[str, UUID] = {}  # table -> id
+        self.reference: dict[tuple[str, object], UUID] = {}
         self.org: UUID | None = None
         self.students: list[dict[str, Any]] = []
         self.audit: list[dict[str, Any]] = []
@@ -559,11 +559,11 @@ class StatefulSeedSession(FakeSession):
         p = dict(params or {})
         for table in ("boards", "grades", "languages", "subjects"):
             if f"FROM {table} WHERE" in sql:
-                found = self.reference.get(table)
+                found = self.reference.get((table, p["key"]))
                 return Result([{"id": found, "status": "published"}] if found else [])
             if f"INSERT INTO {table}" in sql:
-                self.reference[table] = uuid4()
-                return Result(scalar=self.reference[table])
+                self.reference[table, p["key"]] = uuid4()
+                return Result(scalar=self.reference[table, p["key"]])
         if "SELECT id FROM organizations WHERE slug" in sql:
             return Result(scalar=self.org)
         if "INSERT INTO organizations" in sql:
@@ -626,14 +626,14 @@ async def test_three_students_produce_exactly_three_synthetic_identities() -> No
     ]
 
 
-async def test_fresh_seed_of_three_writes_exactly_eight_audit_rows() -> None:
+async def test_fresh_seed_of_three_writes_expected_audit_rows() -> None:
     session = StatefulSeedSession()
     summary = await _seed_three(TransactionalFakeDatabase(session, ("super_admin",)))
-    assert summary.audit_rows == 8 == len(session.audit)  # 4 reference + 1 organization + 3
+    assert summary.audit_rows == 17 == len(session.audit)  # 13 reference + 1 organization + 3
     assert sorted(row["action"] for row in session.audit) == sorted(
         [
             "board.create",
-            "grade.create",
+            *(["grade.create"] * 10),
             "language.create",
             "subject.create",
             "organization.create",
@@ -684,6 +684,27 @@ async def test_seed_writes_only_reference_org_student_and_audit_tables() -> None
         assert not any(table in sql for table in SEED_FORBIDDEN_TABLES), sql
 
 
+async def test_legacy_grade_eight_seed_adds_only_missing_mvp_references() -> None:
+    session = StatefulSeedSession()
+    database = TransactionalFakeDatabase(session, ("super_admin",))
+    await _seed_three(database)
+    # Recreate the original reference set around the existing Grade 8 students.
+    session.reference = {
+        key: value
+        for key, value in session.reference.items()
+        if key[0] in {"boards", "languages"} or key == ("grades", 8)
+    }
+    session.reference["subjects", "maths"] = uuid4()
+    old = dict(session.reference)
+    students = [dict(row) for row in session.students]
+    summary = await seed.run_seed(database, uuid4(), students=0, dry_run=False)  # type: ignore[arg-type]
+    assert summary.audit_rows == 10
+    assert session.students == students
+    assert old.items() <= session.reference.items()
+    assert ("subjects", "english") in session.reference
+    assert {key for table, key in session.reference if table == "grades"} == set(range(1, 11))
+
+
 async def test_reseeding_creates_no_duplicate_students_or_audit_rows() -> None:
     session = StatefulSeedSession()
     database = TransactionalFakeDatabase(session, ("super_admin",))
@@ -691,11 +712,11 @@ async def test_reseeding_creates_no_duplicate_students_or_audit_rows() -> None:
     first_statements = len(session.log)
     second = await _seed_three(database)
 
-    assert (first.students_created, first.audit_rows) == (3, 8)
+    assert (first.students_created, first.audit_rows) == (3, 17)
     assert (second.students_created, second.students_existing, second.audit_rows) == (0, 3, 0)
-    assert [outcome for *_, outcome in second.reference] == ["already exists"] * 4
+    assert [outcome for *_, outcome in second.reference] == ["already exists"] * 13
     assert second.organization.endswith("already exists")
-    assert len(session.students) == 3 and len(session.audit) == 8
+    assert len(session.students) == 3 and len(session.audit) == 17
     assert len({s["username"] for s in session.students}) == 3
     again = session.statements()[first_statements:]
     assert not any(WRITE_TARGET.match(sql) for sql in again)
@@ -707,8 +728,8 @@ async def test_dry_run_leaves_the_transaction_by_exception_and_keeps_nothing() -
     dry = await _seed_three(database, dry_run=True)
 
     # It reports what it would do and writes the same statements as a real run...
-    assert dry.dry_run and (dry.students_created, dry.audit_rows) == (3, 8)
-    assert sum("INSERT INTO audit_log" in sql for sql in session.statements()) == 8
+    assert dry.dry_run and (dry.students_created, dry.audit_rows) == (3, 17)
+    assert sum("INSERT INTO audit_log" in sql for sql in session.statements()) == 17
     assert seed.format_summary(dry).startswith("DRY RUN")
     # ...but leaves the request block by an exception, so Database.request() rolls back,
     # and run_seed() swallows that exception instead of reporting a failure.
@@ -717,7 +738,7 @@ async def test_dry_run_leaves_the_transaction_by_exception_and_keeps_nothing() -
 
     real = await _seed_three(database)
     assert database.exits[-1] is None  # a real run commits
-    assert (real.students_created, real.audit_rows) == (3, 8)
+    assert (real.students_created, real.audit_rows) == (3, 17)
     assert seed.format_summary(real).startswith("SEEDED")
 
 
