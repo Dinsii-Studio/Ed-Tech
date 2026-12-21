@@ -21,7 +21,7 @@ Rules
 * Four-eyes: ``submit`` records the submitter in ``concepts.updated_by``;
   ``approve`` is refused when the approver is that submitter. Rows created by
   an import script with ``updated_by`` NULL have no recorded submitter.
-* Completeness. ``submit``: the concept is linked to at least one chapter.
+* Completeness. ``submit``: requires a chapter and valid media. Approval rechecks media.
   ``publish``: that, plus the lesson content of migration 005: a title, one
   video, 3 to 8 key points, at least 5 questions, each with exactly one correct
   option. Every failed check is one ``details`` entry of the 422
@@ -50,6 +50,7 @@ from sqlalchemy import text
 from app.db.roles import system_role
 from app.db.session import Database, RequestContext
 from app.domain.cms.people import StaffMember, StudentPage, list_staff, list_students
+from app.domain.curriculum.media import media_error
 from app.domain.errors import (
     ApproverIsAuthorError,
     CompletenessError,
@@ -88,8 +89,7 @@ MAX_PAGE_SIZE = 100
 MIN_KEY_POINTS = 3
 MAX_KEY_POINTS = 8
 MIN_QUESTIONS = 5
-# Import files may carry this until real video ids are known; never publishable.
-PLACEHOLDER_VIDEO_ID = "REPLACE_ME"
+
 
 LIST_CONCEPTS_SQL = text(
     """
@@ -128,6 +128,10 @@ PREREQUISITES_SQL = text(
     ORDER BY concept_id, requires_concept_id
     """
 )
+
+# A publisher can update a video without updating its parent. Lock in parent/child
+# order before reading readiness and hold both rows through the audit write.
+LOCK_VIDEO_SQL = text("SELECT id FROM concept_videos WHERE concept_id = :id FOR UPDATE")
 
 VIDEO_SQL = text(
     """
@@ -359,10 +363,24 @@ async def _load_concepts(
     ]
 
 
+async def _load_video(ctx: RequestContext, concept_id: UUID) -> Video | None:
+    row = (await ctx.session.execute(VIDEO_SQL, {"id": concept_id})).mappings().first()
+    return Video(row["provider"], row["external_id"], row["duration_s"]) if row else None
+
+
+def _video_failures(video: Video | None) -> list[dict[str, str]]:
+    error = (
+        media_error(video.provider, video.external_id, video.duration_s)
+        if video
+        else "Add one video."
+    )
+    return [{"check": "video", "message": error}] if error else []
+
+
 async def load_lesson(ctx: RequestContext, concept_id: UUID) -> Lesson:
     """Video, key points and questions with options. Caller must be content staff."""
     session = ctx.session
-    video_row = (await session.execute(VIDEO_SQL, {"id": concept_id})).mappings().first()
+    video = await _load_video(ctx, concept_id)
     key_points = tuple(
         KeyPoint(order_no=row["order_no"], text=row["text_en"])
         for row in (await session.execute(KEY_POINTS_SQL, {"id": concept_id})).mappings()
@@ -381,15 +399,7 @@ async def load_lesson(ctx: RequestContext, concept_id: UUID) -> Lesson:
                 (await session.execute(ANSWER_KEY_SQL, {"question_ids": question_ids})).scalars()
             )
     return Lesson(
-        video=(
-            Video(
-                provider=video_row["provider"],
-                external_id=video_row["external_id"],
-                duration_s=video_row["duration_s"],
-            )
-            if video_row is not None
-            else None
-        ),
+        video=video,
         key_points=key_points,
         questions=tuple(
             Question(
@@ -410,7 +420,7 @@ async def load_lesson(ctx: RequestContext, concept_id: UUID) -> Lesson:
 def completeness_failures(
     *, linked_chapters: int, title_en: str | None = None, lesson: Lesson | None = None
 ) -> list[dict[str, str]]:
-    """Failed checks, one ``details`` entry each. ``lesson`` None means submit rules only.
+    """Failed checks, one ``details`` entry each. ``lesson`` None means placement only.
 
     Messages are fixed text and counts: never content, names or database text.
     """
@@ -423,10 +433,7 @@ def completeness_failures(
         return failures
     if not (title_en and title_en.strip()):
         failures.append({"check": "title", "message": "Add a title."})
-    if lesson.video is None:
-        failures.append({"check": "video", "message": "Add one video."})
-    elif lesson.video.external_id.upper() == PLACEHOLDER_VIDEO_ID:
-        failures.append({"check": "video", "message": "Replace the placeholder video id."})
+    failures.extend(_video_failures(lesson.video))
     count = len(lesson.key_points)
     if not MIN_KEY_POINTS <= count <= MAX_KEY_POINTS:
         failures.append(
@@ -542,6 +549,9 @@ class CmsService:
                 raise ApproverIsAuthorError(
                     "A concept must be approved by someone other than its submitter."
                 )
+            if action in ("submit", "approve", "publish"):
+                await ctx.session.execute(LOCK_VIDEO_SQL, {"id": concept_id})
+            failures = []
             if rule.check_completeness:
                 linked = (
                     await ctx.session.execute(COUNT_PLACEMENTS_SQL, {"id": concept_id})
@@ -550,8 +560,10 @@ class CmsService:
                 failures = completeness_failures(
                     linked_chapters=linked, title_en=row["title_en"], lesson=lesson
                 )
-                if failures:
-                    raise CompletenessError("The concept is not ready.", details=failures)
+            if action in ("submit", "approve"):
+                failures.extend(_video_failures(await _load_video(ctx, concept_id)))
+            if failures:
+                raise CompletenessError("The concept is not ready.", details=failures)
 
             updated_at = (
                 await ctx.session.execute(
