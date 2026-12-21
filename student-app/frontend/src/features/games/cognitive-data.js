@@ -52,6 +52,7 @@ export const GAME_STATUS = Object.freeze({ PLAYABLE: 'playable', COMING_SOON: 'c
 export const GAME_LINKS = Object.freeze({
   'Memory sequence': '#/student/cognitive/memory-sequence',
   'Adaptive Training': '#/student/cognitive/adaptive-training',
+  Addition: '#/student/cognitive/addition',
 });
 
 /**

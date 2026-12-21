@@ -32,9 +32,10 @@ export const HEADER_MODES = Object.freeze({
   '/student/ranks': null,
   '/student/progress': null,
   '/student/shop': null,
-  // Memory Sequence and Adaptive Training bring their own header and back bar.
+  // Memory Sequence, Adaptive Training and Addition bring their own header and back bar.
   '/student/cognitive/memory-sequence': null,
   '/student/cognitive/adaptive-training': null,
+  '/student/cognitive/addition': null,
 });
 
 export function headerModeFor(path) {
