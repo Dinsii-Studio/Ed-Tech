@@ -6,9 +6,11 @@ No write operations, quiz submission, tracking or new discovery endpoint.
 
 ## Read the examples
 
-Each named success in `read-fixtures.json` is a separate HTTP 200 body. Each property
+For C.6.11A see [D2 English handover](ENGLISH-HANDOVER.md). The original
+`read-fixtures.json` remains a historical Mathematics example.
+Each named success in `english-read-fixtures.json` is a separate HTTP 200 body. Each property
 of `errors` is a separate failure body. The names and outer container never travel on
-the wire. Examples are alternative snapshots. They use synthetic linear-equation
+the wire. Examples are alternative snapshots. They use synthetic English
 content for client tests only. Never use them as live fallback or as reviewed content.
 
 Send GET with `Authorization: Bearer <access-token>` and `Accept: application/json`.
@@ -21,7 +23,7 @@ Arrays are never null. UUIDs are JSON strings. Order numbers are positive intege
 ## Discover authorized IDs through existing routes
 
 1. GET `/api/v1/curriculum/subjects`. Read `subjects[].id` for the selected code
-   (e.g. `maths`). Shape `{subjects:[{id:uuid,code:string,name_en:string,icon:string?}]}`.
+   (`english` for MVP learners). Shape `{subjects:[{id:uuid,code:string,name_en:string,icon:string?}]}`.
    Examples `subjects` and `noSubjects`.
 2. GET `/api/v1/curriculum/subjects/{subject_id}/chapters` with that ID and the
    same identity. Shape `{subject_id:uuid,chapters:[{id:uuid,order_no:int,board:string,
@@ -56,7 +58,7 @@ transaction with RLS. Enforce these conditions before returning content.
   to inspect them. Real-user rollout requires separate confirmation of consent policy
   and withdrawal propagation. No new policy is defined here.
 - Require published board, grade, subject, chapter and concept and a visible mapping.
-  Match the student's board and grade. Every tenant-bound chapter and concept must
+  Match the student's board and grade. Only English mappings for grades 1–10 qualify. Every tenant-bound chapter and concept must
   match the student's authorized organization. Global rows still require academic scope.
   Apply these restrictions explicitly even for mixed roles. No service-role bypass.
   Resolve hidden and unknown targets identically. Do not reveal excluded counts or IDs.

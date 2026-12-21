@@ -19,7 +19,9 @@ from tests.integration.test_demo_login import pending_demo as pending_demo
 from tests.integration.world import World, seed_learning_world, seed_world
 
 pytestmark = pytest.mark.integration
-DATA = json.loads((Path(__file__).parents[2] / "docs/integration/read-fixtures.json").read_text())
+DATA = json.loads(
+    (Path(__file__).parents[2] / "docs/integration/english-read-fixtures.json").read_text()
+)
 ERRORS = DATA["errors"]
 BASE = "/api/v1/learn"
 CACHE = "private, no-store"
@@ -149,6 +151,10 @@ def test_mapped_tenant_and_mixed_role(isolated):
     )
     for path in [chapter(w.ch_orgb), lesson(w.k_orgb), lesson(w.k_draft), chapter(w.ch_draft)]:
         check(client.get(path, headers=a), 404, ERRORS["404"])
+    discovery = f"/api/v1/curriculum/subjects/{w.subject_english}/chapters"
+    visible = client.get(discovery, headers=a).json()["chapters"]
+    assert [c["id"] for c in visible] == [str(w.ch_pub)]
+    assert [k["id"] for k in visible[0]["concepts"]] == [str(w.k_pub), str(w.k_pub2)]
     body = check(client.get(chapter(w.ch_pub), headers=a), 200)
     assert [x["id"] for x in body["concepts"]] == [str(w.k_pub), str(w.k_pub2)]
     detail = check(client.get(lesson(w.k_pub), headers=a), 200)
@@ -181,7 +187,7 @@ def test_academic_scope_and_hidden_ancestors(isolated):
     for table, key in [
         ("boards", w.board_cbse),
         ("grades", w.grade_8),
-        ("subjects", w.subject_maths),
+        ("subjects", w.subject_english),
         ("chapters", w.ch_pub),
     ]:
         change(db, f"UPDATE {table} SET status='draft' WHERE id=$1", key)
@@ -202,7 +208,7 @@ def test_same_token_after_withdrawal(isolated):
     discovery = [
         curriculum + "/reference",
         curriculum + "/subjects",
-        f"{curriculum}/subjects/{w.subject_maths}/chapters",
+        f"{curriculum}/subjects/{w.subject_english}/chapters",
     ]
     for path in discovery:
         assert client.get(path, headers=headers).status_code == 200
@@ -242,11 +248,11 @@ async def seed_content(db, learner):
     fixture = DATA["lesson"]
     async with connect(db.admin_url) as conn, conn.transaction():
         sid = UUID(DATA["chapters"]["subject_id"])
-        await conn.execute("UPDATE subjects SET id=$1 WHERE code='maths'", sid)
+        await conn.execute("UPDATE subjects SET id=$1 WHERE code='english'", sid)
         cid = UUID(fixture["id"])
         await conn.execute(
             """INSERT INTO concepts(id,code,title_en,summary_en,difficulty,est_minutes,status)
-            VALUES($1,'syn-linear',$2,$3,2,$4,'published')""",
+            VALUES($1,'CBSE-ENG-08-CH01-C01',$2,$3,1,$4,'published')""",
             cid,
             fixture["title_en"],
             fixture["summary_en"],
@@ -306,6 +312,27 @@ async def seed_content(db, learner):
     return learner
 
 
+def test_mvp_excludes_hidden_subject_and_grade(isolated):
+    db, w, client, tokens = isolated
+    h = tokens.headers(w.child_a_user)
+    subjects = "/api/v1/curriculum/subjects"
+    discovery = f"{subjects}/{w.subject_english}/chapters"
+    change(
+        db, "UPDATE subjects SET code='maths',name_en='Mathematics' WHERE id=$1", w.subject_english
+    )
+    assert client.get(subjects, headers=h).json() == DATA["noSubjects"]
+    assert client.get(discovery, headers=h).status_code == 404
+    assert client.get(discovery, headers=tokens.headers(w.super_admin)).status_code == 200
+    for path in (chapter(w.ch_pub), lesson(w.k_pub)):
+        check(client.get(path, headers=h), 404, ERRORS["404"])
+    change(db, "UPDATE subjects SET code='english' WHERE id=$1", w.subject_english)
+    change(db, "UPDATE grades SET number=11 WHERE id=$1", w.grade_8)
+    assert client.get("/api/v1/curriculum/reference", headers=h).json()["grades"] == []
+    assert client.get(discovery, headers=h).json()["chapters"] == []
+    for path in (chapter(w.ch_pub), lesson(w.k_pub)):
+        check(client.get(path, headers=h), 404, ERRORS["404"])
+
+
 def test_exact_handoff(pending_demo):
     db, admin = pending_demo
     user = asyncio.run(seed_contract(db, admin))
@@ -325,9 +352,29 @@ def test_exact_handoff(pending_demo):
         unknown = subjects + "/00000000-0000-4000-8000-000000009999/chapters"
         assert client.get(unknown, headers=h).json() == ERRORS["subject"]
         assert client.get(subjects, headers=h).json() == DATA["subjects"]
+        grades = client.get("/api/v1/curriculum/reference", headers=h).json()["grades"]
+        assert [g["number"] for g in grades] == list(range(1, 11))
         expect(chapter(first), "chapter")
         expect(chapter(second), "otherChapter")
         expect(detail, "lesson")
+        # A legacy mapping must not control order, disclosure or deep-link eligibility.
+        legacy = uuid4()
+        change(
+            db,
+            "INSERT INTO subjects(id,code,name_en,status) "
+            "VALUES ($1,'maths','Mathematics','published')",
+            legacy,
+        )
+        change(db, "UPDATE chapters SET subject_id=$1 WHERE id=$2", legacy, first)
+        assert client.get(subjects, headers=h).json() == DATA["subjects"]
+        check(client.get(chapter(first), headers=h), 404, ERRORS["404"])
+        expect(detail, "otherLesson")
+        change(
+            db,
+            "UPDATE chapters SET subject_id=$1 WHERE id=$2",
+            UUID(DATA["chapters"]["subject_id"]),
+            first,
+        )
         change(db, "UPDATE chapters SET status='draft' WHERE id=$1", first)
         expect(detail, "otherLesson")
         change(db, "UPDATE chapters SET status='published' WHERE id=$1", first)

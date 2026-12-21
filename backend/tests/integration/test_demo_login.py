@@ -188,7 +188,7 @@ def test_demo_identity_journey(pending_demo: tuple[DbHandle, UUID]) -> None:
         assert [r["role"] for r in me.json()["roles"]] == ["student"]
         response = client.get(f"{API}/curriculum/subjects", headers=headers)
         assert response.status_code == 200
-        assert [s["code"] for s in response.json()["subjects"]] == ["maths"]
+        assert [s["code"] for s in response.json()["subjects"]] == ["english"]
 
 
 @pytest.mark.parametrize("case", ["wrong_tenant", "withdrawn_consent", "document_collision"])

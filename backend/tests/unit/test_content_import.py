@@ -163,6 +163,26 @@ def test_invalid_files_are_refused(path: str, value: Any) -> None:
         _parse(_broken(path, value))
 
 
+@pytest.mark.parametrize("code", ["CBSE-ENG-08-CH01-C01", "aB", "X" * 64, "legacy_01"])
+def test_concept_code_spelling_is_preserved(code: str) -> None:
+    assert _parse(_broken("concepts.0.code", code)).concepts[0].code == code
+
+
+@pytest.mark.parametrize("code", ["A", "Z" * 65, "-ENG", "_ENG", "EN.G", "EN/G", "EN\u00c9"])
+def test_invalid_concept_code_is_refused(code: str) -> None:
+    with pytest.raises(ValidationError, match="concepts.0.code"):
+        _parse(_broken("concepts.0.code", code))
+
+
+def test_case_variant_concept_codes_are_refused() -> None:
+    data = _broken("concepts.0.code", "CBSE-ENG-08-CH01-C01")
+    alternate = copy.deepcopy(data["concepts"][0])
+    alternate["code"] = alternate["code"].lower()
+    data["concepts"].append(alternate)
+    with pytest.raises(ValidationError, match="duplicate concept codes"):
+        _parse(data)
+
+
 def test_duplicate_concept_codes_are_refused() -> None:
     data = _minimal()
     data["concepts"].append(copy.deepcopy(data["concepts"][0]))
@@ -240,6 +260,7 @@ def _lookup(**missing: bool) -> Result:
 
 def _fresh_answers() -> dict[Any, Result]:
     return {
+        ci.IMPORT_LOCK_SQL: Result(scalar="read committed"),
         ci.LOOKUP_SQL: _lookup(),
         ci.INSERT_CHAPTER_SQL: Result(scalar=CHAPTER),
         ci.INSERT_CONCEPT_SQL: Result(scalar=uuid4()),
@@ -265,13 +286,23 @@ async def _run(
     return summary, session
 
 
+async def test_stale_snapshot_is_refused() -> None:
+    answers = _fresh_answers()
+    answers[ci.IMPORT_LOCK_SQL] = Result(scalar="repeatable read")
+    with pytest.raises(ImportRefusedError, match="READ COMMITTED"):
+        await _run(answers, _parse(_minimal()))
+
+
 async def test_editors_cannot_import() -> None:
     with pytest.raises(ImportRefusedError, match="content_publisher or super_admin"):
         await _run(_fresh_answers(), _parse(_minimal()), roles=("content_editor",))
 
 
 async def test_missing_reference_data_is_reported_and_nothing_is_written() -> None:
-    answers = {ci.LOOKUP_SQL: _lookup(board=True, subject=True)}
+    answers = {
+        ci.IMPORT_LOCK_SQL: Result(scalar="read committed"),
+        ci.LOOKUP_SQL: _lookup(board=True, subject=True),
+    }
     session = FakeSession(answers)
     with pytest.raises(ImportRefusedError) as error:
         await run_import(
@@ -356,9 +387,17 @@ def _existing(concept_id: UUID, status: str, content: ContentFile) -> dict[Any, 
                 correct.append({"id": option_id})
     assert lesson.video is not None
     return {
+        ci.IMPORT_LOCK_SQL: Result(scalar="read committed"),
         ci.LOOKUP_SQL: _lookup(),
         ci.CHAPTER_SQL: Result(
-            [{"id": CHAPTER, "title_en": "Rational Numbers", "status": "published"}]
+            [
+                {
+                    "id": CHAPTER,
+                    "title_en": "Rational Numbers",
+                    "status": "published",
+                    "organization_id": None,
+                }
+            ]
         ),
         ci.CONCEPTS_BY_CODE_SQL: Result(
             [

@@ -104,7 +104,7 @@ def test_content_staff_see_every_status(
     assert items[str(world.k_draft)]["status"] == "draft"
     placements = items[str(world.k_pub)]["placements"]
     assert {p["chapter_id"] for p in placements} == {str(world.ch_pub), str(world.ch_draft)}
-    assert all(p["subject_code"] == "maths" for p in placements)
+    assert all(p["subject_code"] == "english" for p in placements)
     assert items[str(world.k_pub2)]["prerequisite_ids"] == [str(world.k_pub)]
 
 
@@ -196,7 +196,7 @@ def test_cms_and_student_app_agree_on_published_concepts(
         for item in _get(api, "/cms/concepts?status=published", world.editor).json()["items"]
     }
     student = _get(
-        api, f"/curriculum/subjects/{world.subject_maths}/chapters", world.child_a_user
+        api, f"/curriculum/subjects/{world.subject_english}/chapters", world.child_a_user
     ).json()
     student_concepts = {k["id"]: k for ch in student["chapters"] for k in ch["concepts"]}
     assert set(student_concepts) <= set(cms)
@@ -232,7 +232,7 @@ def test_full_workflow_with_four_eyes_and_audit(
 
     # Now visible to an active student in scope.
     student = client.get(
-        f"{API}/curriculum/subjects/{world.subject_maths}/chapters",
+        f"{API}/curriculum/subjects/{world.subject_english}/chapters",
         headers=tokens.headers(world.child_a_user),
     ).json()
     assert str(concept) in {k["id"] for ch in student["chapters"] for k in ch["concepts"]}

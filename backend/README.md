@@ -461,12 +461,14 @@ There is no admin UI for these. Both scripts run as `dinsii_api` (least privileg
    ```
 
    Only `super_admin`, `content_publisher`, `content_editor` and `mentor` are accepted. `mentor` opens the CMS Admin / Mentor workspace (sample data, badged) and grants no data access yet; an account with both `mentor` and a content role opens the mentor workspace.
-3. Seed the synthetic demo data (board CBSE, grade 8, language en, subject maths, the "Demo School (synthetic)" organization and 12 fake students without logins), then import content:
+3. Seed the synthetic demo data (board CBSE, grades 1–10, language en, subject English, the "Demo School (synthetic)" organization and 12 fake Grade 8 students without logins). For an existing synthetic organization, `--students 0` skips student creation. Existing Maths rows are retained. Persistent execution remains blocked.
+
+Keep academic drafts, keys, rights evidence and signed reviews in restricted, unsynced storage outside Git. Verify the exact revision checksum before review and again after any transfer. Never use private files in CI. The English API-01 examples are sanitized client snapshots. Importer tests use independent synthetic content.
+
+The shared chapter importer refuses tenant-owned chapters and concepts. It preserves the spelling of ASCII concept codes. Reuse an existing code exactly. It refuses case-only variants and ambiguous historical matches. Authorized imports serialize with a transaction advisory lock under PostgreSQL READ COMMITTED, including dry runs. Direct SQL and independent writers do not participate in this protocol. Resolve any historical conflicts by separate staff review, never automatic renaming.
 
    ```powershell
    python scripts/seed_demo.py --actor <super_admin uuid> --dry-run
-   python scripts/seed_demo.py --actor <super_admin uuid>
-   python scripts/import_content.py content/demo/class8_maths_ch1_rational_numbers.json --actor <super_admin uuid>
    ```
 
 ### Tests
