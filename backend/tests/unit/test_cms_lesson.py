@@ -50,6 +50,9 @@ def _concept_row(concept_id: UUID, **overrides: Any) -> dict[str, Any]:
     return row
 
 
+TEST_VIDEO = uuid4().hex[:11]
+
+
 def _lesson_answers(
     concept_id: UUID,
     *,
@@ -69,7 +72,7 @@ def _lesson_answers(
                 correct.append({"id": option_id})
     return {
         svc.VIDEO_SQL: _Result(
-            [{"provider": "youtube", "external_id": "abc123", "duration_s": 300}] if video else []
+            [{"provider": "youtube", "external_id": TEST_VIDEO, "duration_s": 300}] if video else []
         ),
         svc.KEY_POINTS_SQL: _Result(
             [{"order_no": n, "text_en": f"point {n}"} for n in range(1, key_points + 1)]
@@ -86,7 +89,7 @@ def _lesson_answers(
 
 
 def _lesson(
-    *, video: str | None = "abc", key_points: int = 3, questions: int = 5, correct: int = 1
+    *, video: str | None = TEST_VIDEO, key_points: int = 3, questions: int = 5, correct: int = 1
 ) -> Lesson:
     return Lesson(
         video=Video("youtube", video, None) if video else None,
@@ -107,10 +110,10 @@ def _lesson(
 # --- Publish completeness ------------------------------------------------------------
 
 
-def test_submit_rules_check_only_the_chapter_link() -> None:
+def test_partial_check_covers_only_the_chapter_link() -> None:
     assert completeness_failures(linked_chapters=1) == []
     assert [f["check"] for f in completeness_failures(linked_chapters=0)] == ["linked_to_chapter"]
-    # Without a lesson (submit), missing content is not a failure.
+    # Without a lesson (media checked separately), missing content is not a failure.
     assert completeness_failures(linked_chapters=1, title_en=None) == []
 
 
@@ -178,7 +181,7 @@ async def test_detail_reads_the_answer_key_only_as_dinsii_system() -> None:
     detail = await service.get_concept(uuid4(), concept_id)
 
     assert detail.concept.title_en == "Adding fractions"
-    assert detail.lesson.video == Video("youtube", "abc123", 300)
+    assert detail.lesson.video == Video("youtube", TEST_VIDEO, 300)
     assert [k.order_no for k in detail.lesson.key_points] == [1, 2, 3]
     assert len(detail.lesson.questions) == 5
     for question in detail.lesson.questions:
@@ -281,16 +284,16 @@ def _transition_answers(concept_id: UUID, status: str, **lesson: Any) -> dict[An
     }
 
 
-async def test_submit_does_not_require_lesson_content() -> None:
+async def test_submit_requires_video_but_not_questions_or_key_points() -> None:
     concept_id = uuid4()
     session = FakeSession(
-        _transition_answers(concept_id, "draft", questions=0, key_points=0, video=False)
+        _transition_answers(concept_id, "draft", questions=0, key_points=0, video=True)
     )
     service = CmsService(FakeDatabase(session, ("content_editor",)))  # type: ignore[arg-type]
     result = await service.transition_concept(uuid4(), concept_id, "submit")
     assert result.to_status == "in_review"
-    assert str(svc.VIDEO_SQL) not in {sql for _, sql in session.log}
-    assert not any("concept_videos" in sql for _, sql in session.log)
+    assert str(svc.VIDEO_SQL) in {sql for _, sql in session.log}
+    assert not any("concept_key_points" in sql for _, sql in session.log)
 
 
 async def test_publish_reports_every_failed_check_and_changes_nothing() -> None:

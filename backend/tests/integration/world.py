@@ -95,6 +95,9 @@ LESSON_QUESTIONS = 5
 LESSON_KEY_POINTS = 3
 
 
+TEST_VIDEO = uuid4().hex[:11]
+
+
 async def _seed_lesson(conn: asyncpg.Connection, concept_id: UUID, status: str) -> None:
     """A lesson that passes the publish check: title, video, 3 key points, 5 questions.
 
@@ -107,9 +110,10 @@ async def _seed_lesson(conn: asyncpg.Connection, concept_id: UUID, status: str) 
     )
     await conn.execute(
         "INSERT INTO concept_videos (concept_id, provider, external_id, duration_s, status) "
-        "VALUES ($1, 'youtube', 'synVideo0001', 300, $2)",
+        "VALUES ($1, 'youtube', $3, 300, $2)",
         concept_id,
         status,
+        TEST_VIDEO,
     )
     await conn.executemany(
         "INSERT INTO concept_key_points (concept_id, order_no, text_en) VALUES ($1, $2, $3)",
@@ -131,7 +135,7 @@ async def _seed_lesson(conn: asyncpg.Connection, concept_id: UUID, status: str) 
         )
 
 
-async def seed_world(admin_url: str) -> World:
+async def seed_world(admin_url: str, *, second_lesson: bool = False) -> World:
     ids = {f.name: uuid4() for f in fields(World)}
     conn = await asyncpg.connect(admin_url)
     try:
@@ -343,6 +347,8 @@ async def seed_world(admin_url: str) -> World:
 
             # Lesson content (migration 005). k_pub: published, for learner reads.
             # k_draft: complete but draft, so the workflow tests can publish it.
+            if second_lesson:
+                await _seed_lesson(conn, ids["k_pub2"], "published")
             await _seed_lesson(conn, ids["k_pub"], "published")
             await _seed_lesson(conn, ids["k_draft"], "draft")
 
