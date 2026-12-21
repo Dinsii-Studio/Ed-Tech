@@ -345,7 +345,7 @@ def test_seed_on_an_empty_database_then_import_and_reseed(
     assert _run(_fetch(handle.admin_url, "SELECT 1 FROM students")) == []
 
     seeded = _run(_with_database(handle, lambda db: run_seed(db, admin, dry_run=False)))
-    assert seeded.students_created == 12 and seeded.audit_rows == 4 + 1 + 12
+    assert seeded.students_created == 12 and seeded.audit_rows == 13 + 1 + 12
     again = _run(_with_database(handle, lambda db: run_seed(db, admin, dry_run=False)))
     assert again.students_created == 0 and again.students_existing == 12 and again.audit_rows == 0
 
@@ -367,7 +367,7 @@ def test_seed_on_an_empty_database_then_import_and_reseed(
             handle.admin_url,
             "SELECT (SELECT status FROM boards WHERE code = 'CBSE') AS b, "
             "(SELECT status FROM grades WHERE number = 8) AS g, "
-            "(SELECT status FROM subjects WHERE code = 'maths') AS s, "
+            "(SELECT status FROM subjects WHERE code = 'english') AS s, "
             "(SELECT status FROM languages WHERE code = 'en') AS l",
         )
     )[0]
@@ -433,8 +433,8 @@ def test_seed_dry_run_of_three_rolls_back_every_table(
     dry = _run(_with_database(handle, lambda db: run_seed(db, admin, students=3, dry_run=True)))
 
     assert dry.dry_run
-    assert (dry.students_created, dry.audit_rows) == (3, 4 + 1 + 3)
-    assert [outcome for *_, outcome in dry.reference] == ["created (published)"] * 4
+    assert (dry.students_created, dry.audit_rows) == (3, 13 + 1 + 3)
+    assert [outcome for *_, outcome in dry.reference] == ["created (published)"] * 13
     assert _run(_counts(handle.admin_url)) == before
     leftovers = _run(
         _fetch(handle.admin_url, "SELECT 1 FROM audit_log WHERE request_id = $1", dry.request_id)
@@ -449,17 +449,17 @@ def test_seed_of_three_creates_login_free_students_audits_them_and_reruns_cleanl
     before = _run(_counts(handle.admin_url))
 
     seeded = _run(_with_database(handle, lambda db: run_seed(db, admin, students=3, dry_run=False)))
-    assert (seeded.students_created, seeded.students_existing, seeded.audit_rows) == (3, 0, 8)
+    assert (seeded.students_created, seeded.students_existing, seeded.audit_rows) == (3, 0, 17)
 
     after = _run(_counts(handle.admin_url))
     assert {t: after[t] - before[t] for t in SEED_TABLES} == {
         "boards": 1,
-        "grades": 1,
+        "grades": 10,
         "languages": 1,
         "subjects": 1,
         "organizations": 1,
         "students": 3,
-        "audit_log": 8,
+        "audit_log": 17,
     }
     assert {t: after[t] for t in UNTOUCHED_TABLES} == {t: before[t] for t in UNTOUCHED_TABLES}
 
@@ -506,7 +506,8 @@ def test_seed_of_three_creates_login_free_students_audits_them_and_reruns_cleanl
     )
     assert seeded.request_id.startswith("seed:")
     assert sorted(row["action"] for row in audit) == sorted(
-        ["board.create", "grade.create", "language.create", "subject.create"]
+        ["board.create", "language.create", "subject.create"]
+        + ["grade.create"] * 10
         + ["organization.create"]
         + ["student.create"] * 3
     )

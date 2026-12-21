@@ -69,7 +69,7 @@ async function check(name, fn) {
 
   let studentView;
   await check('4-5. Main-app contract read (student): same records, published only', async () => {
-    const r = await raw(`/curriculum/subjects/${W.subject_maths}/chapters`, { token: studentToken });
+    const r = await raw(`/curriculum/subjects/${W.subject_english}/chapters`, { token: studentToken });
     assert.equal(r.status, 200);
     studentView = r.body.chapters.flatMap(ch => ch.concepts);
     const byId = new Map(cmsConcepts.map(c => [c.id, c]));
@@ -89,7 +89,7 @@ async function check(name, fn) {
   });
 
   await check('Published change reaches the main-app contract read', async () => {
-    const r = await raw(`/curriculum/subjects/${W.subject_maths}/chapters`, { token: studentToken });
+    const r = await raw(`/curriculum/subjects/${W.subject_english}/chapters`, { token: studentToken });
     assert.ok(r.body.chapters.flatMap(ch => ch.concepts).some(k => k.id === W.k_draft));
   });
 

@@ -195,7 +195,7 @@ async def test_student_row_lock_convention_works_for_system(
 
 async def test_learner_sees_only_published_curriculum(migrated: DbHandle, world: World) -> None:
     async with api_tx(migrated, world.child_a_user) as conn:
-        assert await _ids(conn, "SELECT id FROM subjects") == {world.subject_maths}
+        assert await _ids(conn, "SELECT id FROM subjects") == {world.subject_english}
         assert await _ids(conn, "SELECT id FROM chapters") == {world.ch_pub, world.ch_state}
         assert await _ids(conn, "SELECT id FROM concepts") == {world.k_pub, world.k_pub2}
         links = await conn.fetch("SELECT chapter_id, concept_id FROM chapter_concepts")
@@ -266,7 +266,7 @@ async def test_non_staff_cannot_write_content(
                     "INSERT INTO concepts (code, difficulty, est_minutes) VALUES ('syn-x', 1, 5)"
                 )
         updated = await conn.execute(
-            "UPDATE subjects SET name_en = 'changed' WHERE id = $1", world.subject_maths
+            "UPDATE subjects SET name_en = 'changed' WHERE id = $1", world.subject_english
         )
         assert updated == "UPDATE 0"
 

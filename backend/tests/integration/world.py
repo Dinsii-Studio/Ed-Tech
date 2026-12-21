@@ -15,7 +15,7 @@ Others: content editor, content publisher, super admin, a "stranger" with a
 profile and no roles, a suspended parent, and member_b (a parent in
 institute organization B, for tenant-scoped content).
 
-Content: subject maths (published) and science (draft); board CBSE
+Content: subject english (published) and science (draft); board CBSE
 (published) and STATE (draft); grade 8 (published) and 9 (draft). Chapters
 ch_pub (published), ch_draft (draft), ch_state (published but under the draft
 STATE board), ch_orgb (published, owned by organization B). Concepts k_pub and
@@ -58,7 +58,7 @@ class World:
     grade_8: UUID
     grade_9: UUID
     language_en: UUID
-    subject_maths: UUID
+    subject_english: UUID
     subject_science: UUID
     ch_pub: UUID
     ch_draft: UUID
@@ -285,7 +285,7 @@ async def seed_world(admin_url: str) -> World:
             await conn.executemany(
                 "INSERT INTO subjects (id, code, name_en, status) VALUES ($1, $2, $3, $4)",
                 [
-                    (ids["subject_maths"], "maths", "Mathematics", "published"),
+                    (ids["subject_english"], "english", "English", "published"),
                     (ids["subject_science"], "science", "Science", "draft"),
                 ],
             )
@@ -303,7 +303,7 @@ async def seed_world(admin_url: str) -> World:
                     ids[org] if org else None,
                     ids[board],
                     ids["grade_8"],
-                    ids["subject_maths"],
+                    ids["subject_english"],
                     order_no,
                     status,
                 )

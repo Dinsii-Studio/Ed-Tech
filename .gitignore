@@ -10,3 +10,7 @@ user-data-dir/
 User Data/
 .playwright/.auth/
 playwright/.auth/
+
+# Private editorial drafts and signed review records stay outside Git.
+/backend/content/review/
+/backend/content/**/*.draft.json
