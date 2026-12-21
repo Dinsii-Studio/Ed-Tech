@@ -7,6 +7,7 @@ from sqlalchemy import text
 
 from app.db.session import Database
 from app.domain.cms.service import PLACEHOLDER_VIDEO_ID
+from app.domain.curriculum.mvp import catalog_params
 from app.domain.curriculum.service import require_learner
 from app.domain.errors import NotFoundError
 from app.schemas.learn import ChapterLessons, ChapterRef, LearnerLesson, LessonSummary
@@ -20,7 +21,8 @@ WITH visible_chapters AS (
     JOIN boards b ON b.id=c.board_id AND b.status='published'
     JOIN grades g ON g.id=c.grade_id AND g.status='published'
     JOIN subjects s ON s.id=c.subject_id AND s.status='published'
-    WHERE c.status='published' AND c.board_id=:board_id AND c.grade_id=:grade_id
+    WHERE s.code=:mvp_subject AND g.number BETWEEN :first_grade AND :last_grade
+      AND c.status='published' AND c.board_id=:board_id AND c.grade_id=:grade_id
       AND (c.organization_id IS NULL OR c.organization_id=:organization_id)
 ), visible_links AS (
     SELECT cc.chapter_id, cc.order_no, k.id, k.title_en, k.summary_en, k.est_minutes
@@ -78,7 +80,11 @@ async def chapter_lessons(database: Database, user_id: UUID, chapter_id: UUID) -
     async with database.request(user_id) as ctx:
         scope = await require_learner(ctx)
         rows = (
-            (await ctx.session.execute(_CHAPTER, {**asdict(scope), "chapter_id": chapter_id}))
+            (
+                await ctx.session.execute(
+                    _CHAPTER, {**asdict(scope), **catalog_params(), "chapter_id": chapter_id}
+                )
+            )
             .mappings()
             .all()
         )
@@ -102,7 +108,12 @@ async def chapter_lessons(database: Database, user_id: UUID, chapter_id: UUID) -
 async def lesson_detail(database: Database, user_id: UUID, concept_id: UUID) -> LearnerLesson:
     async with database.request(user_id) as ctx:
         scope = await require_learner(ctx)
-        params = {**asdict(scope), "concept_id": concept_id, "placeholder": PLACEHOLDER_VIDEO_ID}
+        params = {
+            **asdict(scope),
+            **catalog_params(),
+            "concept_id": concept_id,
+            "placeholder": PLACEHOLDER_VIDEO_ID,
+        }
         row = (await ctx.session.execute(_DETAIL, params)).mappings().one_or_none()
         if row is None:
             raise NotFoundError(_MISSING)

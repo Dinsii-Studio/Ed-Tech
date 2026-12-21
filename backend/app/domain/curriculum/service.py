@@ -25,6 +25,7 @@ from uuid import UUID
 from sqlalchemy import text
 
 from app.db.session import Database, RequestContext
+from app.domain.curriculum.mvp import catalog_params
 from app.domain.errors import (
     ConsentRequiredError,
     ForbiddenError,
@@ -34,14 +35,21 @@ from app.domain.errors import (
 from app.domain.policies import can_read_curriculum
 
 SUBJECTS_SQL = text(
-    "SELECT id, code, name_en, icon FROM subjects WHERE status = 'published' ORDER BY code"
+    "SELECT id, code, name_en, icon FROM subjects WHERE status = 'published' "
+    "AND (NOT :learner OR code = :mvp_subject) ORDER BY code"
 )
 
 BOARDS_SQL = text("SELECT id, code, name_en FROM boards WHERE status = 'published' ORDER BY code")
 
-GRADES_SQL = text("SELECT id, number, label FROM grades WHERE status = 'published' ORDER BY number")
+GRADES_SQL = text(
+    "SELECT id, number, label FROM grades WHERE status = 'published' "
+    "AND (NOT :learner OR number BETWEEN :first_grade AND :last_grade) ORDER BY number"
+)
 
-SUBJECT_EXISTS_SQL = text("SELECT 1 FROM subjects WHERE id = :subject_id AND status = 'published'")
+SUBJECT_EXISTS_SQL = text(
+    "SELECT 1 FROM subjects WHERE id = :subject_id AND status = 'published' "
+    "AND (NOT :learner OR code = :mvp_subject)"
+)
 
 OWN_STUDENT_SQL = text(
     """
@@ -57,7 +65,10 @@ CHAPTERS_SQL = text(
     FROM chapters c
     JOIN boards b ON b.id = c.board_id AND b.status = 'published'
     JOIN grades g ON g.id = c.grade_id AND g.status = 'published'
+    JOIN subjects s ON s.id = c.subject_id AND s.status = 'published'
     WHERE c.subject_id = :subject_id
+      AND (NOT :learner OR (s.code = :mvp_subject AND g.number BETWEEN :first_grade AND :last_grade
+          AND (c.organization_id IS NULL OR c.organization_id = :organization_id)))
       AND c.status = 'published'
       AND (CAST(:board_id AS uuid) IS NULL OR c.board_id = CAST(:board_id AS uuid))
       AND (CAST(:grade_id AS uuid) IS NULL OR c.grade_id = CAST(:grade_id AS uuid))
@@ -73,6 +84,7 @@ CHAPTER_CONCEPTS_SQL = text(
     FROM chapter_concepts cc
     JOIN concepts k ON k.id = cc.concept_id
     WHERE cc.chapter_id = ANY (:chapter_ids) AND k.status = 'published'
+      AND (NOT :learner OR k.organization_id IS NULL OR k.organization_id = :organization_id)
     ORDER BY cc.chapter_id, cc.order_no
     """
 )
@@ -156,14 +168,21 @@ async def require_learner(ctx: RequestContext) -> _StudentScope:
     return scope
 
 
+async def _catalog_scope(ctx: RequestContext) -> _StudentScope | None:
+    if "student" in ctx.role_names:
+        return await require_learner(ctx)
+    return await _authorize(ctx)
+
+
 class CurriculumService:
     def __init__(self, database: Database) -> None:
         self._database = database
 
     async def list_subjects(self, user_id: UUID) -> tuple[SubjectSummary, ...]:
         async with self._database.request(user_id) as ctx:
-            await _authorize(ctx)
-            rows = (await ctx.session.execute(SUBJECTS_SQL)).mappings()
+            scope = await _catalog_scope(ctx)
+            params = {**catalog_params(), "learner": scope is not None}
+            rows = (await ctx.session.execute(SUBJECTS_SQL, params)).mappings()
             return tuple(SubjectSummary(**row) for row in rows)
 
     async def reference(
@@ -171,12 +190,14 @@ class CurriculumService:
     ) -> tuple[tuple[BoardSummary, ...], tuple[GradeSummary, ...]]:
         """Published boards and grades, for filters and onboarding pickers."""
         async with self._database.request(user_id) as ctx:
-            await _authorize(ctx)
+            scope = await _catalog_scope(ctx)
+            params = {**catalog_params(), "learner": scope is not None}
             boards = tuple(
                 BoardSummary(**row) for row in (await ctx.session.execute(BOARDS_SQL)).mappings()
             )
             grades = tuple(
-                GradeSummary(**row) for row in (await ctx.session.execute(GRADES_SQL)).mappings()
+                GradeSummary(**row)
+                for row in (await ctx.session.execute(GRADES_SQL, params)).mappings()
             )
             return boards, grades
 
@@ -189,15 +210,19 @@ class CurriculumService:
         grade_number: int | None = None,
     ) -> tuple[ChapterSummary, ...]:
         async with self._database.request(user_id) as ctx:
-            scope = await _authorize(ctx)
-            exists = (
-                await ctx.session.execute(SUBJECT_EXISTS_SQL, {"subject_id": subject_id})
-            ).first()
+            scope = await _catalog_scope(ctx)
+            filters = {
+                **catalog_params(),
+                "subject_id": subject_id,
+                "learner": scope is not None,
+                "organization_id": scope.organization_id if scope else None,
+            }
+            exists = (await ctx.session.execute(SUBJECT_EXISTS_SQL, filters)).first()
             if exists is None:
                 raise NotFoundError("Subject not found.")
 
             params: dict[str, object] = {
-                "subject_id": subject_id,
+                **filters,
                 "board_id": scope.board_id if scope else None,
                 "grade_id": scope.grade_id if scope else None,
                 # A student's own scope wins over any query filter.
@@ -210,7 +235,8 @@ class CurriculumService:
 
             concept_rows = (
                 await ctx.session.execute(
-                    CHAPTER_CONCEPTS_SQL, {"chapter_ids": [row["id"] for row in chapters]}
+                    CHAPTER_CONCEPTS_SQL,
+                    {**filters, "chapter_ids": [row["id"] for row in chapters]},
                 )
             ).mappings()
             by_chapter: dict[UUID, list[ConceptSummary]] = {}

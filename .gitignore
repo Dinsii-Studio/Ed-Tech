@@ -23,3 +23,7 @@ student-app/backend/addition-game/data/
 dinsii_student_progress*.json
 *.json.lock
 *.attempts.json
+
+# Private editorial drafts and signed review records stay outside Git.
+/backend/content/review/
+/backend/content/**/*.draft.json

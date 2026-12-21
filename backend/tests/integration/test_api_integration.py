@@ -163,14 +163,14 @@ def test_current_consent_documents(api: tuple[TestClient, TokenFactory], world: 
 
 def test_subjects_are_published_only(api: tuple[TestClient, TokenFactory], world: World) -> None:
     body = _get(api, "/curriculum/subjects", world.child_a_user).json()
-    assert [s["code"] for s in body["subjects"]] == ["maths"]
+    assert [s["code"] for s in body["subjects"]] == ["english"]
 
 
 def test_student_chapters_are_published_and_in_scope(
     api: tuple[TestClient, TokenFactory], world: World
 ) -> None:
     body = _get(
-        api, f"/curriculum/subjects/{world.subject_maths}/chapters", world.child_a_user
+        api, f"/curriculum/subjects/{world.subject_english}/chapters", world.child_a_user
     ).json()
     chapters = body["chapters"]
     # ch_draft is a draft, ch_state's board is a draft, ch_orgb belongs to org B.
@@ -195,7 +195,9 @@ def test_unpublished_or_unknown_subject_is_not_found(
 def test_tenant_member_sees_own_organization_content(
     api: tuple[TestClient, TokenFactory], world: World
 ) -> None:
-    body = _get(api, f"/curriculum/subjects/{world.subject_maths}/chapters", world.member_b).json()
+    body = _get(
+        api, f"/curriculum/subjects/{world.subject_english}/chapters", world.member_b
+    ).json()
     assert {c["id"] for c in body["chapters"]} == {str(world.ch_pub), str(world.ch_orgb)}
 
 

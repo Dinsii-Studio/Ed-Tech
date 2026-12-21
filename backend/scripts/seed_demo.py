@@ -5,7 +5,7 @@
 Creates only what is missing, so it is safe to run again (see
 app/domain/platform/demo_seed.py):
 
-* board CBSE, grade 8, language en and subject maths, published (what
+* board CBSE, grades 1-10, language en and subject English, published (what
   scripts/import_content.py and the students need);
 * the institute organization "Demo School (synthetic)" (slug demo-school);
 * --students fake students, "Demo Student 01".."NN", grade 8, CBSE, English,
