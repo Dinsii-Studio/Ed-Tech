@@ -1,0 +1,8 @@
+# Approved standalone Mindfulness build: keep it byte-for-byte identical to the
+# QA-approved source (no line-ending conversion on checkout or commit).
+example.html -text
+dinsii-player.js -text
+# The 11 sound files (about 295 MB) are stored with Git LFS. Only this folder's
+# assets/*.mp3 match; no other file in the repository is affected.
+assets/*.mp3 filter=lfs diff=lfs merge=lfs -text
+assets/*.jpeg binary

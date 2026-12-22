@@ -8,6 +8,7 @@ import { renderCognitivePage } from '../features/games/cognitive-page.js';
 import { MEMORY_SEQUENCE_PATH, renderMemorySequencePage } from '../features/games/memory-sequence-page.js';
 import { ADAPTIVE_TRAINING_PATH, renderAdaptiveTrainingPage } from '../features/games/adaptive-training-page.js';
 import { ADDITION_PATH, renderAdditionPage } from '../features/games/addition-page.js';
+import { MINDFULNESS_PATH, renderMindfulnessPage } from '../features/games/mindfulness-page.js';
 import { renderRanksPage } from '../features/leaderboard/ranks-page.js';
 import { renderProgressPage } from '../features/progress/progress-page.js';
 import { renderShopPage } from '../features/shop/shop-page.js';
@@ -34,6 +35,7 @@ export const studentGamePages = [
   { path: MEMORY_SEQUENCE_PATH, label: 'Memory Sequence', tab: '/student/cognitive', render: renderMemorySequencePage },
   { path: ADAPTIVE_TRAINING_PATH, label: 'Adaptive Training', tab: '/student/cognitive', render: renderAdaptiveTrainingPage },
   { path: ADDITION_PATH, label: 'Addition', tab: '/student/cognitive', render: renderAdditionPage },
+  { path: MINDFULNESS_PATH, label: 'Mindfulness', tab: '/student/cognitive', render: renderMindfulnessPage },
 ];
 
 /**

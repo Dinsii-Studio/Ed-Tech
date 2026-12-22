@@ -21,10 +21,11 @@ import { HEADER_MODES, headerModeFor } from '../src/shared/layouts/student-layou
 
 beforeEach(() => resetCognitiveView());
 
-// Prototype counts; Memory gains Adaptive Training and retires Dual N-back (13 + 1 - 1).
+// Prototype counts; Memory gains Adaptive Training and retires Dual N-back (13 + 1 - 1);
+// Mindfulness gains the playable Mindfulness player (5 + 1).
 test('catalogue reproduces every prototype category in order with its game count', () => {
   assert.deepEqual(cognitiveCategories.map(({ name, games }) => [name, games.length]), [
-    ['Mindfulness', 5],
+    ['Mindfulness', 6],
     ['Breathing exercises', 6],
     ['Attention', 7],
     ['Reasoning', 6],
@@ -36,7 +37,7 @@ test('catalogue reproduces every prototype category in order with its game count
     ['Photographic Memory', 8],
     ['Extras', 4],
   ]);
-  assert.equal(totalGames(), 72);
+  assert.equal(totalGames(), 73);
 });
 
 test('every game has a name, art, colour and description, and SVG art ids resolve', () => {
@@ -51,14 +52,18 @@ test('every game has a name, art, colour and description, and SVG art ids resolv
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test('statuses: Memory sequence, Adaptive Training and Addition are playable, every other catalogue game is coming soon', () => {
+test('statuses: Memory sequence, Adaptive Training, Addition and Mindfulness are playable, every other catalogue game is coming soon', () => {
   const games = cognitiveCategories.flatMap(({ games }) => games);
-  assert.deepEqual(games.filter((game) => game.status === 'playable').map(({ id }) => id), ['memory--memory-sequence', 'memory--adaptive-training', 'math-games--addition']);
+  assert.deepEqual(games.filter((game) => game.status === 'playable').map(({ id }) => id), ['mindfulness--mindfulness', 'memory--memory-sequence', 'memory--adaptive-training', 'math-games--addition']);
   assert.equal(games.filter((game) => game.status === 'coming-soon').length, 69);
 });
 
 test('mindfulness previews and the calm sound garden match the prototype', () => {
-  const previews = Object.fromEntries(cognitiveCategories[0].games.map(({ name, preview }) => [name, preview]));
+  // The integrated Mindfulness player card comes first and has no synthesised preview;
+  // the five prototype cards keep theirs.
+  const [player, ...prototypeCards] = cognitiveCategories[0].games;
+  assert.deepEqual([player.name, player.preview], ['Mindfulness', null]);
+  const previews = Object.fromEntries(prototypeCards.map(({ name, preview }) => [name, preview]));
   assert.deepEqual(previews, { Meditation: 'bowl', Frequency: 'hz432', Fluid: 'drops', Drums: 'drums', Space: 'space' });
   assert.equal(calmSounds.length, 11);
   assert.ok(Object.values(previews).every((id) => calmSounds.some((sound) => sound.id === id)));
@@ -89,7 +94,8 @@ test('header configuration per page', () => {
   assert.equal(headerModeFor('/student/cognitive/memory-sequence'), null);
   assert.equal(headerModeFor('/student/cognitive/adaptive-training'), null);
   assert.equal(headerModeFor('/student/cognitive/addition'), null);
-  assert.equal(Object.keys(HEADER_MODES).length, 9);
+  assert.equal(headerModeFor('/student/cognitive/mindfulness'), null);
+  assert.equal(Object.keys(HEADER_MODES).length, 10);
 });
 
 test('cognitive view selectors show Neurobic + Habits and always offer a way back', () => {
