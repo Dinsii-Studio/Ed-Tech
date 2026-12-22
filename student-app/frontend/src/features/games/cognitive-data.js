@@ -53,14 +53,19 @@ export const GAME_LINKS = Object.freeze({
   'Memory sequence': '#/student/cognitive/memory-sequence',
   'Adaptive Training': '#/student/cognitive/adaptive-training',
   Addition: '#/student/cognitive/addition',
+  Mindfulness: '#/student/cognitive/mindfulness',
 });
 
 /**
  * Playable games added to the app after the prototype, kept apart from the
  * verbatim prototype data above. Each is listed in its category directly after
- * the game named in `after` (or at the end when that game is absent).
+ * the game named in `after` (or at the end when that game is absent), or
+ * first in its category when `after` is null.
  */
 const INTEGRATED_GAMES = Object.freeze({
+  Mindfulness: Object.freeze([
+    { after: null, game: ['Mindfulness', '🧘', '#ffe2c2', 'Choose a calming sound, press play and take a quiet break.'] },
+  ]),
   Memory: Object.freeze([
     { after: 'Memory sequence', game: ['Adaptive Training', 'adaptive', '#d6f1ff', 'Spot the squares and sounds that repeat. The game grows with you!'] },
   ]),
@@ -79,7 +84,7 @@ function withIntegratedGames(category) {
   const games = category.g.filter(([name]) => !retired.includes(name));
   for (const { after, game } of INTEGRATED_GAMES[category.n] ?? []) {
     const at = games.findIndex(([name]) => name === after);
-    games.splice(at < 0 ? games.length : at + 1, 0, game);
+    games.splice(after === null ? 0 : at < 0 ? games.length : at + 1, 0, game);
   }
   return games;
 }

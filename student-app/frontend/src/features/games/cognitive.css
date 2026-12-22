@@ -393,3 +393,14 @@ body.cgfs .student-nav { opacity: 0; pointer-events: none; transition: opacity .
 .at-stage { background: var(--bg-2); }
 /* Hidden until the Dinsii theme is applied, so the original palette never flashes. */
 .at-frame:not(.is-ready) { visibility: hidden; }
+
+/* ---------- Mindfulness (playable game route, mindfulness-page.js) ----------
+ * Reuses the Memory Sequence frame (.ms-page, .ms-bar, .ms-stage, .ms-frame).
+ * The player inside the iframe is the unchanged approved build; only the
+ * frame around it is styled here. The tag uses the Mindfulness category
+ * colours, and the stage matches the player's own night-blue welcome screen
+ * so nothing flashes while it loads.
+ */
+.mf-tag { color: #c2410c; background: #ffedd5; }
+.mf-stage { background: #10172e; }
+.mf-loading { color: #fff; }
