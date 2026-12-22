@@ -54,7 +54,7 @@ def main() -> None:
     handle = asyncio.run(_create_database(admin, passwords))
     try:
         command.upgrade(handle.alembic_config(), "head")
-        world = asyncio.run(seed_world(handle.admin_url))
+        world = asyncio.run(seed_world(handle.admin_url, second_lesson=True))
 
         settings = Settings(
             _env_file=None,

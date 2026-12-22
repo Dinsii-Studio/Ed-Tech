@@ -51,6 +51,7 @@ from app.domain.cms.service import (
     completeness_failures,
     load_lesson,
 )
+from app.domain.curriculum.media import MAX_SECONDS, MIN_SECONDS, media_error
 from app.domain.policies import can_publish_content
 
 FORMAT = "dinsii-content/1"
@@ -86,9 +87,24 @@ class ImportQuestion(_Strict):
 
 
 class ImportVideo(_Strict):
+    model_config = ConfigDict(str_strip_whitespace=False)
     provider: Literal["youtube", "vimeo"]
     external_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
-    duration_s: int | None = Field(default=None, ge=1, le=7200)
+    duration_s: int | None = Field(default=None, ge=MIN_SECONDS, le=MAX_SECONDS)
+
+    @field_validator("duration_s", mode="before")
+    @classmethod
+    def reject_boolean(cls, value: object) -> object:
+        if isinstance(value, bool):
+            raise ValueError("Expected seconds.")
+        return value
+
+    @model_validator(mode="after")
+    def validate_media(self) -> "ImportVideo":
+        error = media_error(self.provider, self.external_id, self.duration_s, draft=True)
+        if error:
+            raise ValueError(error)
+        return self
 
 
 class ImportConcept(_Strict):

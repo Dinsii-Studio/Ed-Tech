@@ -51,7 +51,7 @@ def _minimal() -> dict[str, Any]:
                 "summary": "A summary.",
                 "difficulty": 2,
                 "est_minutes": 10,
-                "video": {"provider": "youtube", "external_id": "abcDEF_123"},
+                "video": {"provider": "youtube", "external_id": uuid4().hex[:11]},
                 "key_points": ["one", "two", "three"],
                 "questions": [
                     {
@@ -490,3 +490,21 @@ def test_the_script_names_its_role_and_holds_no_keys() -> None:
     assert "DINSII_DATABASE_URL_API" in script
     for forbidden in ("service_role_key", "SERVICE_ROLE_KEY", "sb_secret_", "eyJ"):
         assert forbidden not in script, forbidden
+
+
+def test_missing_draft_video():
+    data = _minimal()
+    del data["concepts"][0]["video"]
+    assert _parse(data).concepts[0].video is None
+
+
+def test_duration_coercion():
+    from pydantic import ValidationError
+
+    from app.domain.cms.content_import import ImportVideo
+
+    data = {"provider": "vimeo", "external_id": "123", "duration_s": "30"}
+    assert ImportVideo.model_validate(data).duration_s == 30
+    for value in (True, False, 1.25, "1.25"):
+        with pytest.raises(ValidationError):
+            ImportVideo.model_validate(dict(data, duration_s=value))

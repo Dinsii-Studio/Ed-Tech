@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 
 from tests.integration.conftest import DbHandle, connect
 from tests.integration.test_api_integration import API, TokenFactory, _client
-from tests.integration.world import World, seed_world
+from tests.integration.world import TEST_VIDEO, World, seed_world
 
 pytestmark = pytest.mark.integration
 
@@ -166,7 +166,7 @@ def test_cms_concept_detail_includes_the_lesson_and_answer_key(
     assert body["summary_en"] == "Synthetic summary."
     assert body["video"] == {
         "provider": "youtube",
-        "external_id": "synVideo0001",
+        "external_id": TEST_VIDEO,
         "duration_s": 300,
     }
     assert [k["order_no"] for k in body["key_points"]] == [1, 2, 3]
@@ -345,7 +345,8 @@ def test_incomplete_concept_fails_checks(
     error = response.json()["error"]
     assert error["code"] == "completeness_failed"
     assert error["details"] == [
-        {"check": "linked_to_chapter", "message": "Link the concept to at least one chapter."}
+        {"check": "linked_to_chapter", "message": "Link the concept to at least one chapter."},
+        {"check": "video", "message": "Add one video."},
     ]
 
 
@@ -370,9 +371,11 @@ def test_publish_requires_the_lesson_and_lists_every_failed_check(
             )
 
     asyncio.run(insert())
-    # submit checks only the chapter link, so a bare concept can go to review.
-    assert _transition(client, tokens, world.editor, bare, "submit").status_code == 200
-    assert _transition(client, tokens, world.publisher, bare, "approve").status_code == 200
+    rejected = _transition(client, tokens, world.editor, bare, "submit")
+    assert rejected.status_code == 422
+    assert rejected.json()["error"]["details"] == [{"check": "video", "message": "Add one video."}]
+    # Simulate a historical approval predating the submit guard.
+    asyncio.run(_fetch(handle.admin_url, "UPDATE concepts SET status='approved' WHERE id=$1", bare))
     response = _transition(client, tokens, world.publisher, bare, "publish")
     assert response.status_code == 422
     error = response.json()["error"]
