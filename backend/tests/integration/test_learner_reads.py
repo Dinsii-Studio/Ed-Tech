@@ -22,6 +22,10 @@ pytestmark = pytest.mark.integration
 DATA = json.loads(
     (Path(__file__).parents[2] / "docs/integration/english-read-fixtures.json").read_text()
 )
+# Substitute only the reserved mock id when exercising valid live projections.
+MOCK_ID = DATA["lesson"]["video"]["external_id"]
+assert MOCK_ID == "DEMO_VIDEO1"
+DATA = json.loads(json.dumps(DATA).replace(MOCK_ID, uuid4().hex[:11]))
 ERRORS = DATA["errors"]
 BASE = "/api/v1/learn"
 CACHE = "private, no-store"
@@ -384,7 +388,10 @@ def test_exact_handoff(pending_demo):
         expect(detail, "missingVideo")
         change(db, "UPDATE concept_videos SET status='archived'")
         expect(detail, "missingVideo")
-        change(db, "UPDATE concept_videos SET status='published',external_id='REPLACE_ME'")
+        for invalid in (MOCK_ID, "synVideo0001", "short"):
+            change(db, "UPDATE concept_videos SET status='published',external_id=$1", invalid)
+            expect(detail, "missingVideo")
+        change(db, "UPDATE concept_videos SET external_id='REPLACE_ME'")
         expect(detail, "missingVideo")
         change(
             db,

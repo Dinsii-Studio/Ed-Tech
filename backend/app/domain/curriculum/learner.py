@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy import text
 
 from app.db.session import Database
-from app.domain.cms.service import PLACEHOLDER_VIDEO_ID
+from app.domain.curriculum.media import MEDIA_PARAMS
 from app.domain.curriculum.mvp import catalog_params
 from app.domain.curriculum.service import require_learner
 from app.domain.errors import NotFoundError
@@ -43,6 +43,14 @@ ORDER BY k.order_no, k.id
 """
 )
 
+# Static SQL fragment for the published video projection (alias v).
+READY_SQL = """
+(upper(v.external_id COLLATE "C") <> ALL(CAST(:reserved_media AS text[]))
+ AND (v.duration_s IS NULL OR v.duration_s BETWEEN :min_seconds AND :max_seconds)
+ AND ((v.provider='youtube' AND v.external_id COLLATE "C" ~ :youtube_pattern)
+   OR (v.provider='vimeo' AND v.external_id COLLATE "C" ~ :vimeo_pattern)))
+"""
+
 _DETAIL = text(
     _VISIBLE
     + """,
@@ -56,9 +64,9 @@ SELECT k.id, k.order_no, k.title_en, k.summary_en, k.est_minutes,
     (SELECT jsonb_build_object('provider',v.provider,'external_id',v.external_id,
                                'duration_s',v.duration_s)
      FROM concept_videos v WHERE v.concept_id=k.id AND v.status='published'
-       AND upper(v.external_id) <> :placeholder
-       AND ((v.provider='youtube' AND v.external_id ~ '^[a-zA-Z0-9_-]{11}$')
-         OR (v.provider='vimeo' AND v.external_id ~ '^[1-9][0-9]*$'))) AS video,
+       AND """
+    + READY_SQL
+    + """) AS video,
     COALESCE((SELECT jsonb_agg(jsonb_build_object('order_no',p.order_no,'text',p.text_en)
                                ORDER BY p.order_no, p.id)
               FROM concept_key_points p WHERE p.concept_id=k.id), '[]') AS key_points,
@@ -112,7 +120,7 @@ async def lesson_detail(database: Database, user_id: UUID, concept_id: UUID) -> 
             **asdict(scope),
             **catalog_params(),
             "concept_id": concept_id,
-            "placeholder": PLACEHOLDER_VIDEO_ID,
+            **MEDIA_PARAMS,
         }
         row = (await ctx.session.execute(_DETAIL, params)).mappings().one_or_none()
         if row is None:

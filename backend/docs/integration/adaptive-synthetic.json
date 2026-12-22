@@ -1,0 +1,124 @@
+{
+  "label": "Synthetic example only, no approved API",
+  "input": {
+    "graph": {
+      "EN.SYN.S01": [],
+      "EN.SYN.S02": [],
+      "EN.SYN.S03": [
+        "EN.SYN.S01",
+        "EN.SYN.S02"
+      ],
+      "EN.WORD": []
+    },
+    "target": "EN.SYN.S03",
+    "catalog": [
+      {
+        "id": "EN.SYN.S01.diagnostic.1",
+        "skill": "EN.SYN.S01",
+        "kind": "diagnostic",
+        "tier": 1,
+        "tag": null,
+        "family": null
+      },
+      {
+        "id": "EN.SYN.S01.diagnostic.2",
+        "skill": "EN.SYN.S01",
+        "kind": "diagnostic",
+        "tier": 2,
+        "tag": null,
+        "family": null
+      },
+      {
+        "id": "EN.SYN.S01.reinforce.1",
+        "skill": "EN.SYN.S01",
+        "kind": "reinforce",
+        "tier": 1,
+        "tag": null,
+        "family": null
+      },
+      {
+        "id": "EN.SYN.S03.diagnostic.1",
+        "skill": "EN.SYN.S03",
+        "kind": "diagnostic",
+        "tier": 1,
+        "tag": null,
+        "family": null
+      },
+      {
+        "id": "EN.SYN.S03.diagnostic.2",
+        "skill": "EN.SYN.S03",
+        "kind": "diagnostic",
+        "tier": 2,
+        "tag": null,
+        "family": null
+      }
+    ],
+    "events": [
+      {
+        "id": "0",
+        "question": "EN.SYN.S03.diagnostic.1",
+        "order": 0,
+        "outcome": "incorrect"
+      },
+      {
+        "id": "1",
+        "question": "EN.SYN.S03.diagnostic.2",
+        "order": 1,
+        "outcome": "incorrect"
+      },
+      {
+        "id": "2",
+        "question": "EN.SYN.S01.diagnostic.1",
+        "order": 2,
+        "outcome": "incorrect"
+      },
+      {
+        "id": "3",
+        "question": "EN.SYN.S01.diagnostic.2",
+        "order": 3,
+        "outcome": "incorrect"
+      }
+    ],
+    "available": null
+  },
+  "output": {
+    "target": "EN.SYN.S03",
+    "skill": "EN.SYN.S01",
+    "action": "reinforce",
+    "activity": "EN.SYN.S01.reinforce.1",
+    "reason": "GAP",
+    "explanation": "Let\u2019s review this supporting skill together.",
+    "summary": {
+      "state": "reinforce",
+      "scored": 2,
+      "correct": 0,
+      "unsure": 0,
+      "sufficient": true,
+      "confidence": "moderate",
+      "possible": [],
+      "repeated": [],
+      "mixed_tags": []
+    },
+    "policy": {
+      "limit": 8,
+      "ready_tier": 2
+    },
+    "related": [
+      [
+        "EN.SYN.S01",
+        {
+          "state": "reinforce",
+          "scored": 2,
+          "correct": 0,
+          "unsure": 0,
+          "sufficient": true,
+          "confidence": "moderate",
+          "possible": [],
+          "repeated": [],
+          "mixed_tags": []
+        }
+      ]
+    ],
+    "version": "synthetic-1.1"
+  }
+}
