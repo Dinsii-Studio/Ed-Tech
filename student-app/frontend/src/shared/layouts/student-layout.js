@@ -10,6 +10,37 @@ import {
   XP_PER_LEVEL,
 } from '../state/student-store.js';
 import { button, el, openSheet, sfx, toast } from '../components/ui.js';
+import {
+  COGNITIVE_VIEWS,
+  getCognitiveView,
+  headerViewSlots,
+  onCognitiveViewChange,
+  setCognitiveView,
+} from '../../features/games/cognitive-view.js';
+
+/**
+ * Page-specific header configuration, in one place.
+ * - 'learning':  Chapters + subject selectors, then the student stats.
+ * - 'cognitive': Neurobic + Habits view selectors, then the student stats.
+ * - null:        no global header at all; the page starts with its own content.
+ * Pages not listed (Profile, Subscription) keep the learning header.
+ */
+export const HEADER_MODES = Object.freeze({
+  '/student/today': 'learning',
+  '/student/learn': 'learning',
+  '/student/cognitive': 'cognitive',
+  '/student/ranks': null,
+  '/student/progress': null,
+  '/student/shop': null,
+  // Memory Sequence, Adaptive Training and Addition bring their own header and back bar.
+  '/student/cognitive/memory-sequence': null,
+  '/student/cognitive/adaptive-training': null,
+  '/student/cognitive/addition': null,
+});
+
+export function headerModeFor(path) {
+  return Object.hasOwn(HEADER_MODES, path) ? HEADER_MODES[path] : 'learning';
+}
 
 const dashboardTabs = [
   { path: '/student/today', label: 'Today', icon: '☀️' },
@@ -47,10 +78,7 @@ function openStreakSheet() {
   });
 }
 
-function createStudentHeader() {
-  const header = el('header', 'app-header student-header');
-  const top = el('div', 'student-header__top');
-
+function createLearningSelectors() {
   const left = el('div', 'student-header__group');
   const chapters = button('', 'student-pill student-pill--chapters', () => openChapterSheet());
   chapters.setAttribute('aria-haspopup', 'dialog');
@@ -63,7 +91,54 @@ function createStudentHeader() {
   const subjectName = el('span', 'student-pill__text');
   subject.append(subjectEmoji, subjectName, el('span', 'student-pill__chev', '▾'));
   left.append(chapters, subject);
+  left.sync = () => {
+    const current = getSubject();
+    subjectEmoji.textContent = current.emoji;
+    subjectName.textContent = current.name;
+    subject.setAttribute('aria-label', `Subject: ${current.name}. Change subject`);
+  };
+  return left;
+}
 
+/** Neurobic + Habits on the games view; inside a view, one slot leads back to the games. */
+function createCognitiveSelectors(header) {
+  const left = el('div', 'student-header__group student-header__views');
+  const slots = [0, 1].map((slot) => {
+    const pill = button('', `student-pill student-pill--view ${slot === 0 ? 'student-pill--view-a' : 'student-pill--subject'}`, () => {
+      setCognitiveView(pill.dataset.view);
+    });
+    pill.append(el('span', 'student-pill__icon'), el('span', 'student-pill__text'));
+    left.append(pill);
+    return pill;
+  });
+  const render = (animate) => {
+    headerViewSlots(getCognitiveView()).forEach((view, slot) => {
+      const pill = slots[slot];
+      const info = COGNITIVE_VIEWS[view];
+      pill.dataset.view = view;
+      pill.querySelector('.student-pill__icon').textContent = info.icon;
+      pill.querySelector('.student-pill__text').textContent = info.label;
+      pill.setAttribute('aria-label', view === 'games' ? 'Back to Cognitive games' : `Open ${info.label}`);
+      if (animate) {
+        pill.classList.remove('is-swap');
+        void pill.offsetWidth;
+        pill.classList.add('is-swap');
+      }
+    });
+  };
+  render(false);
+  const unsubscribe = onCognitiveViewChange(() => {
+    if (!header.isConnected) { unsubscribe(); return; }
+    render(true);
+  });
+  return left;
+}
+
+function createStudentHeader(mode) {
+  const header = el('header', `app-header student-header student-header--${mode}`);
+  const top = el('div', 'student-header__top');
+
+  const left = mode === 'cognitive' ? createCognitiveSelectors(header) : createLearningSelectors();
   const right = el('div', 'student-header__group student-header__stats');
   const streak = button('', 'student-stat student-stat--streak', () => openStreakSheet());
   streak.append(el('span', 'student-stat__flame', '🔥'), el('b'), el('small', '', 'DAY'));
@@ -89,10 +164,7 @@ function createStudentHeader() {
 
   const sync = (state, change) => {
     document.body.classList.toggle('ds-calm', state.settings.calmMode);
-    const current = getSubject();
-    subjectEmoji.textContent = current.emoji;
-    subjectName.textContent = current.name;
-    subject.setAttribute('aria-label', `Subject: ${current.name}. Change subject`);
+    left.sync?.();
     streak.querySelector('b').textContent = String(state.streak);
     streak.setAttribute('aria-label', `${state.streak} day learning streak`);
     diamonds.querySelector('b').textContent = state.diamonds.toLocaleString('en-IN');
@@ -123,7 +195,16 @@ function createStudentHeader() {
 export function renderStudentLayout(activePage, content) {
   const shell = renderApplicationLayout('Student app', activePage, studentPages, content);
   shell.classList.add('app-shell--student');
-  shell.querySelector('.app-header').replaceWith(createStudentHeader());
+  const headerMode = headerModeFor(activePage.path);
+  if (headerMode) shell.querySelector('.app-header').replaceWith(createStudentHeader(headerMode));
+  else {
+    shell.querySelector('.app-header').remove();
+    shell.classList.add('app-shell--no-header');
+  }
+  if (activePage.path === '/student/cognitive') shell.classList.add('app-shell--cognitive');
+  // A game opened from a section (activePage.tab) keeps that section's tab current.
+  const activeTab = activePage.tab ?? activePage.path;
+  if (activePage.tab) shell.classList.add('app-shell--game');
   const demo = el('p', 'student-demo-note', 'Demo mode · progress, rewards and purchases are simulated and reset on reload');
   shell.querySelector('.app-main').prepend(demo);
 
@@ -135,12 +216,16 @@ export function renderStudentLayout(activePage, content) {
     const link = el('a', 'student-nav__link');
     link.href = `#${tab.path}`;
     link.setAttribute('aria-label', tab.label);
-    if (tab.path === activePage.path) link.setAttribute('aria-current', 'page');
+    if (tab.path === activeTab) link.setAttribute('aria-current', 'page');
+    // Tapping Cognitive while Neurobic or Habits is open returns to the games.
+    if (tab.path === '/student/cognitive' && activePage.path === tab.path) {
+      link.addEventListener('click', () => { if (getCognitiveView() !== 'games') setCognitiveView('games'); });
+    }
     link.append(el('span', 'student-nav__icon', tab.icon), el('span', 'student-nav__label', tab.label));
     nav.append(link);
   }
   // Pages without a tab (Profile, Subscription) still need a way back.
-  if (!dashboardTabs.some((tab) => tab.path === activePage.path)) shell.classList.add('app-shell--subpage');
+  if (!dashboardTabs.some((tab) => tab.path === activeTab)) shell.classList.add('app-shell--subpage');
   window.scrollTo({ top: 0 });
   return shell;
 }

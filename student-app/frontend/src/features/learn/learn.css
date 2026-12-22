@@ -449,3 +449,206 @@
     width: 32px;
   }
 }
+
+/* ---------- English lessons (scoped to .english-learn; Maths is unaffected) ---------- */
+/* Screen headings stay below the page heading (h1 is 1.3rem in the student theme). */
+.english-learn .english-learn__heading {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  line-height: 1.3;
+}
+
+/* Focused by script after a screen change; outlined only for keyboard users. */
+.english-learn .english-learn__heading:focus {
+  outline: none;
+}
+
+.english-learn .english-learn__heading:focus-visible {
+  outline: 3px solid var(--navy, #3156a3);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+/* Breadcrumb: Learn / All chapters / Chapter N / Lesson N, 44px targets. */
+.english-learn .english-learn__breadcrumb {
+  margin-top: 12px;
+}
+
+.english-learn .english-learn__crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.english-learn .english-learn__crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.english-learn .english-learn__crumb .learn-breadcrumb__link,
+.english-learn .learn-breadcrumb__current,
+.english-learn .english-learn__crumb-text {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  line-height: 1.2;
+}
+
+.english-learn .english-learn__crumb-text {
+  color: var(--sub, #526178);
+}
+
+.english-learn .learn-breadcrumb__current {
+  color: var(--ink, #172033);
+  background: var(--tint, #e7eefb);
+  font-weight: 800;
+}
+
+/* Lesson detail: tighter rhythm and a comfortable line length. */
+.english-learn .english-learn__detail {
+  gap: 16px;
+}
+
+.english-learn .english-learn__detail > p,
+.english-learn .english-learn__detail .learn-lesson__section h3 {
+  margin: 0;
+}
+
+.english-learn .english-learn__detail .learn-lesson__section h3 {
+  margin-bottom: 10px;
+  font-size: 1.05rem;
+}
+
+.english-learn .english-learn__detail .learn-lesson__description,
+.english-learn .english-learn__key-points,
+.english-learn .english-learn__questions {
+  max-width: 70ch;
+}
+
+.english-learn .english-learn__key-points .learn-key-points {
+  margin: 0;
+}
+
+/* Quiet "video unavailable" panel instead of the dark player. */
+.english-learn .english-learn__video[data-video-state="unavailable"] {
+  padding: 16px 18px;
+  border: 1px dashed var(--line, #b9c3d2);
+  color: var(--sub, #526178);
+  background: var(--fill, #eef3f8);
+  text-align: left;
+}
+
+.english-learn .english-learn__video[data-video-state="unavailable"] h3 {
+  color: var(--ink, #172033);
+  font-size: 1rem;
+}
+
+.english-learn .english-learn__video[data-video-state="unavailable"] .learn-empty {
+  padding: 0;
+  border: 0;
+  color: var(--sub, #526178);
+  background: none;
+}
+
+/* Read-only questions: soft cards with plain, non-interactive options. */
+.english-learn .english-learn__question-list {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.english-learn .english-learn__question {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--tint, #eef4ff);
+}
+
+.english-learn .english-learn__question-number {
+  margin: 0;
+  color: var(--gold-text, #8a4b00);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.english-learn .english-learn__prompt {
+  margin: 4px 0 10px;
+  color: var(--ink, #172033);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.english-learn .english-learn__options {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.english-learn .english-learn__option {
+  padding: 6px 12px;
+  border-left: 3px solid var(--line, #cfdfe6);
+  color: var(--ink, #172033);
+  background: transparent;
+  line-height: 1.5;
+  cursor: default;
+}
+
+/* Lesson navigation: secondary outlined buttons that share a row. */
+.english-learn .english-learn__lesson-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.english-learn .english-learn__nav-button {
+  display: inline-flex;
+  flex: 1 1 140px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid var(--navy, #3156a3);
+  border-radius: 14px;
+  color: var(--navy, #3156a3);
+  background: transparent;
+  font: inherit;
+  font-weight: 800;
+  text-align: center;
+  cursor: pointer;
+}
+
+.english-learn .english-learn__nav-button:hover {
+  background: var(--tint, #e7eefb);
+}
+
+.english-learn .english-learn__nav-button:focus-visible {
+  outline: 3px solid var(--navy, #3156a3);
+  outline-offset: 3px;
+}
+
+/* Error text meets WCAG AA (about 6:1 on the card) inside English only. */
+.english-learn .english-learn__error p,
+.app-shell--student .english-learn .english-learn__error p {
+  color: #b3261e;
+}
+
+/* Error and empty-state actions (Try again, Back to chapters, Sign in): 44px targets. */
+.english-learn .learn-error__retry {
+  min-height: 44px;
+}

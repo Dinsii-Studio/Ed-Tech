@@ -41,6 +41,11 @@ Open `http://localhost:8000/frontend/` to go directly to the existing sign-in
 prototype. Use **I’m a Child** to create or sign in as a student, or **I’m a Parent**
 to log in or create a parent account. Use mock OTP `1234`.
 
+To play **Cognitive → Math Games → Addition**, start the app with the Addition
+Game launcher instead (it serves the Student App and the game's Python API on
+one origin, `http://127.0.0.1:8000/frontend/`); see
+`backend/addition-game/README.md`. Local development with fictional students only.
+
 - **Child:** after signup or login OTP, a student who has not finished onboarding
   opens the original Get Details UI
   (`frontend/src/features/onboarding/get-detailes-ui.html`, connected by
