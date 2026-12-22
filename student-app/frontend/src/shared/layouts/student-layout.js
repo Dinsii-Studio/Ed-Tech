@@ -78,6 +78,21 @@ function openStreakSheet() {
   });
 }
 
+/**
+ * A section with its own fixed subject (activePage.headerSubject, e.g. English
+ * lessons) shows that subject as a static chip instead of the journey's
+ * Chapters and Subject pickers, which belong to the mock journey.
+ */
+function createFixedSubject({ name, emoji }) {
+  const left = el('div', 'student-header__group');
+  const chip = el('span', 'student-pill student-pill--subject student-pill--fixed');
+  const icon = el('span', 'student-pill__icon', emoji);
+  icon.setAttribute('aria-hidden', 'true');
+  chip.append(icon, el('span', 'student-pill__text', name));
+  left.append(chip);
+  return left;
+}
+
 function createLearningSelectors() {
   const left = el('div', 'student-header__group');
   const chapters = button('', 'student-pill student-pill--chapters', () => openChapterSheet());
@@ -134,11 +149,13 @@ function createCognitiveSelectors(header) {
   return left;
 }
 
-function createStudentHeader(mode) {
+function createStudentHeader(mode, fixedSubject = null) {
   const header = el('header', `app-header student-header student-header--${mode}`);
   const top = el('div', 'student-header__top');
 
-  const left = mode === 'cognitive' ? createCognitiveSelectors(header) : createLearningSelectors();
+  const left = mode === 'cognitive'
+    ? createCognitiveSelectors(header)
+    : fixedSubject ? createFixedSubject(fixedSubject) : createLearningSelectors();
   const right = el('div', 'student-header__group student-header__stats');
   const streak = button('', 'student-stat student-stat--streak', () => openStreakSheet());
   streak.append(el('span', 'student-stat__flame', '🔥'), el('b'), el('small', '', 'DAY'));
@@ -196,15 +213,16 @@ export function renderStudentLayout(activePage, content) {
   const shell = renderApplicationLayout('Student app', activePage, studentPages, content);
   shell.classList.add('app-shell--student');
   const headerMode = headerModeFor(activePage.path);
-  if (headerMode) shell.querySelector('.app-header').replaceWith(createStudentHeader(headerMode));
+  if (headerMode) shell.querySelector('.app-header').replaceWith(createStudentHeader(headerMode, activePage.headerSubject));
   else {
     shell.querySelector('.app-header').remove();
     shell.classList.add('app-shell--no-header');
   }
   if (activePage.path === '/student/cognitive') shell.classList.add('app-shell--cognitive');
   // A game opened from a section (activePage.tab) keeps that section's tab current.
+  // Learn sections (activePage.section) keep the normal shell instead of the game one.
   const activeTab = activePage.tab ?? activePage.path;
-  if (activePage.tab) shell.classList.add('app-shell--game');
+  if (activePage.tab && !activePage.section) shell.classList.add('app-shell--game');
   const demo = el('p', 'student-demo-note', 'Demo mode · progress, rewards and purchases are simulated and reset on reload');
   shell.querySelector('.app-main').prepend(demo);
 

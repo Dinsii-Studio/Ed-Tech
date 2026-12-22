@@ -450,6 +450,74 @@
   }
 }
 
+/* ---------- Learn tab: entry to the English lessons ---------- */
+.learn-hub__english {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 14px 18px;
+  border-radius: 24px;
+  color: var(--ink, #172033);
+  background: #fff;
+  box-shadow: 0 4px 0 var(--lip, #cfdfe6), inset 0 0 0 1px var(--line, #cfdfe6);
+  text-decoration: none;
+}
+
+.learn-hub__english:hover {
+  background: var(--tint, #eef4ff);
+}
+
+.learn-hub__english:focus-visible {
+  outline: 3px solid var(--navy, #3156a3);
+  outline-offset: 3px;
+}
+
+.learn-hub__english-icon {
+  flex: none;
+  font-size: 1.8rem;
+}
+
+.learn-hub__english-body {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.learn-hub__english-title {
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.learn-hub__english-text {
+  color: var(--sub, #526178);
+  line-height: 1.4;
+}
+
+.learn-hub__english-arrow {
+  flex: none;
+  color: var(--navy, #3156a3);
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+/* English route header: a static subject chip whose name stays visible on phones. */
+.student-header .student-pill--fixed {
+  cursor: default;
+}
+
+.student-header .student-pill--fixed:active {
+  transform: none;
+  box-shadow: 0 3px 0 var(--lip), inset 0 0 0 1px var(--line);
+}
+
+@media (max-width: 430px) {
+  .student-header .student-pill--fixed .student-pill__text {
+    display: inline;
+  }
+}
+
 /* ---------- English lessons (scoped to .english-learn; Maths is unaffected) ---------- */
 /* Screen headings stay below the page heading (h1 is 1.3rem in the student theme). */
 .english-learn .english-learn__heading {
@@ -667,4 +735,88 @@
 /* Error and empty-state actions (Try again, Back to chapters, Sign in): 44px targets. */
 .english-learn .learn-error__retry {
   min-height: 44px;
+}
+
+/* ---------- English route: page width, Learn link and video player ---------- */
+.app-shell--student .english-learn {
+  width: min(100%, 760px);
+  margin: 0 auto;
+}
+
+.english-learn .english-learn__crumb-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--navy, #3156a3);
+  font-weight: 800;
+}
+
+.english-learn .english-learn__crumb-link:focus-visible {
+  outline: 3px solid var(--navy, #3156a3);
+  outline-offset: 2px;
+}
+
+/* 16:9 stage: the Play button first, then the sandboxed player in the same box. */
+.english-learn .english-learn__video-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #07264d;
+}
+
+.english-learn .english-learn__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  color: #fff;
+  background: transparent;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.english-learn .english-learn__play-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  color: #07264d;
+  background: #fff;
+  font-size: 1.6rem;
+}
+
+.english-learn .english-learn__play:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -6px;
+}
+
+.english-learn .english-learn__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Link actions that look like the error buttons (Back to Learn). White text is
+   set here because the student theme makes links inherit the surrounding colour. */
+.english-learn a.learn-error__retry,
+.english-learn .english-learn__back {
+  display: inline-flex;
+  color: #fff;
+  align-items: center;
+  justify-content: center;
+  justify-self: start;
+  width: fit-content;
+  text-decoration: none;
 }

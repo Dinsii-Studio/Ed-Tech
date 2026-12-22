@@ -2,6 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
+    <!--
+      Scoped CSP (English lessons, Phase 9). Frames: this origin (games) and the
+      two approved video players only. Scripts, styles and fonts are deliberately
+      not restricted here: the cognitive games use inline scripts and styles in
+      same-origin and srcdoc frames, which a stricter policy would break.
+      frame-ancestors and other header-only directives belong in hosting headers.
+    -->
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'">
     <script>
       // Some static servers (e.g. `npx serve`) rewrite /frontend/index.html to
       // /frontend, which breaks every relative ./src/... path. Restore the folder slash.
