@@ -526,10 +526,26 @@
   font-size: 1.05rem;
 }
 
+/* One reading column: the video, an empty state and the lesson nav line up with the text. */
 .english-learn .english-learn__detail .learn-lesson__description,
 .english-learn .english-learn__key-points,
-.english-learn .english-learn__questions {
+.english-learn .english-learn__questions,
+.english-learn .english-learn__detail .english-learn__video,
+.english-learn .english-learn__detail .english-learn__empty,
+.english-learn .english-learn__lesson-nav {
   max-width: 70ch;
+}
+
+/* "No activities yet" inside a lesson is a section like Key points, not a card in a card. */
+.english-learn .english-learn__detail .english-learn__empty {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.english-learn .english-learn__detail .english-learn__empty h3 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
 }
 
 .english-learn .english-learn__key-points .learn-key-points {

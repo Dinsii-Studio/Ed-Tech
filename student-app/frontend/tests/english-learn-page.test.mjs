@@ -485,6 +485,28 @@ test('network failures retry a bounded number of times', async () => {
   assert.equal(context.calls.filter((call) => call.path === PATHS.subjects).length, 3);
 });
 
+test('once retries are used up the error stops asking to try again', async () => {
+  const context = setup({
+    ...baseRoutes(),
+    [PATHS.subjects]: () => json(fixtures.errors['500'], 500),
+  });
+  await settle();
+  // The panel is heading, message, then actions.
+  const message = () => text(find(context.root, 'section.english-learn__error').children[1]);
+  assert.equal(message(), 'English lessons could not load. Please try again.');
+  find(context.root, 'button.english-learn__retry').click();
+  await settle();
+  assert.equal(message(), 'English lessons could not load. Please try again.');
+  find(context.root, 'button.english-learn__retry').click();
+  await settle();
+  assert.equal(context.root.querySelector('button.english-learn__retry'), null);
+  assert.equal(message(), 'English lessons still could not load. Please try again later.');
+  // Errors that never offered a retry keep their own message.
+  const final = setup({ ...baseRoutes(), [PATHS.subjects]: { status: 503, body: fixtures.errors['503'] } });
+  await settle();
+  assert.equal(text(find(final.root, 'section.english-learn__error').children[1]), 'English lessons are not available right now. Please try again later.');
+});
+
 test('a retry that succeeds shows the content', async () => {
   let failed = false;
   const context = setup({
@@ -863,6 +885,21 @@ test('targets, headings, line length and quiet video follow the audit', () => {
   assert.match(rule('.english-learn .english-learn__heading '), /font-size:\s*1\.15rem/);
   assert.match(englishCss, /max-width:\s*70ch/);
   assert.match(rule('[data-video-state="unavailable"] '), /background:\s*var\(--fill/);
+});
+
+test('the lesson keeps one reading column and an empty lesson is not a card in a card', () => {
+  // The 70ch rule names every block of the lesson column.
+  const selectors = englishCss.replace(/\/\*[\s\S]*?\*\//g, '')
+    .match(/([^{}]*\.english-learn__lesson-nav\s*)\{\s*max-width:\s*70ch;\s*\}/)[1];
+  for (const part of ['.english-learn__detail .english-learn__video', '.english-learn__detail .english-learn__empty',
+    '.english-learn__key-points', '.english-learn__questions', '.learn-lesson__description']) {
+    assert.ok(selectors.includes(part), part);
+  }
+  const empty = rule('.english-learn .english-learn__detail .english-learn__empty ');
+  assert.match(empty, /padding:\s*0/);
+  assert.match(empty, /border:\s*0/);
+  assert.match(empty, /background:\s*none/);
+  assert.match(rule('.english-learn .english-learn__detail .english-learn__empty h3'), /font-size:\s*1\.05rem/);
 });
 
 test('English error text meets WCAG AA on the student card', () => {

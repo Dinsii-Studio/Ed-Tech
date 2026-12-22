@@ -260,6 +260,9 @@ export const ENGLISH_UI_ERROR = Object.freeze({
 /** At most this many retries of one failed read, then the student is told to come back later. */
 export const MAX_RETRIES = 2;
 
+/** Replaces a retryable error's "try again" message once no retry is offered. */
+export const RETRIES_USED_MESSAGE = 'English lessons still could not load. Please try again later.';
+
 const ERROR_COPY = Object.freeze({
   [ENGLISH_UI_ERROR.SIGN_IN_REQUIRED]: ['Please sign in', 'Sign in again to see your English lessons.'],
   [ENGLISH_UI_ERROR.CONSENT_REQUIRED]: ['Waiting for a parent', 'A parent or guardian needs to finish setting up your account first.'],
