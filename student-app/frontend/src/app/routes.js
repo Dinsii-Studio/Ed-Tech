@@ -2,6 +2,7 @@ import { renderEmptyScreen } from '../shared/components/empty-screen.js';
 import { renderParentLayout } from '../shared/layouts/parent-layout.js';
 import { renderStudentLayout } from '../shared/layouts/student-layout.js';
 import { renderLearnHub } from '../features/learn/learn-hub.js';
+import { ENGLISH_HEADER_SUBJECT, ENGLISH_PATH, renderEnglishRoute } from '../features/learn/english/english-route.js';
 import { renderTodayPage } from '../features/today/today-page.js';
 import { renderCognitivePage } from '../features/games/cognitive-page.js';
 import { MEMORY_SEQUENCE_PATH, renderMemorySequencePage } from '../features/games/memory-sequence-page.js';
@@ -33,6 +34,21 @@ export const studentGamePages = [
   { path: MEMORY_SEQUENCE_PATH, label: 'Memory Sequence', tab: '/student/cognitive', render: renderMemorySequencePage },
   { path: ADAPTIVE_TRAINING_PATH, label: 'Adaptive Training', tab: '/student/cognitive', render: renderAdaptiveTrainingPage },
   { path: ADDITION_PATH, label: 'Addition', tab: '/student/cognitive', render: renderAdditionPage },
+];
+
+/**
+ * Learn sections opened from the Learn tab. They keep the normal student shell
+ * (header, demo note, bottom nav) with the Learn tab current.
+ */
+export const studentLearnPages = [
+  {
+    path: ENGLISH_PATH,
+    label: 'English',
+    tab: '/student/learn',
+    section: true,
+    headerSubject: ENGLISH_HEADER_SUBJECT,
+    render: renderEnglishRoute,
+  },
 ];
 
 export const parentPages = [
@@ -137,6 +153,11 @@ export const appRoutes = [
     render: () => renderStudentLayout(page, studentRenderers[page.path]()),
   })),
   ...studentGamePages.map(({ render, ...page }) => ({
+    ...page,
+    audience: 'student',
+    render: () => renderStudentLayout(page, render()),
+  })),
+  ...studentLearnPages.map(({ render, ...page }) => ({
     ...page,
     audience: 'student',
     render: () => renderStudentLayout(page, render()),

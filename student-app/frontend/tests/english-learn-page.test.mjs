@@ -861,6 +861,7 @@ test('every English class the page uses has a style or reuses an existing one', 
     'english-learn__chapter', 'english-learn__lesson', 'english-learn__empty', 'english-learn__status',
     'english-learn__retry', 'english-learn__restart', 'english-learn__sign-in', 'english-learn__previous',
     'english-learn__next', 'english-learn__all', 'english-learn__arrow', 'english-learn__nav-label',
+    'english-learn__play-label', 'english-learn__video-note',
   ]);
   for (const name of used) {
     if (hooksOnly.has(name)) continue;
@@ -933,11 +934,14 @@ test('the shared Learn and Maths rules are unchanged by the English block', () =
 // Boundaries
 // ---------------------------------------------------------------------------
 
-test('the page imports only the English model and uses no storage or auth', () => {
+test('the page imports only the English model and video rules and uses no storage or auth', () => {
   const source = readFileSync(new URL('../src/features/learn/english/english-learn-page.js', import.meta.url), 'utf8');
   const imports = [...source.matchAll(/from '([^']+)'/g)].map(([, path]) => path);
-  assert.deepEqual(imports, ['./english-learn-model.js']);
+  assert.deepEqual(imports, ['./english-learn-model.js', './english-video.js']);
   // Code only: the header comment explains what the page does not use.
   const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  assert.doesNotMatch(code, /localStorage|sessionStorage|student-store|mock-session|innerHTML|iframe'|fetch\(|english-read-fixtures/);
+  assert.doesNotMatch(code, /localStorage|sessionStorage|student-store|mock-session|innerHTML|fetch\(|english-read-fixtures|english-fixtures/);
+  // Exactly one place builds an iframe: the player, after Play, from a checked URL.
+  assert.equal(code.match(/'iframe'/g)?.length, 1);
+  assert.match(code, /if \(!isApprovedEmbedUrl\(video\.embedUrl\)\) return null;\s*const frame = el\('iframe'/);
 });

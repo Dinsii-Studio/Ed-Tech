@@ -1,12 +1,14 @@
 /**
- * Host lifecycle SIMULATIONS for the isolated English page.
+ * Host lifecycle SIMULATIONS for the English page.
  *
- * The final router integration, authentication layer and session events are
- * not decided yet. Nothing here defines them: SimulatedHost and
- * SimulatedSession are test doubles that stand in for "something that mounts
- * the page and owns the session". They only prove that the page behaves
- * correctly when such a host calls destroy() and reset() and changes the
- * token behind the client it supplied.
+ * The page is mounted in the app by english-route.js (#/student/learn/english),
+ * which calls destroy() on route exit and reset() when the mock student
+ * changes; english-route.test.mjs covers that host. The centralized
+ * authentication layer and its session events are not finalized yet.
+ * SimulatedHost and SimulatedSession are test doubles for any host that mounts
+ * the page and owns the session. They prove the page behaves correctly when
+ * such a host calls destroy() and reset() and changes the token behind the
+ * client it supplied.
  *
  * The real english-reads.js client is used with a fake fetch, so the token
  * reaches requests exactly as it would in production: only via getAccessToken.

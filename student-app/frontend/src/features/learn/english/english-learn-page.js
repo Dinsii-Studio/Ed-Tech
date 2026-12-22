@@ -9,15 +9,17 @@
  * sessions or requests of its own. Learner data lives only in this page's
  * closure: nothing is written to browser storage or the student store, and
  * reset()/destroy() drop it (logout, account switch, leaving).
- * Questions are read-only. Videos are never embedded here: the available state
- * only reports that a validated video exists.
+ * Questions are read-only. A video is embedded only when english-video.js
+ * reports it available, and only after the student presses Play: the iframe
+ * then loads the validated embed URL with VIDEO_FRAME_POLICY (sandboxed, no
+ * autoplay, origin-only referrer). Nothing contacts a provider before that.
  *
  * Accessibility: after a screen change the student started, focus moves to
  * the new screen heading (tabindex="-1"); the first render never moves focus.
  * One visually hidden role="status" line announces each screen, errors use
  * role="alert", and the content area is aria-busy while a read is running.
  *
- * Not connected to learn-hub.js or routes.js yet.
+ * Mounted by english-route.js (#/student/learn/english).
  */
 import {
   ENGLISH_UI_ERROR,
@@ -30,6 +32,7 @@ import {
   retryAllowed,
   selectEnglishSubject,
 } from './english-learn-model.js';
+import { VIDEO_FRAME_POLICY, isApprovedEmbedUrl } from './english-video.js';
 
 const SCREENS = Object.freeze({ CHAPTERS: 'chapters', LESSONS: 'lessons', LESSON: 'lesson' });
 
@@ -52,12 +55,15 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
  *   with listSubjects, listChapters, listChapterConcepts and getConcept).
  * @param {() => void} [options.onSignInRequired] Shown as a "Sign in" action on
  *   401. Omitted until real authentication exists.
+ * @param {string} [options.learnHref] Link for the "Learn" breadcrumb (a
+ *   same-document hash such as "#/student/learn"). Plain text when omitted.
  * @param {Document} [options.document] Injected for tests.
  * @returns {{ element: HTMLElement, reset: () => void, destroy: () => void }}
  */
 export function renderEnglishLearnPage({
   client,
   onSignInRequired,
+  learnHref,
   document: doc = globalThis.document,
 } = {}) {
   for (const method of ['listSubjects', 'listChapters', 'listChapterConcepts', 'getConcept']) {
@@ -67,6 +73,9 @@ export function renderEnglishLearnPage({
   }
   if (onSignInRequired !== undefined && typeof onSignInRequired !== 'function') {
     throw new TypeError('onSignInRequired must be a function.');
+  }
+  if (learnHref !== undefined && (typeof learnHref !== 'string' || !/^#\/[\w/-]*$/.test(learnHref))) {
+    throw new TypeError('learnHref must be a same-document hash route such as "#/student/learn".');
   }
 
   // --- state -----------------------------------------------------------------
@@ -267,7 +276,7 @@ export function renderEnglishLearnPage({
   /** Learn / All chapters / Chapter N / Lesson N; none on the landing screen. */
   function renderBreadcrumb() {
     const crumbs = [
-      { label: 'Learn', open: null, current: false },
+      { label: 'Learn', open: null, href: learnHref ?? null, current: false },
       { label: 'All chapters', open: openChapters, current: false },
     ];
     if (state.chapter) {
@@ -293,7 +302,11 @@ export function renderEnglishLearnPage({
         separator.setAttribute('aria-hidden', 'true');
         item.append(separator);
       }
-      if (crumb.open) {
+      if (crumb.href) {
+        const link = el('a', 'learn-breadcrumb__link english-learn__crumb-link', crumb.label);
+        link.href = crumb.href;
+        item.append(link);
+      } else if (crumb.open) {
         item.append(actionButton(crumb.label, 'learn-breadcrumb__link', crumb.open));
       } else if (crumb.current) {
         const current = el('span', 'learn-breadcrumb__current', crumb.label);
@@ -349,7 +362,7 @@ export function renderEnglishLearnPage({
     return section;
   }
 
-  function renderVideo(video) {
+  function renderVideo(video, lessonTitle) {
     const section = el('section', 'learn-player english-learn__video');
     section.setAttribute('data-video-state', video.status);
     section.append(el('h3', '', 'Video lesson'));
@@ -358,11 +371,50 @@ export function renderEnglishLearnPage({
       return section;
     }
     const details = [PROVIDER_NAMES[video.provider], video.durationLabel].filter(Boolean).join(' · ');
+    const stage = el('div', 'english-learn__video-stage');
+    const play = el('button', 'english-learn__play');
+    play.type = 'button';
+    // Starts with the visible text (WCAG 2.5.3 label in name), then the lesson context.
+    play.setAttribute('aria-label', `Play video: ${lessonTitle}${details ? ` (${details})` : ''}`);
+    const icon = el('span', 'english-learn__play-icon', '▶');
+    icon.setAttribute('aria-hidden', 'true');
+    play.append(icon, el('span', 'english-learn__play-label', 'Play video'));
+    play.addEventListener('click', () => {
+      if (destroyed) return;
+      const frame = videoFrame(video);
+      if (!frame) {
+        stage.replaceChildren(el('p', 'learn-empty', 'The video for this lesson is not available right now.'));
+        section.setAttribute('data-video-state', 'unavailable');
+        return;
+      }
+      stage.replaceChildren(frame);
+      section.setAttribute('data-video-state', 'playing');
+      frame.focus();
+    });
+    stage.append(play);
     section.append(
+      stage,
       el('p', 'learn-player__status', details),
-      el('p', 'learn-player__notice', 'This lesson has a video. The video player will be switched on soon.'),
+      el('p', 'learn-player__notice english-learn__video-note', `The video opens from ${PROVIDER_NAMES[video.provider]} when you press Play.`),
     );
     return section;
+  }
+
+  /**
+   * The player iframe, or null if the URL is not on an approved origin. The URL
+   * comes only from english-video.js and is checked again here before use.
+   */
+  function videoFrame(video) {
+    if (!isApprovedEmbedUrl(video.embedUrl)) return null;
+    const frame = el('iframe', 'english-learn__frame');
+    frame.setAttribute('title', `Video lesson from ${PROVIDER_NAMES[video.provider]}`);
+    frame.setAttribute('sandbox', VIDEO_FRAME_POLICY.sandbox);
+    frame.setAttribute('allow', VIDEO_FRAME_POLICY.allow);
+    frame.setAttribute('referrerpolicy', VIDEO_FRAME_POLICY.referrerPolicy);
+    frame.setAttribute('allowfullscreen', '');
+    frame.setAttribute('loading', 'lazy');
+    frame.setAttribute('src', video.embedUrl);
+    return frame;
   }
 
   function renderKeyPoints(lesson) {
@@ -441,7 +493,7 @@ export function renderEnglishLearnPage({
       heading(lesson.title),
     );
     if (lesson.summary) article.append(el('p', 'learn-lesson__description', lesson.summary));
-    article.append(renderVideo(lesson.video));
+    article.append(renderVideo(lesson.video, lesson.title));
     if (lesson.empty) {
       article.append(renderEmptySection(lesson.empty, { restart: false, asScreen: false }));
     } else {
@@ -502,6 +554,13 @@ export function renderEnglishLearnPage({
     }
     if (failure.action === 'restart') {
       panel.append(actionButton('Back to chapters', 'learn-error__retry english-learn__restart', openChapters));
+    }
+    // Access lost: the student cannot continue here, so offer a clear way out.
+    // (No Sign in action until the centralized auth contract exists.)
+    if (ACCESS_LOST.has(failure.kind) && learnHref) {
+      const back = el('a', 'learn-error__retry english-learn__back', 'Back to Learn');
+      back.href = learnHref;
+      panel.append(back);
     }
     if (failure.action === 'sign_in' && onSignInRequired) {
       const signIn = el('button', 'learn-error__retry english-learn__sign-in', 'Sign in');
