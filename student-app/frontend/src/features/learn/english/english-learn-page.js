@@ -21,6 +21,7 @@
  */
 import {
   ENGLISH_UI_ERROR,
+  RETRIES_USED_MESSAGE,
   adjacentLessons,
   chapterListView,
   conceptListView,
@@ -492,8 +493,11 @@ export function renderEnglishLearnPage({
     const panel = el('section', 'learn-error english-learn__error');
     panel.setAttribute('role', 'alert');
     panel.setAttribute('data-error', failure.kind);
-    panel.append(heading(failure.title), el('p', '', failure.message));
-    if (retryAllowed(failure, retries)) {
+    const canRetryNow = retryAllowed(failure, retries);
+    // Never ask the student to "try again" once the button is gone.
+    const message = failure.canRetry && !canRetryNow ? RETRIES_USED_MESSAGE : failure.message;
+    panel.append(heading(failure.title), el('p', '', message));
+    if (canRetryNow) {
       panel.append(actionButton('Try again', 'learn-error__retry english-learn__retry', retry));
     }
     if (failure.action === 'restart') {
