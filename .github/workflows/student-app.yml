@@ -64,6 +64,16 @@ jobs:
         working-directory: student-app
     steps:
       - uses: actions/checkout@v4
+      # The Mindfulness sounds (about 309 MB) are in Git LFS, and their SHA-256
+      # test needs the real files. Checkout leaves small pointer files, so the
+      # cache key below changes only when a sound changes.
+      - name: Cache Git LFS objects
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs/objects
+          key: lfs-${{ hashFiles('student-app/frontend/src/features/games/mindfulness/assets/*.mp3') }}
+      - name: Fetch Git LFS files
+        run: git lfs install --local && git lfs pull
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
