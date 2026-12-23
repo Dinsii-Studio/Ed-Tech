@@ -436,14 +436,14 @@ test('the model is pure: no DOM, network, storage or fixtures', () => {
   assert.doesNotMatch(source, /document\.|createElement|fetch\(|localStorage|sessionStorage|english-read-fixtures|DEMO_VIDEO1|mock/i);
 });
 
-test('the English modules are not wired into the app or navigation yet', () => {
-  const files = [
-    '../src/features/learn/learn-hub.js',
-    '../src/app/routes.js',
-    '../src/shared/layouts/student-layout.js',
-    '../src/main.js',
-  ];
-  for (const file of files) {
-    assert.doesNotMatch(readFileSync(new URL(file, import.meta.url), 'utf8'), /learn\/english\/|english-learn|english-video/, file);
+test('the English modules are wired into the app only through english-route.js', () => {
+  const read = (file) => readFileSync(new URL(file, import.meta.url), 'utf8');
+  const englishImports = (file) => [...read(file).matchAll(/from '([^']*learn\/english\/[^']*)'/g)].map(([, path]) => path);
+  assert.deepEqual(englishImports('../src/app/routes.js'), ['../features/learn/english/english-route.js']);
+  // The Learn tab links to the route; it does not import or render English modules.
+  assert.deepEqual(englishImports('../src/features/learn/learn-hub.js'), []);
+  assert.match(read('../src/features/learn/learn-hub.js'), /href = '#\/student\/learn\/english'/);
+  for (const file of ['../src/shared/layouts/student-layout.js', '../src/main.js', '../src/features/learn/learn-page.js']) {
+    assert.doesNotMatch(read(file), /learn\/english\/|english-learn|english-video|english-fixtures/, file);
   }
 });

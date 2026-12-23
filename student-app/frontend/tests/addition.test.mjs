@@ -61,7 +61,7 @@ test('Addition route renders inside the student frame with the Cognitive tab hig
 
 test('existing game integrations are unchanged and listed first', () => {
   assert.deepEqual(studentGamePages.map(({ path }) => path), [
-    '/student/cognitive/memory-sequence', '/student/cognitive/adaptive-training', ADDITION_PATH]);
+    '/student/cognitive/memory-sequence', '/student/cognitive/adaptive-training', ADDITION_PATH, '/student/cognitive/mindfulness']);
 });
 
 test('game pages resolve to the Student App pages on the same origin', () => {
