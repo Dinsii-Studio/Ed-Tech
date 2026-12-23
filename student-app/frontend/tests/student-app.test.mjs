@@ -148,9 +148,9 @@ test('shop totals handle deals, diamonds and delivery fees', () => {
 test('cognitive search matches game names and categories', () => {
   assert.equal(searchGames('').length, 0);
   assert.ok(searchGames('memory').every(({ category, game }) => `${category.name} ${game.name} ${game.description}`.toLowerCase().includes('memory')));
-  // The prototype marks every catalogue game as coming soon; Memory sequence, Adaptive Training, Addition, Mindfulness
-  // and the six Pranayama breathing exercises are now playable.
-  const playable = new Set(['Memory sequence', 'Adaptive Training', 'Addition', 'Mindfulness', 'Belly Bee Breathing', 'Box Breathing',
+  // The prototype marks every catalogue game as coming soon; Memory sequence, Adaptive Training, Addition, Mindfulness,
+  // Schulte Table and the six Pranayama breathing exercises are now playable.
+  const playable = new Set(['Memory sequence', 'Adaptive Training', 'Addition', 'Mindfulness', 'Schulte Table', 'Belly Bee Breathing', 'Box Breathing',
     '4-7-8 Breathing', 'Deep Breathing', 'Pursed-Lip Breathing', 'Gentle Rhythm Breathing']);
   assert.ok(cognitiveCategories.every(({ games }) => games.every((game) => game.status === (playable.has(game.name) ? 'playable' : 'coming-soon'))));
 });

@@ -1,0 +1,15 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Schulte Table · DINSII</title>
+<link rel="stylesheet" href="style.css">
+<body><canvas id=sky></canvas>
+<header><div class=brand><div class=logo><i></i><i></i><i></i><i></i></div>DINSII</div>
+<nav id=menu><button onclick="help()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .4-1 2m0 3h.01"/></svg>How to play</button>
+<button class=icon aria-label="Settings" title="Settings" onclick="settings()"><svg viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></svg></button></nav>
+<button hidden id=pause onclick="pauseGame()"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg>Pause</button></header>
+<main><section id=home><div class=setup><h1>Schulte <em>Table</em></h1><p id=intro></p>
+<div class=row><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM9 3v18m6-18v18M3 9h18M3 15h18"/></svg><span>Grid size</span><div class=line><button id=minus aria-label="Smaller grid" onclick="change(-1)">−</button><b id=size></b><button id=plus aria-label="Larger grid" onclick="change(1)">+</button></div></div>
+<label class=row><svg viewBox="0 0 24 24"><path d="M6 20V4l-4 4m4-4 4 4m8-4v16l-4-4m4 4 4-4"/></svg><span>Sequence</span><select id=mode onchange="change(0)"><option value=numbers>Numbers ↑</option><option value=reversed_numbers>Numbers ↓</option><option value=letters>Letters ↑</option><option value=reversed_letters>Letters ↓</option></select></label>
+<button class=primary onclick="start()"><svg viewBox="0 0 24 24" style="fill:currentColor"><path d="M6 4v16l14-8z"/></svg>Start game</button>
+<div id=best class=line><svg viewBox="0 0 24 24"><path d="M6 4h12v6a6 6 0 0 1-12 0zM6 6H2q0 7 5 7m11-7h4q0 7-5 7M12 16v4m-5 1h10"/></svg><span></span></div></div><div id=sample class=board aria-hidden=true></div></section>
+<section id=play hidden><div class=stats><div><small>Time</small><span id=time></span></div><div class=target><small>Find next</small><span id=next aria-live=polite></span></div><div><small>Found</small><span id=count></span></div></div><progress id=bar></progress><div class=board id=grid></div></section></main>
+<dialog id=box aria-labelledby=title></dialog><div id=splash><div class=logo><i></i><i></i><i></i><i></i></div><h1>Schulte <em>Table</em></h1></div>
+<script src="script.js"></script></body></html>

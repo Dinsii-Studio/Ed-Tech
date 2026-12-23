@@ -54,6 +54,7 @@ export const GAME_LINKS = Object.freeze({
   'Adaptive Training': '#/student/cognitive/adaptive-training',
   Addition: '#/student/cognitive/addition',
   Mindfulness: '#/student/cognitive/mindfulness',
+  'Schulte Table': '#/student/cognitive/schulte-table',
   // Pranayama breathing exercises (pranayama-page.js).
   'Belly Bee Breathing': '#/student/cognitive/breathing/belly',
   'Box Breathing': '#/student/cognitive/breathing/box',

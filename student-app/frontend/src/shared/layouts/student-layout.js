@@ -32,11 +32,12 @@ export const HEADER_MODES = Object.freeze({
   '/student/ranks': null,
   '/student/progress': null,
   '/student/shop': null,
-  // Memory Sequence, Adaptive Training, Addition and Mindfulness bring their own header and back bar.
+  // Memory Sequence, Adaptive Training, Addition, Mindfulness and Schulte Table bring their own header and back bar.
   '/student/cognitive/memory-sequence': null,
   '/student/cognitive/adaptive-training': null,
   '/student/cognitive/addition': null,
   '/student/cognitive/mindfulness': null,
+  '/student/cognitive/schulte-table': null,
   // The six Pranayama breathing exercises (pranayama-page.js) likewise.
   '/student/cognitive/breathing/belly': null,
   '/student/cognitive/breathing/box': null,
