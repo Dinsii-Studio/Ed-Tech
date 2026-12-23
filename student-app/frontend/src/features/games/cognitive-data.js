@@ -77,10 +77,9 @@ const INTEGRATED_GAMES = Object.freeze({
     { after: 'Memory sequence', game: ['Adaptive Training', 'adaptive', '#d6f1ff', 'Spot the squares and sounds that repeat. The game grows with you!'] },
   ]),
   /*
-   * Deep Breathing takes Nadi Shodhana's place (description approved in
-   * Stage 3). Gentle Rhythm Breathing takes
+   * Deep Breathing takes Nadi Shodhana's place. Gentle Rhythm Breathing takes
    * the retired "Wim Hof Method" card's place: the exercise is gentle
-   * breathing, not the Wim Hof method (approved name and description, D3).
+   * breathing, not the Wim Hof method.
    */
   'Breathing exercises': Object.freeze([
     { after: '4-7-8 Breathing', game: ['Deep Breathing', '🍃', '#86efac', 'Slow breaths in and out with Lumi, at your own pace.'] },
@@ -91,7 +90,7 @@ const INTEGRATED_GAMES = Object.freeze({
 /**
  * Prototype cards removed from the student-facing catalogue, by category.
  * Dual N-back: Adaptive Training (above) is the playable N-back game.
- * Nadi Shodhana: no exercise exists (removed by approval, D1).
+ * Nadi Shodhana: no exercise exists, so the card is removed.
  * Wim Hof Method: replaced by Gentle Rhythm Breathing (above); the prototype
  * name and its "breath hold" description do not describe the exercise.
  */

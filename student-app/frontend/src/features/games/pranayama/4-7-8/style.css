@@ -84,13 +84,13 @@ header{z-index:5}
 @keyframes fadeAway{to{opacity:0}}
 .still #intro,.still #intro *,.still .halo:before,.still .halo:after{animation:none!important}
 @media(max-height:500px){.halo{width:24svh}.brand{margin-top:22px}#intro h1{font-size:27px}#enter{bottom:1%;height:36px}}
-/* Student App integration, Stage 3 (approved Option C; replaces the Stage 2 B5 sticky controls): dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
+/* Student App integration: dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
 main{min-height:0}
-/* Stage 4 final corrections (approved D-S4-04): short frames that do not use the two-column landscape layout below (narrower than 480 px, e.g. 300% and 400% browser zoom, or short portrait) keep the original 620 px minimum height, so the stage and breathing cloud keep their original size and the page scrolls vertically, as in the verified standalone build. */
+/* Short frames that do not use the two-column landscape layout below (narrower than 480 px, e.g. 300% and 400% browser zoom, or short portrait) keep the original 620 px minimum height, so the stage and breathing cloud keep their original size and the page scrolls vertically, as in the verified standalone build. */
 @media (max-height:520px) and (max-width:479.98px),(orientation:portrait) and (max-height:520px){
 main{min-height:620px}
 }
-/* Stage 4 final corrections (approved D-S4-04): this two-column short-landscape layout needs about 480 px of width; in narrower short frames (300% and 400% browser zoom) its grid cell left the breathing cloud only a few pixels, so they keep the normal single-column layout, which reflows and scrolls vertically. */
+/* This two-column short-landscape layout needs about 480 px of width; in narrower short frames (300% and 400% browser zoom) its grid cell left the breathing cloud only a few pixels, so they keep the normal single-column layout, which reflows and scrolls vertically. */
 @media (orientation:landscape) and (max-height:520px) and (min-width:480px){
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,1fr);grid-template-rows:1fr auto auto 1fr;grid-template-areas:"stage ." "stage title" "stage panel" "stage .";column-gap:4%;align-items:center;padding:60px max(4%,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(4%,env(safe-area-inset-left))}
 main>section{grid-area:title}
@@ -100,5 +100,5 @@ main>section{grid-area:title}
 main h1{font-size:24px;margin-bottom:2px}
 .actions{margin:8px 0 4px}
 }
-/* Student App integration, B8 (approved D6): 44 px touch targets. An invisible ::after enlarges the tap area; the controls look exactly the same. */
+/* Student App integration: 44 px touch targets. An invisible ::after enlarges the tap area; the controls look exactly the same. */
 #skip{position:relative}#skip::after{content:"";position:absolute;inset:-6px 0}

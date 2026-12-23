@@ -153,7 +153,7 @@ window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 window.addEventListener('pagehide',pause);
 $('back').onclick=()=>{
- // Stage 4 corrective pass (approved D-S4-03): during a session Back resets it, as the Reset button does; only Back from the idle screen leaves.
+ // During a session Back resets it, as the Reset button does; only Back from the idle screen leaves.
  if(started||done){clearSession();return}
  pause();
  if(history.length>1)history.back();

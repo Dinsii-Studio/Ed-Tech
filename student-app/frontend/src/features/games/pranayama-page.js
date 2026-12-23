@@ -2,17 +2,17 @@
  * Pranayama breathing exercises, playable from Cognitive games → Breathing
  * exercises.
  *
- * The six QA-verified standalone exercises (Phase 2) live in ./pranayama/<id>/
+ * The six standalone exercises live in ./pranayama/<id>/
  * and run in a same-origin iframe, the same way Mindfulness, Memory Sequence
  * and Adaptive Training do. Their breathing patterns, timings, animations,
  * illustrations, chimes, help and tours all stay in those files; this module
  * only adds the Student App frame around them:
  *
  * - a back bar in the app's design, sized to stay above the floating nav;
- * - the approved safety reminder, shown each time an exercise opens;
+ * - the safety reminder, shown each time an exercise opens;
  * - a host-controlled exit (guardExerciseWindow, below);
  * - focus kept in the exercise when the student presses the app's own
- *   non-interactive chrome (keepExerciseFocus, below; B9).
+ *   non-interactive chrome (keepExerciseFocus, below).
  *
  * Why the exit guard: every exercise's own Back arrow ends with
  * `history.back()` when `history.length > 1`, and otherwise shows a
@@ -22,9 +22,9 @@
  * does not exist here. The guard, installed on the exercise's window before
  * the student can touch it, routes that final step to the app's own Back
  * instead. Each exercise still decides when to leave, the same way in all
- * six (Stage 4 corrective pass, approved D-S4-03): Back during a session
+ * six: Back during a session
  * resets that session, as the exercise's own Reset button does, and only Back
- * from the idle screen exits to the Cognitive screen. (Before that pass,
+ * from the idle screen exits to the Cognitive screen. (Originally
  * 4-7-8, Deep and Gentle Rhythm left on the first Back even mid-session, as
  * their standalone builds do; their Back handlers now reset first.) Like the
  * Adaptive Training theme adapter, the exit guard works from the host through
@@ -35,12 +35,12 @@
  * starts one fresh instance.
  */
 import { button, el, sfx } from '../../shared/components/ui.js';
+import { COGNITIVE_ROUTE, createGameBack } from './game-back.js';
 
-const COGNITIVE_ROUTE = '#/student/cognitive';
 /** The catalogue row the exercises are chosen from (cognitive-data.js). */
 export const BREATHING_CATEGORY = 'Breathing exercises';
 
-/** Approved wording (Stage 2 approval, D4). Do not edit without approval. */
+/** Safety wording. Do not edit without approval. */
 export const SAFETY_NOTICE = 'A gentle reminder: Breathe comfortably and follow the on-screen pace. '
   + 'Never force your breathing or extend a breathing pause beyond what feels comfortable. '
   + 'Stop the exercise and breathe normally if you feel dizzy, uncomfortable or short of breath. '
@@ -67,21 +67,10 @@ export const PRANAYAMA_EXERCISES = Object.freeze([
   frameTitle: `${name} exercise`,
 })));
 
-const ROUTES = new Set(PRANAYAMA_EXERCISES.map(({ route }) => route));
 export const pranayamaExercise = (id) => PRANAYAMA_EXERCISES.find((exercise) => exercise.id === id) ?? null;
 
-/*
- * Same back behaviour as Mindfulness and Memory Sequence: if the student
- * reached the exercise from inside the app, Back steps through real history
- * (so the browser's Back and the in-app buttons agree); after a direct link or
- * reload it goes to the Cognitive catalogue. Registered at import time, before
- * the router's own hashchange listener, so it sees the change first.
- */
-let cameFromApp = false;
-globalThis.addEventListener?.('hashchange', (event) => {
-  if (!ROUTES.has(new URL(event.newURL).hash)) return;
-  cameFromApp = new URL(event.oldURL).hash.startsWith('#/student/');
-});
+/* Registered at import time, before the router's own hashchange listener. */
+const leaveExercise = createGameBack(PRANAYAMA_EXERCISES.map(({ route }) => route));
 
 /** After returning, bring the Breathing exercises row (the exercise selection) into view. */
 function showBreathingRow() {
@@ -106,8 +95,7 @@ function showBreathingRow() {
 /** The app's Back: real history when the student came from the app, else the catalogue. Never leaves the app. */
 export function exitExercise() {
   showBreathingRow();
-  if (cameFromApp && globalThis.history.length > 1) globalThis.history.back();
-  else globalThis.location.hash = COGNITIVE_ROUTE;
+  leaveExercise();
 }
 
 /**
@@ -133,7 +121,7 @@ export function guardExerciseWindow(win, { exit, exitHref }) {
 const FOCUSABLE = 'button, a[href], input, select, textarea, summary, [tabindex], [contenteditable]';
 
 /**
- * B9 (Deep pauses on window blur): pressing the Student App's own
+ * Deep pauses on window blur: pressing the Student App's own
  * non-interactive chrome around the frame (title, bar, page margins) would
  * move focus out of the exercise and blur its window. While an exercise is
  * open, such presses keep focus where it is. Buttons and links still take

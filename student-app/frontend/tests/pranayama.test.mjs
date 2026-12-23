@@ -14,10 +14,9 @@ const dir = new URL('../src/features/games/pranayama/', import.meta.url);
 const sha256 = (name) => createHash('sha256').update(readFileSync(new URL(name, dir))).digest('hex');
 
 /*
- * The QA-verified standalone build after Phase 2 (phase2-fixes/hashes-after.sha256).
- * Files listed in INTEGRATION_EDITS were changed for release (approved D6: B8,
- * S3; Stage 3, approved Option C: compact and landscape layouts, which replace
- * the Stage 2 B5 sticky controls), only in these Student App copies; every other file must stay
+ * The verified standalone build.
+ * Files listed in INTEGRATION_EDITS were changed for release (tap areas, one cue
+ * string, and compact and landscape layouts), only in these Student App copies; every other file must stay
  * byte-for-byte identical to the verified source.
  */
 const VERIFIED = Object.freeze({
@@ -41,51 +40,51 @@ const VERIFIED = Object.freeze({
 
 /** Release edits in the Student App copies: file → [why, SHA-256 after the edit]. */
 const INTEGRATION_EDITS = Object.freeze({
-  '4-7-8/script.js': ['S3: live cue "Hold" → "Hold gently"; Stage 4 D-S4-03: Back resets a session', '2fe057899e04189abe8d8d465cb0b26f78221199e0b95489ce65f21b51675d97'],
-  '4-7-8/style.css': ['Stage 3 compact and landscape layout; B8 "Skip the hold" tap area; Stage 4 D-S4-04 width guard and short-frame minimum height', '0f759a643568e8c3c3d0454d48207556b7c1c9c7c41a686887b65504d40a2f43'],
-  'belly/index.css': ['Stage 3 compact and landscape layout', '500f5d7e7cd95d0b5a3ce04a7572288dd78180c5035f5e55c3511f3e167cd9f0'],
-  'belly/index.html': ['Stage 4 final corrections: exercise title "Belly Bee Breathing"', 'd3e9775609fb263c1b718ea517a84688e52df3cb0c6c94c3dc40aaa2fbd3eafb'],
-  'belly/index.js': ['Stage 4 final corrections: idle title "Belly Bee Breathing"', '97a800099d47a9417d204f151206fd3590300db54a619f41d2c856a232a70e67'],
-  'box/style.css': ['Stage 3 compact and landscape layout; Stage 4 D-S4-02 width guard, D-S4-05 Reset button fit', '074447e9380cc92e0ffa6f7929b0a02a60183923a9834679405a840c3c4f3979'],
-  'deep/script.js': ['Stage 4 D-S4-03: Back resets a session', 'c9391b5abb37b3e3e2abf4b0300e28e8e14df4b4f82583fcca72b0976a084e3d'],
-  'deep/style.css': ['Stage 3 compact and landscape layout; B8 minute and −/+ tap areas; Stage 4 D-S4-01 compact steppers, D-S4-02 width guard', '83c00c8138472c39d3346641f7c7e2dd92e3cba9b4144609fe8de02cd1e6271d'],
-  'lip/index.css': ['Stage 3 compact and landscape layout', '3edc4dc47de2f44e4eed770c0d69dcdd20b55b12e81c8c063eca4eb09c9889cc'],
-  'gentle/index.html': ['Stage 3 compact and landscape layout (inline stylesheet); Stage 4 D-S4-02 width guard, D-S4-03 Back resets a session', 'f75621d9b4746456e31f3b59c09b31e59a80ecb9fcb8c0ac9a348c81127d7897'],
+  '4-7-8/script.js': ['Live cue "Hold" → "Hold gently"; Back resets a session', 'ef55ff178a2855b0313d89ef0d58ce9152d1b71900b2b16ead71ee8555d7fea8'],
+  '4-7-8/style.css': ['Compact and landscape layout; "Skip the hold" tap area; width guard and short-frame minimum height', '6df8309597e22414e675607ba058baf9d41adc9227471959e8d7fddfe2324546'],
+  'belly/index.css': ['Compact and landscape layout', 'bfeec4fe0be1aef418a3d07e5510499fcabb266387e179b7d6330b6c3ed5c57a'],
+  'belly/index.html': ['Exercise title "Belly Bee Breathing"', 'd3e9775609fb263c1b718ea517a84688e52df3cb0c6c94c3dc40aaa2fbd3eafb'],
+  'belly/index.js': ['Idle title "Belly Bee Breathing"', '97a800099d47a9417d204f151206fd3590300db54a619f41d2c856a232a70e67'],
+  'box/style.css': ['Compact and landscape layout; width guard, Reset button fit', '44dd32bf50ac5cf259eb48e54f71346d568441d87ed715217b3d556d1d7e542a'],
+  'deep/script.js': ['Back resets a session', 'f7b87585339b9251481a047b31be9190c0e62a8472ea8a1102a81d5739265cca'],
+  'deep/style.css': ['Compact and landscape layout; minute and −/+ tap areas; compact steppers, width guard', '028e053b6bac8fc22687a6d2fe5e89ec9e83969f52bd36d34028ef9ca6963306'],
+  'lip/index.css': ['Compact and landscape layout', '55fc589c67b771ffc944c88d08469fe9fb2cb0f19a9aa3d34334d49c61e17c6c'],
+  'gentle/index.html': ['Compact and landscape layout (inline stylesheet); width guard, Back resets a session', 'b7dc6c0e22b95e3642f871cc00887bbc281f5c5139f309b0b4aee6382a5981f3'],
 });
 
 /*
- * Stage 4 corrective pass (approved D-S4-03): the one script change per file
+ * The one script change per file
  * that makes Back reset an active session (as Belly, Box and Pursed-Lip already
  * did) before the exercise's existing exit path. Each pair is [edited, verified].
  */
-const D_S4_03 = 'Stage 4 corrective pass (approved D-S4-03): during a session Back resets it, as the Reset button does; only Back from the idle screen leaves.';
+const BACK_COMMENT = 'During a session Back resets it, as the Reset button does; only Back from the idle screen leaves.';
 const BACK_EDITS = Object.freeze({
   '4-7-8/script.js': [
-    `back.onclick=e=>{\r\n e.preventDefault();\r\n // ${D_S4_03}\r\n if(state!=='ready'){reset();return}\r\n pause();\r\n`,
+    `back.onclick=e=>{\r\n e.preventDefault();\r\n // ${BACK_COMMENT}\r\n if(state!=='ready'){reset();return}\r\n pause();\r\n`,
     'back.onclick=e=>{\r\n pause();\r\n e.preventDefault();\r\n'],
   'deep/script.js': [
-    `$('back').onclick=()=>{\n // ${D_S4_03}\n if(started||done){clearSession();return}\n pause();\n`,
+    `$('back').onclick=()=>{\n // ${BACK_COMMENT}\n if(started||done){clearSession();return}\n pause();\n`,
     "$('back').onclick=()=>{\n pause();\n"],
   'gentle/index.html': [
-    `$('back').onclick=()=>{/* ${D_S4_03} */if(mode!=='idle'){$('reset').onclick();return}pause();`,
+    `$('back').onclick=()=>{/* ${BACK_COMMENT} */if(mode!=='idle'){$('reset').onclick();return}pause();`,
     "$('back').onclick=()=>{pause();"],
 });
 
 /*
- * Stage 4 final corrections (approved): the exercise heading matches the
+ * The exercise heading matches the
  * catalogue name. file → number of "Belly Breathing" → "Belly Bee Breathing"
  * replacements (page title, splash and heading; the idle-screen message).
  */
 const NAME_EDITS = Object.freeze({ 'belly/index.html': 3, 'belly/index.js': 1 });
 
 /*
- * The release edits only add CSS, change the one S3 cue string, or (Stage 4,
- * D-S4-03) add the Back guard above; no breathing logic, timing or markup
+ * The release edits only add CSS, change the one cue string, or add the Back
+ * guard above; no breathing logic, timing or markup
  * changes. Removing the added "Student App integration" blocks (and restoring
- * the S3 string and the Back handlers) must give back the verified source
+ * the cue string and the Back handlers) must give back the verified source
  * byte for byte.
  */
-test('release edits are added CSS blocks, the one S3 cue string, the D-S4-03 Back guard and the Belly Bee Breathing name: removing them restores the verified source', () => {
+test('release edits are added CSS blocks, the one cue string, the Back guard and the Belly Bee Breathing name: removing them restores the verified source', () => {
   const raw = (name) => readFileSync(new URL(name, dir), 'latin1');
   const digest = (text) => createHash('sha256').update(Buffer.from(text, 'latin1')).digest('hex');
   const marker = '/* Student App integration';
@@ -94,12 +93,12 @@ test('release edits are added CSS blocks, the one S3 cue string, the D-S4-03 Bac
     let original = text;
     if (BACK_EDITS[name]) {
       const [edited, verified] = BACK_EDITS[name];
-      assert.equal(original.split(edited).length, 2, `${name}: the D-S4-03 Back guard appears exactly once`);
+      assert.equal(original.split(edited).length, 2, `${name}: the Back guard appears exactly once`);
       original = original.replace(edited, verified);
     }
     if (NAME_EDITS[name]) {
       const [renamed, verified] = [Buffer.from('Belly Bee Breathing', 'utf8').toString('latin1'), 'Belly Breathing'];
-      assert.equal(original.split(renamed).length - 1, NAME_EDITS[name], `${name}: the approved name appears ${NAME_EDITS[name]} times`);
+      assert.equal(original.split(renamed).length - 1, NAME_EDITS[name], `${name}: the new name appears ${NAME_EDITS[name]} times`);
       original = original.replaceAll(renamed, verified);
     }
     if (name.endsWith('.css')) original = original.slice(0, original.indexOf(marker));
@@ -110,11 +109,11 @@ test('release edits are added CSS blocks, the one S3 cue string, the D-S4-03 Bac
   }
 });
 
-test('Stage 3: dedicated layouts replace the Stage 2 sticky controls in all six exercises', () => {
+test('dedicated layouts replace sticky controls in all six exercises', () => {
   const read = (name) => readFileSync(new URL(name, dir), 'utf8');
   for (const name of ['4-7-8/style.css', 'belly/index.css', 'box/style.css', 'deep/style.css', 'lip/index.css', 'gentle/index.html']) {
     const text = read(name);
-    assert.match(text, /Student App integration, Stage 3 \(approved Option C/, name);
+    assert.match(text, /Student App integration: dedicated compact and landscape layouts\./, name);
     assert.doesNotMatch(text, /position:sticky/, name);
     assert.match(text, /@media \(orientation:landscape\) and \(max-height:520px\)/, name);
   }
@@ -135,7 +134,7 @@ test('Breathing exercises row: six playable exercises, no Nadi Shodhana, Deep Br
   assert.equal(searchGames('nadi').length, 0);
 });
 
-test('S1: the gentle exercise is never advertised as the Wim Hof method', () => {
+test('the gentle exercise is never advertised as the Wim Hof method', () => {
   const gentle = cognitiveCategories.flatMap(({ games }) => games).find(({ name }) => name === 'Gentle Rhythm Breathing');
   assert.equal(gentle.description, 'Follow a gentle breathing rhythm with Frosty. Breathe comfortably and follow the on-screen guidance.');
   assert.equal(gentle.link, '#/student/cognitive/breathing/gentle');
@@ -147,7 +146,7 @@ test('S1: the gentle exercise is never advertised as the Wim Hof method', () => 
   for (const { url, route, path } of PRANAYAMA_EXERCISES) for (const value of [url.slice(url.indexOf('/src/')), route, path]) assert.doesNotMatch(value, /wim|hof|%20| /i);
 });
 
-test('D4: the safety reminder is the approved wording, word for word', () => {
+test('the safety reminder keeps its exact wording, word for word', () => {
   assert.equal(SAFETY_NOTICE, 'A gentle reminder: Breathe comfortably and follow the on-screen pace. Never force your breathing or extend a breathing pause beyond what feels comfortable. Stop the exercise and breathe normally if you feel dizzy, uncomfortable or short of breath. Tell a trusted adult if you continue to feel unwell.');
   const source = readFileSync(new URL('../src/features/games/pranayama-page.js', import.meta.url), 'utf8');
   assert.match(source, /notice\.remove\(\)/, 'the reminder is shown until the student dismisses it');
@@ -217,6 +216,12 @@ test('exit guard: the exercise\'s history.back() becomes the app\'s exit and nev
   assert.equal(win.history.length, 2);
 });
 
+test('leaving an exercise uses the Back shared with the other games', () => {
+  const source = readFileSync(new URL('../src/features/games/pranayama-page.js', import.meta.url), 'utf8');
+  assert.match(source, /createGameBack\(PRANAYAMA_EXERCISES\.map/);
+  assert.doesNotMatch(source, /cameFromApp|globalThis\.history\.back\(/);
+});
+
 test('exit guard: 4-7-8\'s Back link points at the app instead of games.php; button Backs are left alone', () => {
   const link = fakeExerciseWindow({ backTag: 'A' });
   guardExerciseWindow(link.win, { exit() {}, exitHref: 'http://app/frontend/index.html#/student/cognitive' });
@@ -226,7 +231,7 @@ test('exit guard: 4-7-8\'s Back link points at the app instead of games.php; but
   assert.equal(plain.back.href, '../../games.php');
 });
 
-test('B9: pressing the app\'s non-interactive chrome keeps focus in the exercise; buttons and links still take focus', () => {
+test('pressing the app\'s non-interactive chrome keeps focus in the exercise; buttons and links still take focus', () => {
   const press = (target, button = 0) => {
     const event = { button, target, prevented: false, preventDefault() { this.prevented = true; } };
     keepExerciseFocus(event);

@@ -457,8 +457,8 @@ body.cgfs .student-nav { opacity: 0; pointer-events: none; transition: opacity .
 
 /*
  * Short screens: the floating nav and the full back bar left an exercise only
- * ~250 px of height in phone landscape (Stage 2, B5), and ~430 px on small
- * portrait phones (Stage 3). On short landscape screens and short portrait
+ * ~250 px of height in phone landscape, and ~430 px on small
+ * portrait phones. On short landscape screens and short portrait
  * phones the exercise page uses the whole height; the Back pill stays, so the
  * way out is unchanged.
  */

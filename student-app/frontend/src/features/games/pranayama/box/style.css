@@ -112,7 +112,7 @@ dialog p,ol{text-align:left;font-weight:500}ol{padding-left:22px}dialog::backdro
  .touring main{width:46vw}
  .touring .actions{width:90%}
 }
-/* Student App integration, Stage 3 (approved Option C; replaces the Stage 2 B5 sticky controls): dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
+/* Student App integration: dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
 @media (orientation:portrait) and (max-height:635px){
 body:not(.touring) section{min-width:0;width:min(69vw,max(36svh,210px),max(120px,calc(100svh - 315px)))}
 }
@@ -121,7 +121,7 @@ body:not(.touring) main{gap:8px}
 body:not(.touring) h1{font-size:26px}
 body:not(.touring) section{width:min(69vw,max(120px,calc(100svh - 291px)))}
 }
-/* Stage 4 corrective pass (approved D-S4-02): this two-column short-landscape layout needs about 480 px of width; narrower short frames (400% browser zoom) keep the normal single-column layout, which reflows and scrolls vertically. */
+/* This two-column short-landscape layout needs about 480 px of width; narrower short frames (400% browser zoom) keep the normal single-column layout, which reflows and scrolls vertically. */
 @media (orientation:landscape) and (max-height:520px) and (min-width:480px){
 body:not(.touring) main{display:grid;grid-template-columns:auto minmax(250px,340px);grid-template-rows:1fr repeat(4,auto) 1fr;grid-template-areas:"art ." "art title" "art set" "art act" "art hint" "art .";justify-content:center;align-items:center;justify-items:center;column-gap:6%;row-gap:6px;height:calc(100svh - 50px);min-height:0;padding:0 4% max(10px,env(safe-area-inset-bottom))}
 body:not(.touring) main>div:first-child{grid-area:title}
@@ -129,7 +129,7 @@ body:not(.touring) section{grid-area:art;min-width:0;width:min(40vw,calc(100svh 
 body:not(.touring) #settings,body:not(.touring) #stats{grid-area:set;height:auto}
 body:not(.touring) .label,body:not(.touring) #round{margin-bottom:6px}
 body:not(.touring) .actions{grid-area:act}
-/* Stage 4 final corrections (approved D-S4-05): the actions row fills its grid column and Start leaves room for Reset (54 px) and the 10 px gap, so Reset is never clipped (it was 1 px past the frame at 250% zoom). Start keeps its 280 px width wherever the column allows it. */
+/* The actions row fills its grid column and Start leaves room for Reset (54 px) and the 10 px gap, so Reset is never clipped (it was 1 px past the frame at 250% zoom). Start keeps its 280 px width wherever the column allows it. */
 body:not(.touring) .actions{width:100%}
 body:not(.touring) #go{max-width:calc(100% - 64px)}
 body:not(.touring) #hint{grid-area:hint;margin-top:0}

@@ -93,10 +93,10 @@ body:has(#guide[open]){overflow:hidden}
 #dock{max-width:520px}
 @media(max-height:720px){main{gap:6px;padding-top:5px}#dock{padding:12px}#plan{margin:6px 0}.settings{margin-bottom:10px}#app{padding-block:10px}#start,#reset{height:48px}}
 
-/* Student App integration, Stage 3 (approved Option C; replaces the Stage 2 B5 sticky controls): dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
+/* Student App integration: dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
 #stage{width:clamp(96px,min(74vw,max(calc(100svh - 490px),min(165px,calc(100svh - 390px)))),460px)}
 #app.practice #stage{width:clamp(110px,min(85vw,max(calc(100svh - 360px),min(180px,calc(100svh - 300px)))),490px)}
-/* Stage 4 corrective pass (approved D-S4-02): the two-column short-landscape layout needs about 480 px of width; narrower short frames (400% browser zoom) keep the normal single-column layout, which reflows and scrolls vertically. */
+/* The two-column short-landscape layout needs about 480 px of width; narrower short frames (400% browser zoom) keep the normal single-column layout, which reflows and scrolls vertically. */
 @media (orientation:landscape) and (max-height:520px) and (min-width:480px){
 #app{height:100svh;min-height:0;padding:4px max(4%,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4%,env(safe-area-inset-left))}
 main{margin:0;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"prompt dock" "stage dock";gap:4px 4%;align-items:center;justify-items:center;padding-top:2px}
@@ -110,7 +110,7 @@ h1{font-size:24px}
 #plan{margin:2px auto 6px}
 .settings{margin-bottom:6px}
 label{margin-bottom:2px}
-/* Stage 4 corrective pass (approved D-S4-01): in the narrower landscape dock the Inhale and Exhale steppers use the compact sizes the narrow-screen layout already uses, so the + and - buttons never overlap. Buttons stay 40 px tall; the 44 px tap areas (B8) are unchanged. */
+/* In the narrower landscape dock the Inhale and Exhale steppers use the compact sizes the narrow-screen layout already uses, so the + and - buttons never overlap. Buttons stay 40 px tall; the 44 px tap areas are unchanged. */
 .settings{margin-inline:-6px}
 .adjust{gap:4px}
 .adjust button{min-width:38px}
@@ -119,5 +119,5 @@ label{margin-bottom:2px}
 @media (orientation:landscape) and (max-height:340px) and (min-width:480px){
 #dock{align-self:start}
 }
-/* Student App integration, B8 (approved D6): 44 px touch targets. An invisible ::after enlarges the tap area; the controls look exactly the same. */
+/* Student App integration: 44 px touch targets. An invisible ::after enlarges the tap area; the controls look exactly the same. */
 #choices button,.adjust button{position:relative}#choices button::after{content:"";position:absolute;inset:-2px 0 0}.adjust button::after{content:"";position:absolute;inset:-4px -4px 0}

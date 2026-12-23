@@ -68,7 +68,7 @@ article h2{margin-top:6px;font-size:22px}
 @media(max-width:500px){.reef{width:72vw}#sea{background-color:#006299}header{gap:7px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-height:620px){body{--size:min(30svh,60vw)}main{gap:6px;padding-bottom:8px}article p{font-size:14px;margin:8px 0}article{padding:14px}article h2{font-size:18px}#hint{margin-top:4px}}
-/* Student App integration, Stage 3 (approved Option C; replaces the Stage 2 B5 sticky controls): dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
+/* Student App integration: dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
 body{--size:min(39svh,75vw,360px,calc(100svh - 520px))}
 @media (max-height:720px){body{--size:min(34svh,63vw,calc(100svh - 400px))}}
 @media (max-height:620px){body{--size:max(96px,min(30svh,60vw,calc(100svh - 360px)))}}

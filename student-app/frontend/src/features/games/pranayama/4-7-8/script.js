@@ -146,7 +146,7 @@ const opening=setTimeout(showExercise,motion.checked?350:2200);
 enter.onclick=showExercise;
 back.onclick=e=>{
  e.preventDefault();
- // Stage 4 corrective pass (approved D-S4-03): during a session Back resets it, as the Reset button does; only Back from the idle screen leaves.
+ // During a session Back resets it, as the Reset button does; only Back from the idle screen leaves.
  if(state!=='ready'){reset();return}
  pause();
  if(history.length>1){history.back();return}

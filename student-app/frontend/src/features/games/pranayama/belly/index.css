@@ -79,7 +79,7 @@ dialog h2{margin:0 0 16px}dialog button{width:100%;margin-top:16px;min-height:50
 @keyframes hideEye{0%,65%{opacity:1}48%{opacity:0}}
 @keyframes wink{0%,65%{opacity:0}48%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.intro #wink{display:none}}
-/* Student App integration, Stage 3 (approved Option C; replaces the Stage 2 B5 sticky controls): dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
+/* Student App integration: dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
 main{min-height:0}
 @media (orientation:portrait) and (max-height:600px){
 header{height:56px}

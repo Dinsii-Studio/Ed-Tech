@@ -1,4 +1,4 @@
-# Pranayama exercises copied from the QA-verified standalone build (Phase 2).
+# Pranayama exercises copied from the verified standalone build.
 # Keep every file byte-for-byte as tested: no line-ending conversion on
 # checkout or commit (some files are CRLF, some LF, one mixed).
 *.html -text
