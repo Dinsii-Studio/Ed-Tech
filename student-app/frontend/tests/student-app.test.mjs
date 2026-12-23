@@ -149,9 +149,12 @@ test('cognitive search matches game names and categories', () => {
   assert.equal(searchGames('').length, 0);
   assert.ok(searchGames('memory').every(({ category, game }) => `${category.name} ${game.name} ${game.description}`.toLowerCase().includes('memory')));
   // The prototype marks every catalogue game as coming soon; Memory sequence, Adaptive Training, Addition, Mindfulness,
-  // Schulte Table and the six Pranayama breathing exercises are now playable.
+  // Schulte Table, the six Pranayama breathing exercises and the games on the shared page are now playable.
   const playable = new Set(['Memory sequence', 'Adaptive Training', 'Addition', 'Mindfulness', 'Schulte Table', 'Belly Bee Breathing', 'Box Breathing',
-    '4-7-8 Breathing', 'Deep Breathing', 'Pursed-Lip Breathing', 'Gentle Rhythm Breathing']);
+    '4-7-8 Breathing', 'Deep Breathing', 'Pursed-Lip Breathing', 'Gentle Rhythm Breathing',
+    'Nonogram', 'Pattern Rep', 'Sudoku', '2048', 'Tic Tac Toe', 'Chess', 'Tower of Hanoi', 'Sliding Puzzle', 'Arrow Swipe',
+    'Tower Blocks', 'Whack-a-Mole', 'Find matching emoji', 'Number sequence recall', 'I went to the market', 'Trivia quiz',
+    'Pair of cards', 'Alphabet pair matching', 'Coloured words']);
   assert.ok(cognitiveCategories.every(({ games }) => games.every((game) => game.status === (playable.has(game.name) ? 'playable' : 'coming-soon'))));
 });
 

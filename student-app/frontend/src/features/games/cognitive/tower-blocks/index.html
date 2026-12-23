@@ -1,0 +1,11 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Tower Blocks • DINSII</title>
+<link rel="stylesheet" href="style.css">
+<canvas id=world aria-label="Tower stacking game"></canvas>
+<main>
+<header><button id=back aria-label="Back to games" hidden></button><div class=badge><svg viewBox="0 0 32 32" fill="#ffc21f" stroke="#db8019" stroke-linejoin="round" stroke-width="2"><path d="M8 6H2Q2 17 12 17M24 6H30Q30 17 20 17" fill="none"/><path d="M14 18H18V25H23V29H9V25H14Z"/><path d="M7 3H25Q25 20 16 20T7 3Z"/><path fill="white" stroke="none" d="M16 5L18 9L22 9L19 12L20 16L16 14L12 16L13 12L10 9L14 9Z"/></svg><small>BEST</small><span id=best>0</span></div>
+<button id=stats aria-label="My stats"></button><button id=sound aria-label="Mute sound"></button><button id=pause aria-label="Pause" hidden></button></header>
+<section id=home><h1 style="margin:0"><svg id=logo viewBox="0 0 690 90" role="img" aria-label="Tower Blocks"></svg></h1>
+<footer><button class=primary id=start><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round" d="M6 4L20 12L6 20Z"/></svg> PLAY</button><br><button id=guide>How to play</button></footer></section>
+<section id=hud hidden><div id=score aria-live=polite>0</div><div id=feedback></div></section><div id=hint hidden><span>Tap or press Space to stack</span></div>
+</main><dialog id=panel aria-labelledby=title></dialog>
+<script src="script.js"></script></html>

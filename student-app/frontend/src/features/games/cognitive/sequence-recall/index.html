@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sequence Recall · DINSII</title>
+<link rel="stylesheet" href="style.css"><div id="savedStatus" role="status" aria-live="polite" aria-atomic="true"></div>
+<header><div class="brand"><b><i></i><i></i><i></i></b>DINSII</div><nav><button id="settings" aria-label="Game settings"></button><button id="pause" hidden aria-label="Pause"></button></nav></header>
+<main><section id="home">
+<div class="art" aria-hidden="true"><div class="pad"><b>7</b><b>1</b><b>8</b><b>4</b><b>2</b><b>5</b><b>9</b><b>3</b><b>6</b></div><svg viewBox="0 0 400 400"><path fill="#ffd249" stroke="#211c42" stroke-width="4" d="M45 20Q49 56 80 60Q49 64 45 100Q41 64 10 60Q41 56 45 20Z"/><path fill="#ff8369" stroke="#211c42" stroke-width="4" d="M355 310Q359 343 390 347Q359 351 355 384Q351 351 320 347Q351 343 355 310Z"/><path stroke="#211c42" stroke-width="6" d="M349 49l17-23m-5 39 25-9M49 333l-18 22m7-37-26 9"/></svg></div>
+<div class="copy"><h1>Sequence <em>Recall</em></h1><p>Remember the positions. Tap the tiles in order.</p>
+<button class="details" aria-label="Change round settings"></button>
+<button class="primary" id="start">Start game</button><button id="how">How to play</button></div></section>
+<section id="game" hidden><h2 id="prompt" aria-live="polite"></h2><div id="progress"><div id="fill"></div></div><div id="board"></div><p id="note"></p><div class="row" id="actions"><button id="menu">Home</button><button class="primary" id="next">Play again</button></div></section></main>
+<div id="intro"></div>
+<dialog id="config"><form novalidate method="dialog"><h2>Game settings</h2><button class="close" type="button" aria-label="Close">×</button>
+<label><span>Grid size<br><small>Rows × columns</small></span><select id="size"></select></label><label>Sequence<select id="mode"><option value="numbers">1 → 9</option><option value="rev-numbers">9 → 1</option><option value="letters">A → I</option><option value="rev-letters">I → A</option></select></label>
+<label>Tile style<select id="stylePick"><option value="classic">Vanilla</option><option value="rounded">Pebbles</option><option value="red-black">Peaches & cream</option><option value="dynamic-color">Rainbow</option></select></label><label>Look time (sec)<input id="seconds" type="number" min="1" max="60" required></label><div class="soundRow">Sound effects<button type="button" role="switch" aria-label="Sound effects" id="sound"></button></div><button type="submit" class="primary">Save settings</button></form></dialog>
+<dialog id="guide"><h2>How to play</h2><ol><li>Watch the grid and remember where each tile sits.</li><li>When the tiles turn over, tap the requested number or letter. Take your time.</li><li>Find every tile in order to win. A miss ends the round. Gold shows the tile you needed and coral shows your tap.</li></ol><p>Try a longer look time in settings while you learn.</p><button class="primary" id="tour">Start tour</button><button class="closeGuide">Got it</button></dialog>
+<dialog id="practice" aria-labelledby="lesson">
+<div class="lessonBody"><div class="lessonCopy"><small id="stage"></small><h2 id="lesson"></h2>
+<p id="tip" aria-live="polite"></p></div>
+<div id="demo"></div><div class="lessonButtons"><button class="primary" id="advance"></button><button id="leave">Exit tour</button></div></div>
+</dialog>
+<dialog id="rest"><h2>Game paused</h2><button class="primary" id="resume">Resume</button><button id="restart">New round</button><button id="quit">Home</button></dialog>
+<script src="script.js"></script></html>

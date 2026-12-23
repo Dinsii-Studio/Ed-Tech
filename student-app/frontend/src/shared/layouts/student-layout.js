@@ -10,6 +10,7 @@ import {
   XP_PER_LEVEL,
 } from '../state/student-store.js';
 import { button, el, openSheet, sfx, toast } from '../components/ui.js';
+import { COGNITIVE_GAMES } from '../../features/games/cognitive-games.js';
 import {
   COGNITIVE_VIEWS,
   getCognitiveView,
@@ -45,6 +46,8 @@ export const HEADER_MODES = Object.freeze({
   '/student/cognitive/breathing/deep': null,
   '/student/cognitive/breathing/lip': null,
   '/student/cognitive/breathing/gentle': null,
+  // The games on the shared game page (cognitive-game-page.js) likewise.
+  ...Object.fromEntries(COGNITIVE_GAMES.map(({ path }) => [path, null])),
 });
 
 export function headerModeFor(path) {

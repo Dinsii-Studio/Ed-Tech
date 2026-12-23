@@ -55,6 +55,25 @@ export const GAME_LINKS = Object.freeze({
   Addition: '#/student/cognitive/addition',
   Mindfulness: '#/student/cognitive/mindfulness',
   'Schulte Table': '#/student/cognitive/schulte-table',
+  // Games on the shared page (cognitive-games.js). Some cards keep the catalogue's own name for the game.
+  Nonogram: '#/student/cognitive/nonogram',
+  'Pattern Rep': '#/student/cognitive/pattern-rep',
+  Sudoku: '#/student/cognitive/sudoku',
+  2048: '#/student/cognitive/2048',
+  'Tic Tac Toe': '#/student/cognitive/tic-tac-toe',
+  Chess: '#/student/cognitive/chess',
+  'Tower of Hanoi': '#/student/cognitive/tower-of-hanoi',
+  'Sliding Puzzle': '#/student/cognitive/sliding-puzzle',
+  'Arrow Swipe': '#/student/cognitive/arrow-swipe',
+  'Tower Blocks': '#/student/cognitive/tower-blocks',
+  'Whack-a-Mole': '#/student/cognitive/whack-a-mole',
+  'Find matching emoji': '#/student/cognitive/emoji-match',
+  'Number sequence recall': '#/student/cognitive/sequence-recall',
+  'I went to the market': '#/student/cognitive/shopping-spree',
+  'Trivia quiz': '#/student/cognitive/trivia-quiz',
+  'Pair of cards': '#/student/cognitive/pair-of-cards',
+  'Alphabet pair matching': '#/student/cognitive/alphabet-match',
+  'Coloured words': '#/student/cognitive/coloured-words',
   // Pranayama breathing exercises (pranayama-page.js).
   'Belly Bee Breathing': '#/student/cognitive/breathing/belly',
   'Box Breathing': '#/student/cognitive/breathing/box',
@@ -100,9 +119,25 @@ const RETIRED_GAMES = Object.freeze({
   'Breathing exercises': Object.freeze(['Nadi Shodhana', 'Wim Hof Method']),
 });
 
+/**
+ * Prototype wording that does not match the playable game, by prototype card
+ * name. Kept apart from the verbatim prototype data above.
+ */
+const CARD_CORRECTIONS = Object.freeze({
+  'Wake a Mole': Object.freeze({ name: 'Whack-a-Mole' }),
+  'Alphabet pair matching': Object.freeze({ description: 'Flip the cards and match the pairs of letters.' }),
+  'Number sequence recall': Object.freeze({ description: 'Remember where the numbers are, then tap them in order.' }),
+  'I went to the market': Object.freeze({ description: 'Remember the shopping list, then find everything on it.' }),
+});
+
+function corrected([name, art, color, description]) {
+  const fix = CARD_CORRECTIONS[name];
+  return [fix?.name ?? name, art, color, fix?.description ?? description];
+}
+
 function withIntegratedGames(category) {
   const retired = RETIRED_GAMES[category.n] ?? [];
-  const games = category.g.filter(([name]) => !retired.includes(name));
+  const games = category.g.filter(([name]) => !retired.includes(name)).map(corrected);
   for (const { after, game } of INTEGRATED_GAMES[category.n] ?? []) {
     const at = games.findIndex(([name]) => name === after);
     games.splice(after === null ? 0 : at < 0 ? games.length : at + 1, 0, game);

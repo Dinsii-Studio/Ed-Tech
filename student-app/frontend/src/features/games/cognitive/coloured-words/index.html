@@ -1,0 +1,127 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Coloured Words • DINSII</title>
+<link rel="stylesheet" href="style.css">
+<div class="art" aria-hidden="true">
+<svg style="top:21%;left:13%" viewBox="0 0 100 110"><path fill="#ffcf3c" d="M49 5 14 61 44 57 32 104 87 36 55 40 74 5Z"/></svg>
+<svg style="top:17%;right:12%" viewBox="0 0 115 100"><path stroke="#25243a" stroke-width="17" d="M10 73C45 82 87 12 55 15S40 104 105 42"/><path stroke="#af94ff" stroke-width="10" d="M10 73C45 82 87 12 55 15S40 104 105 42"/></svg>
+<svg style="bottom:13%;left:9%" viewBox="0 0 110 95"><path stroke-width="16" d="M10 40Q25 14 34 49T59 58 84 62 101 74"/><path stroke="#55c8ff" stroke-width="9" d="M10 40Q25 14 34 49T59 58 84 62 101 74"/></svg>
+<svg style="bottom:14%;right:11%" viewBox="0 0 105 108"><path fill="#ff866d" d="M60 4Q52 44 99 60 54 54 37 103 44 55 5 44 45 48 60 4Z"/><path fill="#ffcf3c" d="m88 6 4 11 10 5-11 3-6 11-2-12-11-5 12-3Z"/></svg>
+</div>
+<header inert><a hidden href="../../games.php" aria-label="Back to games" style="color:inherit" id="back"><svg viewBox="0 0 24 24"><path d="M20 12H4m8-8-8 8 8 8"/></svg></a><div class="brand"><svg viewBox="0 0 40 40"><path fill="#ff7867" d="M3 31 11 6h10l-8 25Z"/><path fill="#ffdb45" d="M13 34 21 9h10l-8 25Z"/><path fill="#6ea8ff" d="M24 34 30 15h8l-6 19Z"/></svg>DINSII</div>
+<button class="help" aria-label="How to play" id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2.3Q12 12 12 14M12 17h.01"/></svg><span>How to play</span></button>
+<button class="square" id="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M3 6h8m5 0h5M3 12h3m5 0h10M3 18h10m5 0h3"/><circle cx="13.5" cy="6" r="2.5"/><circle cx="8.5" cy="12" r="2.5"/><circle cx="15.5" cy="18" r="2.5"/></svg></button></header>
+<main inert>
+<h1>Coloured <u>Words<svg viewBox="0 0 200 18" preserveAspectRatio="none"><path d="M4 13Q87 0 196 8"/></svg></u></h1>
+<p>Pick the <strong>ink colour.</strong> Ignore the word.</p>
+<div class="row"><span id="round"></span><div class="track"></div><span class="score"><svg viewBox="0 0 26 26"><path d="m13 2 3.7 7 7.8 1.2-5.7 5.7 1.4 8L13 20l-7.2 3.9 1.4-8-5.7-5.7L9.3 9Z"/></svg>Score <span id="score">0</span></span></div>
+<div class="board"><svg class="rays" viewBox="0 0 50 64"><path stroke-width="5" d="m16 6 17 14M4 34l22-1M15 58l17-12"/></svg><div id="word"></div><div id="feedback" role="status"></div></div>
+<div id="choices"></div></main>
+<dialog aria-labelledby="title"></dialog><div id="intro" role="status">
+<svg class="fan" aria-hidden="true" viewBox="0 0 280 195" stroke-width="4">
+<g transform="rotate(-32 140 145)"><rect x="86" y="25" width="108" height="143" rx="20" fill="#ff786f"/><path d="M100 60V47Q100 39 109 39H123" stroke="#fff" opacity=".6"/></g>
+<g transform="rotate(32 140 145)"><rect x="86" y="25" width="108" height="143" rx="20" fill="#60bfff"/><path d="M157 39H170Q180 39 180 49V58" stroke="#fff" opacity=".6"/></g>
+<rect x="85" y="20" width="110" height="153" rx="21" fill="#202137"/>
+<rect x="85" y="15" width="110" height="153" rx="21" fill="#ffda50"/>
+<path d="M98 51V39Q98 28 110 28H129" stroke="white" opacity=".75"/>
+<path d="M118 76v12m44-12v12" stroke-width="10"/>
+<path d="M121 108Q140 135 159 108" stroke-width="6"/>
+<path d="M103 99h10m54 0h10" stroke="#ff8665" stroke-width="7"/>
+<path fill="#a780ff" d="M31 16Q31 38 10 39Q31 39 31 61Q32 39 52 39Q31 38 31 16Z"/>
+<path fill="#ffbc4c" d="M252 109Q252 134 231 135Q252 135 252 158Q253 135 274 135Q252 134 252 109Z"/>
+<path d="m226 26 6-12m8 23 15-9" stroke-width="6"/>
+</svg>
+<div class="name">Coloured <span>Words</span></div><div></div></div>
+<script src="script.js"></script></html>
+<!-- Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded, 
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+ -->

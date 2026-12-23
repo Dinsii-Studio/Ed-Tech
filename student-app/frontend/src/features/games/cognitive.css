@@ -430,6 +430,29 @@ body.cgfs .student-nav { opacity: 0; pointer-events: none; transition: opacity .
   .st-page .ms-title { font-size: 1rem; }
 }
 
+/* ---------- Shared page for the standalone games (cognitive-game-page.js) ----------
+ * Reuses the Memory Sequence frame (.ms-page, .ms-bar, .ms-stage, .ms-frame).
+ * The games inside the iframe are the unchanged approved builds; only the
+ * frame around them is styled here. The tag's text colour is the category's.
+ */
+.cx-tag { background: #f3f4f6; background: color-mix(in srgb, currentColor 12%, #fff); }
+.cx-loading--on-dark { color: #fff; }
+
+/* 44 px touch target for the Back pill, without changing its look. */
+.cx-page .ms-back { position: relative; }
+.cx-page .ms-back::after { content: ""; position: absolute; inset: -4px 0; }
+
+/* Short screens: hide the bottom nav while a game is open, as for Schulte Table above. */
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-height: 680px) and (max-width: 500px) {
+  .app-shell--game:has(.cx-page) .student-nav { display: none; }
+  .ms-page.cx-page {
+    bottom: 0;
+    gap: 4px;
+    padding: calc(4px + env(safe-area-inset-top, 0px)) 0 calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .cx-page .ms-title { font-size: 1rem; }
+}
+
 /* ---------- Pranayama breathing exercises (playable game routes, pranayama-page.js) ----------
  * Reuses the Memory Sequence frame (.ms-page, .ms-bar, .ms-stage, .ms-frame).
  * The exercises inside the iframe are the verified standalone builds; only the
