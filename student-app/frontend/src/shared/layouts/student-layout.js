@@ -37,6 +37,13 @@ export const HEADER_MODES = Object.freeze({
   '/student/cognitive/adaptive-training': null,
   '/student/cognitive/addition': null,
   '/student/cognitive/mindfulness': null,
+  // The six Pranayama breathing exercises (pranayama-page.js) likewise.
+  '/student/cognitive/breathing/belly': null,
+  '/student/cognitive/breathing/box': null,
+  '/student/cognitive/breathing/4-7-8': null,
+  '/student/cognitive/breathing/deep': null,
+  '/student/cognitive/breathing/lip': null,
+  '/student/cognitive/breathing/gentle': null,
 });
 
 export function headerModeFor(path) {

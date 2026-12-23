@@ -24,7 +24,7 @@ const CGART={
  mole:cgSvg('<ellipse cx="32" cy="50" rx="26" ry="9" fill="#78350f"/><path d="M14 50c0-20 8-30 18-30s18 10 18 30z" fill="#a16207"/><circle cx="25" cy="38" r="3" fill="#111"/><circle cx="39" cy="38" r="3" fill="#111"/><ellipse cx="32" cy="45" rx="5" ry="3.5" fill="#fda4af"/><rect x="44" y="6" width="9" height="26" rx="4" fill="#3b82f6" transform="rotate(25 48 18)"/>')};
 const CGC=[
  {n:'Mindfulness',e:'🧘',a:'#ffb84a',b:'#ff8a3d',s:'#c2410c',g:[['Meditation','🧘','#8b7cf6','A calm guided sit to relax your mind.'],['Frequency','🎶','#ffd23f','Tune in to soothing sounds and tones.'],['Fluid','🌊','#38bdf8','Swirl colourful liquids and breathe slowly.'],['Drums','🥁','#ef4444','Tap a gentle rhythm to stay present.'],['Space','🚀','#6366f1','Float through a peaceful starry sky.']]},
- {n:'Breathing exercises',e:'🌬️',a:'#b58bff',b:'#8b5cf6',s:'#5b21b6',g:[['Belly Breathing','🫁','#fb7185','Breathe deep into your tummy.'],['Box Breathing','🟦','#38bdf8','In, hold, out, hold. All for 4 counts.'],['4-7-8 Breathing','🌬️','#34d399','A relaxing pattern to calm down fast.'],['Nadi Shodhana','👃','#f59e0b','Alternate nostril breathing, step by step.'],['Pursed-Lip Breathing','😗','#a78bfa','Slow breaths through gently pursed lips.'],['Wim Hof Method','🧊','#7dd3fc','Power breaths followed by a calm breath hold.']]},
+ {n:'Breathing exercises',e:'🌬️',a:'#b58bff',b:'#8b5cf6',s:'#5b21b6',g:[['Belly Bee Breathing','🫁','#fb7185','Breathe deep into your tummy.'],['Box Breathing','🟦','#38bdf8','In, hold, out, hold. All for 4 counts.'],['4-7-8 Breathing','🌬️','#34d399','A relaxing pattern to calm down fast.'],['Nadi Shodhana','👃','#f59e0b','Alternate nostril breathing, step by step.'],['Pursed-Lip Breathing','😗','#a78bfa','Slow breaths through gently pursed lips.'],['Wim Hof Method','🧊','#7dd3fc','Power breaths followed by a calm breath hold.']]},
  {n:'Attention',e:'🎯',a:'#ff7aa8',b:'#ff4f7b',s:'#be123c',g:[['Schulte Table','schulte','#f472b6','Find the numbers in order, as fast as you can.'],['Wake a Mole','mole','#facc15','Tap the moles before they hide.'],['Arrow Swipe','arrow','#fda4af','Swipe the way the arrow points.'],['Simon says','simon','#22c55e','Watch the colours and repeat them.'],['Simon voices','simon','#ef4444','Listen to the sounds and repeat them.'],['Pattern Rep','patrep','#fde68a','Remember the pattern and copy it exactly.'],['Nonogram','nono','#e0f2fe','Use the number clues to colour the hidden picture.']]},
  {n:'Reasoning',e:'🤔',a:'#2dd4bf',b:'#14b8a6',s:'#0f766e',g:[['Sudoku','sudoku','#fff','Fill the grid so no number repeats.'],['Tower of Hanoi','hanoi','#fde68a','Move the tower one disc at a time.'],['Chess','♟️','#93c5fd','Think ahead and checkmate the king.'],['2048','g2048','#fed7aa','Slide and merge tiles to reach 2048.'],['Tic Tac Toe','tictac','#e9d5ff','Get three in a row before your rival.'],["Rubik's Cube",'rubik','#bfdbfe','Twist the cube until every side matches.']]},
  {n:'Memory',e:'🧠',a:'#86e07a',b:'#4cc95f',s:'#15803d',g:[['Pair of cards','🃏','#fde68a','Flip cards and find the matching pairs.'],['Memory sequence','🔢','#bfdbfe','Remember longer and longer sequences.'],['Simon says','simon','#22c55e','Watch the colours and repeat them.'],['Simon voices','simon','#ef4444','Listen to the sounds and repeat them.'],['Dual N-back','🧩','#fbcfe8','A classic brain-boosting memory challenge.'],['Number sequence recall','🔢','#bfdbfe','See a number sequence, then type it from memory.'],['Memorize pictures','🖼️','#fde68a','Study the picture, then spot what changed.'],['Find matching emoji','😀','#fef08a','Spot the matching emoji faster than ever.'],['I went to the market','🛒','#fecaca','Remember a growing shopping list.'],['Trivia quiz','🏆','#ddd6fe','Quick questions on lots of topics.'],['Alphabet pair matching','🔤','#bbf7d0','Match the capital and small letters.'],['Pattern Rep','patrep','#fde68a','Remember the pattern and copy it exactly.'],['Nonogram','nono','#e0f2fe','Use the number clues to colour the hidden picture.']]},
@@ -54,6 +54,13 @@ export const GAME_LINKS = Object.freeze({
   'Adaptive Training': '#/student/cognitive/adaptive-training',
   Addition: '#/student/cognitive/addition',
   Mindfulness: '#/student/cognitive/mindfulness',
+  // Pranayama breathing exercises (pranayama-page.js).
+  'Belly Bee Breathing': '#/student/cognitive/breathing/belly',
+  'Box Breathing': '#/student/cognitive/breathing/box',
+  '4-7-8 Breathing': '#/student/cognitive/breathing/4-7-8',
+  'Deep Breathing': '#/student/cognitive/breathing/deep',
+  'Pursed-Lip Breathing': '#/student/cognitive/breathing/lip',
+  'Gentle Rhythm Breathing': '#/student/cognitive/breathing/gentle',
 });
 
 /**
@@ -69,14 +76,27 @@ const INTEGRATED_GAMES = Object.freeze({
   Memory: Object.freeze([
     { after: 'Memory sequence', game: ['Adaptive Training', 'adaptive', '#d6f1ff', 'Spot the squares and sounds that repeat. The game grows with you!'] },
   ]),
+  /*
+   * Deep Breathing takes Nadi Shodhana's place. Gentle Rhythm Breathing takes
+   * the retired "Wim Hof Method" card's place: the exercise is gentle
+   * breathing, not the Wim Hof method.
+   */
+  'Breathing exercises': Object.freeze([
+    { after: '4-7-8 Breathing', game: ['Deep Breathing', '🍃', '#86efac', 'Slow breaths in and out with Lumi, at your own pace.'] },
+    { after: 'Pursed-Lip Breathing', game: ['Gentle Rhythm Breathing', '🧊', '#7dd3fc', 'Follow a gentle breathing rhythm with Frosty. Breathe comfortably and follow the on-screen guidance.'] },
+  ]),
 });
 
 /**
  * Prototype cards removed from the student-facing catalogue, by category.
  * Dual N-back: Adaptive Training (above) is the playable N-back game.
+ * Nadi Shodhana: no exercise exists, so the card is removed.
+ * Wim Hof Method: replaced by Gentle Rhythm Breathing (above); the prototype
+ * name and its "breath hold" description do not describe the exercise.
  */
 const RETIRED_GAMES = Object.freeze({
   Memory: Object.freeze(['Dual N-back']),
+  'Breathing exercises': Object.freeze(['Nadi Shodhana', 'Wim Hof Method']),
 });
 
 function withIntegratedGames(category) {

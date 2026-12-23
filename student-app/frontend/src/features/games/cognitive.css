@@ -404,3 +404,77 @@ body.cgfs .student-nav { opacity: 0; pointer-events: none; transition: opacity .
 .mf-tag { color: #c2410c; background: #ffedd5; }
 .mf-stage { background: #10172e; }
 .mf-loading { color: #fff; }
+
+/* ---------- Pranayama breathing exercises (playable game routes, pranayama-page.js) ----------
+ * Reuses the Memory Sequence frame (.ms-page, .ms-bar, .ms-stage, .ms-frame).
+ * The exercises inside the iframe are the verified standalone builds; only the
+ * frame around them and the safety reminder shown before each one are styled
+ * here. The tag uses the Breathing exercises category colours.
+ */
+.pf-tag { color: #5b21b6; background: #ede9fe; }
+.pf-stage { background: #f5f3ff; }
+
+.pf-notice {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: 16px;
+  background: rgba(245, 243, 255, 0.97);
+}
+
+.pf-notice__card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 520px);
+  padding: 22px 20px;
+  border: 1px solid #ddd6fe;
+  border-radius: var(--radius);
+  background: #fff;
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.pf-notice__icon { font-size: 40px; line-height: 1; }
+
+.pf-notice__text {
+  margin: 0;
+  color: var(--ink);
+  font: 600 1rem/1.55 var(--font-body, inherit);
+}
+
+.pf-notice__text strong { display: block; margin-bottom: 4px; color: #5b21b6; font: 800 1.1rem/1.3 var(--font-head); }
+
+.pf-notice__ok { min-width: 140px; min-height: 44px; justify-content: center; }
+
+/* 44 px touch target for the Back pill on exercise pages, without changing its look. */
+.pf-page .ms-back { position: relative; }
+.pf-page .ms-back::after { content: ""; position: absolute; inset: -4px 0; }
+
+/*
+ * Short screens: the floating nav and the full back bar left an exercise only
+ * ~250 px of height in phone landscape, and ~430 px on small
+ * portrait phones. On short landscape screens and short portrait
+ * phones the exercise page uses the whole height; the Back pill stays, so the
+ * way out is unchanged.
+ */
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-height: 680px) and (max-width: 500px) {
+  .app-shell--game:has(.pf-page) .student-nav { display: none; }
+  .ms-page.pf-page {
+    bottom: 0;
+    gap: 4px;
+    padding: calc(4px + env(safe-area-inset-top, 0px)) 0 calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .pf-page .ms-title { font-size: 1rem; }
+}
+
+@media (max-height: 460px) {
+  .pf-notice { place-items: start center; padding: 8px; }
+  .pf-notice__card { gap: 8px; padding: 12px 16px; }
+  .pf-notice__icon { display: none; }
+  .pf-notice__text { font-size: 0.92rem; line-height: 1.45; }
+}

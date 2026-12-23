@@ -1,0 +1,100 @@
+*{box-sizing:border-box}
+body{margin:0;background:#121638;color:white;font:500 17px "Segoe UI",system-ui,sans-serif;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+button{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid #ffffff38;background:#ffffff12;color:inherit;border-radius:40px;font-family:inherit;font-size:16px;font-weight:650;cursor:pointer;min-height:44px;padding:0 20px;transition:.18s}
+button:hover{background-color:#ffffff29}button:active{transform:scale(.97)}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header{display:flex;align-items:center;gap:16px;padding:0 5%;height:clamp(64px,10svh,92px)}
+header strong{letter-spacing:3px;font-weight:850;font-size:18px}
+header div{margin-left:auto;display:flex;gap:10px}
+header button{width:44px;padding:0}
+[hidden],#waves,#closed,[aria-pressed=true] #mute,.calm #eyes{display:none}
+[aria-pressed=true] #waves,.calm #closed{display:inline}
+main{height:calc(100svh - clamp(64px,10svh,92px));min-height:510px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1vh 12px max(4vh,env(safe-area-inset-bottom));gap:1vh;animation:enter .8s ease-out}
+h1{font-size:clamp(32px,min(9vw,6vh),60px);line-height:1.15;letter-spacing:-.04em;margin:0;font-weight:800}
+p{margin:10px 0 0;color:#e1e6ff;line-height:1.45}
+.stage{width:min(94vw,54vh,510px);min-height:0;flex:1;max-height:510px;display:grid;place-items:center;grid-template-rows:100%}
+.stage svg{height:100%;width:100%;overflow:visible}
+#pip{transform-origin:200px 200px;animation:float 4s ease-in-out infinite}
+#eyes{transform-origin:200px 175px;animation:blink 5s infinite}
+#belly{transform-origin:200px 237px}
+.twinkle{animation:shine 2.6s ease-in-out infinite alternate}
+footer{width:min(100%,380px);flex:none}
+.choices{display:flex;border-radius:40px;padding:4px;background:#0e133bc9;border:1px solid #ffffff36}
+.choices button{flex:1;padding:0;border:none;background:none;font-size:15px}
+.choices [aria-pressed=true]{color:#171a40;background:#fff}
+#rhythm{font-size:14px;border:none;background:none;color:#eceeff;margin:3px 0 8px;text-shadow:0 1px 5px #101339}
+#rhythm svg{width:18px}
+.actions{display:flex;gap:12px}
+#primary,form button{background:linear-gradient(#ffe799,#ffc856);color:#261e3e;box-shadow:0 4px #d99238,0 8px 32px #ffbd522b;font-size:19px;min-height:60px;font-weight:750;flex:1;border:none}
+#primary:hover,form button:hover{filter:brightness(1.07)}
+#stop{background:#181e49}
+#status{height:107px}#seconds{font-size:36px}#count{margin:4px}
+dialog{background:#1b214c;color:white;border:1px solid #ffffff40;border-radius:28px;width:min(92%,400px);padding:26px;text-align:left;font-size:16px}
+dialog::backdrop{background:#070922ab;backdrop-filter:blur(7px)}
+dialog h2{margin:0 0 16px}dialog button{width:100%;margin-top:16px;min-height:50px}
+@keyframes enter{from{opacity:0;transform:translateY(14px)}}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes blink{47%,53%{transform:scaleY(1)}50%{transform:scaleY(.06)}}
+@keyframes shine{from{opacity:.4}to{opacity:1}}
+@media(max-width:500px){p{font-size:15px}.choices button{font-size:14px}header{gap:10px}header strong{font-size:15px}}
+@media(max-height:650px){main{padding-bottom:16px}#primary{min-height:50px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.expression,#wink{display:none}
+[data-face=hello] .grin,[data-face=done] .grin,[data-face=done] .happy,
+[data-face=ready] .smile,[data-face=paused] .smile,[data-face=in] .smile,
+[data-face=in] .relaxed,[data-face=out] .relaxed,[data-face=out] .blow,
+[data-face=out] .air,[data-face=hold] .hold{display:inline}
+:is([data-face=in],[data-face=out],[data-face=done]) #eyes{display:none}
+#head,#brows,#cheeks{transition:transform .48s;transform-origin:200px 180px}
+[data-face=in] #head{transform:translateY(-7px)}
+[data-face=out] #head{transform:translateY(3px)}
+[data-face=hold] #head{transform:scale(1.055,1)}
+[data-face=hold] #cheeks{transform:scale(1.08,1.45)}
+[data-face=hold] #brows{transform:translateY(-7px)}
+[data-face=done] #head{transform:rotate(7deg)}
+.flap{transform-origin:152px 223px;animation:flutter .38s ease-in-out infinite alternate}
+[data-face=hold] .flap{animation-play-state:paused}
+.air{animation:puff 1.5s ease-out infinite;transform-origin:211px 208px}
+@keyframes flutter{from{transform:rotate(-8deg)}to{transform:rotate(11deg) scaleY(.85)}}
+@keyframes puff{0%{opacity:0;transform:scale(.45)}30%{opacity:.9}100%{opacity:0;transform:translate(22px,10px) scale(1.2)}}
+#splash{display:none}
+.intro{overflow:hidden}
+.intro header,.intro footer,.intro section{visibility:hidden}
+.intro main{animation:none}.intro .stage{z-index:2}
+.intro .stage{position:fixed;inset:0;margin:auto;width:min(86vw,49svh,435px);height:min(86vw,49svh,435px);transform:translateY(-7svh);animation:arrive .85s cubic-bezier(.2,.8,.3,1.2)}
+.intro #head{transform:rotate(-6deg)}
+.intro #rightEye{animation:hideEye 2s steps(1)}
+.intro #wink{display:inline;opacity:0;animation:wink 2s steps(1)}
+.intro #splash{display:block;position:fixed;inset:0;z-index:1;background:linear-gradient(transparent 50%,#111335d9);pointer-events:none}
+#splash strong,#splash div{position:absolute;left:0;width:100%}
+#splash strong{top:10svh;letter-spacing:.25em;color:#ffe28c;font-size:18px}
+#splash div{top:68svh;font-size:clamp(24px,min(9vw,6svh),55px);font-weight:800;letter-spacing:-.045em;animation:enter .55s .18s both}
+#splash small{display:block;color:#ffe6a1;font-size:clamp(16px,3svh,24px);letter-spacing:0;margin:5px}
+#splash i{display:block;width:135px;background:#ffffff36;height:4px;border-radius:5px;overflow:hidden;margin:3svh auto}
+#splash i:before{content:"";display:block;background:#ffda74;height:100%;transform-origin:left;animation:load 1.75s linear both}
+@keyframes load{from{transform:scaleX(0)}}
+@keyframes arrive{from{opacity:0;transform:translate(-36vw,8vh) rotate(-22deg) scale(.35)}}
+@keyframes hideEye{0%,65%{opacity:1}48%{opacity:0}}
+@keyframes wink{0%,65%{opacity:0}48%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.intro #wink{display:none}}
+/* Student App integration: dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
+main{min-height:0}
+@media (orientation:portrait) and (max-height:600px){
+header{height:56px}
+main{height:calc(100svh - 56px)}
+h1{font-size:28px}
+#hint{margin-top:4px}
+#rhythm{margin:0 0 4px}
+}
+@media (orientation:landscape) and (max-height:520px){
+header{height:52px}
+main{height:calc(100svh - 52px);display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"section footer" "stage footer";column-gap:4%;row-gap:4px;align-items:center;justify-items:center;padding:0 max(4%,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(4%,env(safe-area-inset-left))}
+main>section{grid-area:section}
+.stage{grid-area:stage;width:100%;height:100%;max-height:none}
+footer{grid-area:footer;width:100%;max-width:380px}
+h1{font-size:26px}
+#hint{margin-top:2px;font-size:15px}
+#rhythm{margin:0 0 4px}
+}

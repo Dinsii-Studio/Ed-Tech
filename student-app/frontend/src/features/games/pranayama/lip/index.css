@@ -1,0 +1,87 @@
+*{box-sizing:border-box}
+body{margin:0;background:#053058;color:white;font:600 16px/1.4 "Segoe UI",system-ui,sans-serif;text-align:center;--size:min(39svh,75vw,360px)}
+#sea,#sea:before,#sea:after{position:fixed;inset:0;pointer-events:none;z-index:-2}
+#sea{background:radial-gradient(ellipse 85% 70% at 50% -14%,#8fffe9,#10b5c7 38%,transparent 82%),linear-gradient(#098db8,#036096 47%,#02234d 96%)}
+#sea:before{content:"";background:repeating-conic-gradient(from 145deg at 54% -18%,#bfffff21 0deg,transparent 7deg,transparent 15deg,#afffff16 19deg,transparent 21deg);mask-image:linear-gradient(black,transparent 75%)}
+#sea:after{content:"";background:radial-gradient(ellipse at center,transparent 45%,#0018424d)}
+.reef{position:absolute;bottom:-1px;width:min(50vw,76vh);height:auto;left:0}
+.right{left:auto;right:0;transform:scaleX(-1) scaleY(.83);transform-origin:bottom}
+.bubble{position:absolute;border-radius:50%;background:radial-gradient(circle at 28% 24%,#fff 3%,transparent 14%),radial-gradient(transparent 47%,#a2ffff66 74%);border:1px solid #caffff88;animation:float 8s ease-in-out infinite alternate}
+@keyframes float{to{translate:5px -35px}}
+header,header strong,#actions,#choices,#rhythm,#progress div,article div{display:flex;align-items:center;gap:10px}
+header{padding:clamp(12px,3vh,32px) 5%;max-width:1440px;margin:auto}
+strong{letter-spacing:3px;font-size:19px;font-weight:900;margin-right:auto;padding-left:5px}
+button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:30px;background:#03385c61;color:white;min-height:44px;padding:0 18px;transition:filter .2s,transform .2s}
+button:hover{filter:brightness(1.1);transform:translateY(-2px)}
+button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid #ffb834;outline-offset:3px}
+header button{width:44px;padding:0;display:grid;place-items:center;border:1px solid #ffffff54;font-size:22px}
+header svg{width:23px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+main{margin:auto;width:min(92%,490px);padding:0 0 24px;display:flex;align-items:center;flex-direction:column;gap:clamp(10px,2vh,22px);text-shadow:0 2px 10px #00487555}
+h1,h2,p{margin:0}
+h1,h2{font-size:clamp(24px,4.4vh,40px);letter-spacing:-.04em;line-height:1.15;font-weight:800}
+h1{font-size:min(7.9vw,4.8vh,42px)}
+#rhythm{font-size:15px;gap:8px;background:#00426b70;padding:7px 18px;border-radius:40px}
+#rhythm span{color:#99ffed;font-size:18px}
+i{width:4px;height:4px;border-radius:50%;background:#fff9;margin:0 6px}
+#stage{position:relative;width:var(--size);height:var(--size);background:radial-gradient(#55fffba6,transparent 70%)}
+#stage svg{width:100%;overflow:visible}
+#puff,#bob,.eyes,.flap{transform-origin:center;transform-box:fill-box}
+#bob{animation:bob 3s ease-in-out infinite alternate;filter:drop-shadow(0 10px 7px #00386655)}
+@keyframes bob{from{translate:0 -4px}to{translate:0 5px}}
+.eyes{animation:blink 4s infinite}
+@keyframes blink{47%,53%{scale:1}50%{scale:1 .08}}
+.flap{animation:wave 1.3s ease-in-out infinite alternate}
+@keyframes wave{to{rotate:16deg}}
+#lips,#stream,.out #smile{display:none}
+.out #lips,.out #stream{display:block}
+#stream .bubble{left:49%;top:57%;width:17px;height:17px;animation:blow 2s linear infinite;opacity:0}
+@keyframes blow{0%{opacity:0;scale:.3}20%{opacity:1}65%{translate:33% -540%;opacity:.9}100%{translate:120% -930%;scale:1.5;opacity:0}}
+#hint{margin-top:7px;min-height:2.8em;color:#dbfaff;font-weight:500;font-size:clamp(14px,2vh,18px)}
+section{width:min(100%,400px);padding:14px;background:#00315880;border:1px solid #d7ffff47;border-radius:32px;backdrop-filter:blur(16px);box-shadow:0 15px 30px #00193436}
+#choices,#progress{margin-bottom:12px}
+#choices{background:#001c444f;border-radius:30px;gap:0;padding:4px}
+#choices button{flex:1;background:transparent;padding:0;font-size:15px}
+#choices [aria-pressed=true],#sound[aria-pressed=true]{color:#055071;background:#eaffff}
+#mainBtn,#tour,#next{background:linear-gradient(#90ffe7,#43ebce);color:#003e54;box-shadow:0 4px #14abac;flex:1;font-size:18px;height:54px}
+#mainBtn span{margin-right:6px;font-size:15px}
+#stop,#prev,.close{background:#ffffff22}
+#stop{height:54px}
+#progress{padding:4px 9px}
+#progress div{justify-content:space-between}
+progress{width:100%;height:10px;accent-color:#69ffe3}
+[hidden]{display:none!important}
+dialog,article{background:#06355a;color:white;width:min(92vw,380px);border:1px solid #ffffff40;padding:24px;border-radius:25px;text-align:left;box-shadow:0 14px 65px #00142877}
+dialog::backdrop{background:#00182bbd}
+.close{position:absolute;top:10px;right:10px;padding:0;width:44px;font-size:24px}
+dialog h2{font-size:24px;margin-right:26px}
+dialog p{margin:14px 0;font-weight:500;color:#e0faff}
+#tour{width:100%}
+#guide{margin:0;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;background:none;border:0;border-radius:0;overflow:hidden}
+#guide::backdrop{background:none}
+#spot{position:absolute;border-radius:24px;box-shadow:0 0 0 200vmax #001129c9;outline:3px solid #7cffe3}
+article{position:absolute;max-height:95%;overflow:auto;padding:18px;left:50%;transform:translateX(-50%)}
+#step{color:#89ffeb;font-size:13px}
+article h2{margin-top:6px;font-size:22px}
+#next{height:44px;font-size:16px}
+@media(max-height:720px){body{--size:min(34svh,63vw)}header{padding-block:8px}main{gap:8px}section{padding:9px}#choices{margin-bottom:7px}#mainBtn,#stop{height:46px}#rhythm{padding-block:3px}}
+@media(max-width:500px){.reef{width:72vw}#sea{background-color:#006299}header{gap:7px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-height:620px){body{--size:min(30svh,60vw)}main{gap:6px;padding-bottom:8px}article p{font-size:14px;margin:8px 0}article{padding:14px}article h2{font-size:18px}#hint{margin-top:4px}}
+/* Student App integration: dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
+body{--size:min(39svh,75vw,360px,calc(100svh - 520px))}
+@media (max-height:720px){body{--size:min(34svh,63vw,calc(100svh - 400px))}}
+@media (max-height:620px){body{--size:max(96px,min(30svh,60vw,calc(100svh - 360px)))}}
+@media (orientation:landscape) and (max-height:520px){
+header{padding-block:4px}
+main{width:min(94%,860px);height:calc(100svh - 52px);display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"h1 cue" "rhythm cue" "stage section";gap:4px 5%;align-items:center;justify-items:center;padding:0 0 max(8px,env(safe-area-inset-bottom))}
+main>h1{grid-area:h1;font-size:22px}
+#rhythm{grid-area:rhythm;white-space:nowrap;font-size:14px;padding:3px 12px}
+#stage{grid-area:stage;width:auto;height:100%;max-width:100%;aspect-ratio:1}
+#cue{grid-area:cue}
+main>section{grid-area:section}
+#phase{font-size:24px}
+#hint{min-height:0;font-size:14px;margin-top:2px}
+main>section{padding:8px;width:100%;max-width:380px}
+#mainBtn,#stop{height:46px}
+}

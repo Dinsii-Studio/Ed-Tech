@@ -52,10 +52,13 @@ test('every game has a name, art, colour and description, and SVG art ids resolv
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test('statuses: Memory sequence, Adaptive Training, Addition and Mindfulness are playable, every other catalogue game is coming soon', () => {
+test('statuses: Memory sequence, Adaptive Training, Addition, Mindfulness and the six breathing exercises are playable, every other catalogue game is coming soon', () => {
   const games = cognitiveCategories.flatMap(({ games }) => games);
-  assert.deepEqual(games.filter((game) => game.status === 'playable').map(({ id }) => id), ['mindfulness--mindfulness', 'memory--memory-sequence', 'memory--adaptive-training', 'math-games--addition']);
-  assert.equal(games.filter((game) => game.status === 'coming-soon').length, 69);
+  assert.deepEqual(games.filter((game) => game.status === 'playable').map(({ id }) => id), ['mindfulness--mindfulness',
+    'breathing-exercises--belly-bee-breathing', 'breathing-exercises--box-breathing', 'breathing-exercises--4-7-8-breathing',
+    'breathing-exercises--deep-breathing', 'breathing-exercises--pursed-lip-breathing', 'breathing-exercises--gentle-rhythm-breathing',
+    'memory--memory-sequence', 'memory--adaptive-training', 'math-games--addition']);
+  assert.equal(games.filter((game) => game.status === 'coming-soon').length, 63);
 });
 
 test('mindfulness previews and the calm sound garden match the prototype', () => {
@@ -95,7 +98,8 @@ test('header configuration per page', () => {
   assert.equal(headerModeFor('/student/cognitive/adaptive-training'), null);
   assert.equal(headerModeFor('/student/cognitive/addition'), null);
   assert.equal(headerModeFor('/student/cognitive/mindfulness'), null);
-  assert.equal(Object.keys(HEADER_MODES).length, 10);
+  for (const id of ['belly', 'box', '4-7-8', 'deep', 'lip', 'gentle']) assert.equal(headerModeFor(`/student/cognitive/breathing/${id}`), null);
+  assert.equal(Object.keys(HEADER_MODES).length, 16);
 });
 
 test('cognitive view selectors show Neurobic + Habits and always offer a way back', () => {
