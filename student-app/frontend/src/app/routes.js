@@ -9,6 +9,7 @@ import { MEMORY_SEQUENCE_PATH, renderMemorySequencePage } from '../features/game
 import { ADAPTIVE_TRAINING_PATH, renderAdaptiveTrainingPage } from '../features/games/adaptive-training-page.js';
 import { ADDITION_PATH, renderAdditionPage } from '../features/games/addition-page.js';
 import { MINDFULNESS_PATH, renderMindfulnessPage } from '../features/games/mindfulness-page.js';
+import { PRANAYAMA_EXERCISES, renderPranayamaPage } from '../features/games/pranayama-page.js';
 import { renderRanksPage } from '../features/leaderboard/ranks-page.js';
 import { renderProgressPage } from '../features/progress/progress-page.js';
 import { renderShopPage } from '../features/shop/shop-page.js';
@@ -36,6 +37,13 @@ export const studentGamePages = [
   { path: ADAPTIVE_TRAINING_PATH, label: 'Adaptive Training', tab: '/student/cognitive', render: renderAdaptiveTrainingPage },
   { path: ADDITION_PATH, label: 'Addition', tab: '/student/cognitive', render: renderAdditionPage },
   { path: MINDFULNESS_PATH, label: 'Mindfulness', tab: '/student/cognitive', render: renderMindfulnessPage },
+  // The six Pranayama breathing exercises (Cognitive games → Breathing exercises).
+  ...PRANAYAMA_EXERCISES.map((exercise) => ({
+    path: exercise.path,
+    label: exercise.name,
+    tab: '/student/cognitive',
+    render: () => renderPranayamaPage(exercise),
+  })),
 ];
 
 /**

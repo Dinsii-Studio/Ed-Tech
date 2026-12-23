@@ -1,0 +1,6 @@
+# Pranayama exercises copied from the QA-verified standalone build (Phase 2).
+# Keep every file byte-for-byte as tested: no line-ending conversion on
+# checkout or commit (some files are CRLF, some LF, one mixed).
+*.html -text
+*.js -text
+*.css -text

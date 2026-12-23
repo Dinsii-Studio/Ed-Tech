@@ -1,0 +1,138 @@
+*{box-sizing:border-box}
+body{margin:0;color:white;background:#101334;font:600 16px "Segoe UI",sans-serif;text-align:center}
+#sky,.hills,.planet{position:fixed;pointer-events:none;z-index:-1}
+#sky{inset:0;background:radial-gradient(ellipse at 50% 52%,#6966e588,transparent 55%),linear-gradient(#090e30,#212263 48%,#7757b7 77%,#ffada5 94%)}
+#sky i{position:absolute;background:white;border-radius:100%;animation:blink 4s infinite alternate}
+#sky:before,#sky:after{content:"";position:absolute;right:13%;top:26%;width:12vw;height:2px;background:linear-gradient(90deg,white,transparent);transform:rotate(-34deg);box-shadow:-5px 0 12px #9ff}
+#sky:after{top:31%;right:12%;width:6vw}
+@keyframes blink{to{opacity:.23}}
+.planet{width:min(20vw,275px);left:7%;top:22%;filter:drop-shadow(0 0 33px #fd89eb44)}
+.hills{bottom:0;left:0;width:100%;height:31vh}
+header,.actions,#choices,main,section,#intro{display:flex;align-items:center;justify-content:center}
+header{margin:auto;max-width:1180px;padding:12px 5%;gap:10px;height:68px}
+strong{margin-right:auto;letter-spacing:3px;font-size:19px}
+button{color:white;background:#17194199;border:1px solid #ffffff47;font-family:inherit;font-weight:700;font-size:17px;border-radius:50px;min-width:44px;height:44px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#494785}button:active{transform:scale(.96)}
+button svg{width:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+main{min-height:calc(100svh - 68px);flex-direction:column;gap:clamp(16px,3.3svh,38px);padding:10px 0 28px}
+.tag{color:#a7fff5;font-size:12px;letter-spacing:3px}
+h1,h2{margin:0;letter-spacing:-.04em}
+h1{font-size:clamp(33px,5.4svh,56px);line-height:1.28}
+section{position:relative;width:min(73vw,clamp(224px,40svh,390px));aspect-ratio:1;border-radius:6%;flex-direction:column;background:linear-gradient(145deg,#34347aee,#171944ee);box-shadow:0 0 45px #a388ff7a,inset 0 0 42px #8887ff55;container-type:inline-size}
+.track{position:absolute;width:110.667%;inset:-5.333%;overflow:visible}
+#star{filter:drop-shadow(0 0 7px cyan) drop-shadow(0 0 10px #aff)}
+.buddy{width:46%;height:53%;transform:scale(var(--size,1));filter:drop-shadow(0 7px 8px #0003)}
+body[data-phase="idle"] .buddy,#intro svg{animation:float 3s ease-in-out infinite alternate}
+@keyframes float{to{translate:0 -6px;rotate:4deg}}
+section h2{font-size:11cqw;margin-top:3%}
+#count{font-size:6cqw;color:#9ffbee;height:10%;margin-top:1%}
+#settings,#stats{height:80px;text-shadow:0 1px 5px #242060}
+.label,#round{margin-bottom:10px}
+#choices,.actions{gap:10px}
+#choices button{width:57px;background:#1c1c55ce}
+#choices button:last-child{font-size:25px}
+#choices [aria-pressed=true]{color:#25244b;background:white;box-shadow:0 4px 14px #19154844}
+#stats{font-size:19px}#elapsed{font-size:29px;font-variant-numeric:tabular-nums}
+#go,#ok{background:linear-gradient(#aaffee,#58e7df);color:#112445;border:0;height:56px;width:min(280px,72vw);box-shadow:0 5px #219fae,0 9px 22px #15144755;font-size:18px}
+#reset{height:54px;width:54px;font-size:26px}
+#hint{font-size:14px;text-shadow:0 1px 4px #101137;background:#171745a6;padding:6px 14px;border-radius:30px;margin-top:-5px}
+dialog{background:#212359;color:white;border:1px solid #7776ba;border-radius:26px;width:min(92vw,400px);padding:24px;line-height:1.55}
+dialog p,ol{text-align:left;font-weight:500}ol{padding-left:22px}dialog::backdrop{background:#080b30cf}
+#intro{position:fixed;inset:0;background:radial-gradient(circle,#414193,#0e1035 70%);flex-direction:column;letter-spacing:6px;font-size:28px;font-weight:800;animation:fade .35s 1.65s both}
+#intro small{font-size:15px;letter-spacing:2px;color:#99fff1;margin-top:8px}#intro svg{width:145px;margin-bottom:20px}
+@keyframes fade{to{opacity:0;visibility:hidden}}
+@media(max-width:700px){.planet{left:-6%;top:16%;width:25vw}header{height:58px}main{min-height:calc(100svh - 58px)}}
+@media(max-height:760px){main{gap:17px;padding:6px 0 12px}section{width:min(69vw,36svh);min-width:210px}h1{font-size:32px}}
+@media(max-height:635px){main{gap:12px}.tag{display:none}header{height:50px}#settings,#stats{height:72px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}#intro{display:none}.buddy{transform:none}#trail,#star{filter:none}}
+
+.buddy{width:53%;height:56%;overflow:visible}
+.helmet{transform-origin:100px 145px;transition:transform .65s ease}
+.wink,.happy,.relax,.joy,.laugh,.purr,.puff,.whistle,.wind{display:none}
+:is([data-phase="idle"],[data-phase="done"]) .laugh,
+:is([data-phase="0"],[data-phase="3"],[data-phase="paused"]) .purr,
+[data-phase="1"] .puff,[data-phase="2"] :is(.whistle,.wind),
+:is([data-phase="2"],[data-phase="3"]) .relax,
+[data-phase="done"] :is(.happy,.joy),[data-phase="idle"] :is(.wink,.joy){display:inline}
+:is([data-phase="2"],[data-phase="3"],[data-phase="done"]) :is(.look,.brows){display:none}
+.leftEye,.rightEye,.wink,.whistle,.joy,.blush{transform-box:fill-box;transform-origin:center}
+[data-phase="idle"] .helmet{transform:rotate(-6deg)}
+[data-phase="idle"] .leftEye,[data-phase="paused"] .look{animation:kittyBlink 4s infinite;transform-origin:100px 92px}
+[data-phase="idle"] .leftEye{transform-origin:center}
+[data-phase="idle"] .rightEye{animation:winking 4s infinite}
+.wink{opacity:0;animation:winkLine 4s infinite}
+@keyframes kittyBlink{0%,76%,81%,100%{transform:scaleY(1)}78%{transform:scaleY(.08)}}
+@keyframes winking{0%,14%,34%,76%,81%,100%{transform:scaleY(1);opacity:1}16%,32%{transform:scaleY(.1);opacity:0}78%{transform:scaleY(.08)}}
+@keyframes winkLine{0%,15%,33%,100%{opacity:0}16%,32%{opacity:1}}
+[data-phase="0"] .look{transform-origin:100px 92px;animation:curious 4s ease-in-out both}
+@keyframes curious{from{transform:translate(-3px,0)}to{transform:translate(3px,-3px) scale(1.09)}}
+[data-phase="1"] .look{animation:peek 4s ease both}
+@keyframes peek{0%{transform:translate(3px,-3px)}35%{transform:translate(4px,0)}75%,100%{transform:translate(2px,4px)}}
+[data-phase="1"] .blush{transform:scale(1.08,1.58)}
+[data-phase="1"] .brows{transform:translateY(-3px)}
+[data-phase="1"] .helmet{transform:rotate(5deg)}
+.wind{animation:sigh 2s infinite}
+@keyframes sigh{from{opacity:0;transform:translateX(-4px)}35%{opacity:1}to{opacity:0;transform:translateX(15px)}}
+.whistle{animation:soften 4s both}
+@keyframes soften{to{transform:scale(.62)}}
+[data-phase="3"] .helmet{transform:rotate(-7deg) translateY(3px)}
+.joy{animation:shine 1.3s ease-in-out infinite alternate}
+@keyframes shine{from{transform:scale(.94);opacity:.65}to{transform:scale(1.04)}}
+[data-phase="done"] .buddy{animation:hooray .7s ease-in-out 2}
+@keyframes hooray{45%{transform:translateY(-7%) rotate(7deg)}75%{transform:rotate(-4deg)}}
+
+#tourStart,#next{background:#91ffed;color:#152348;border:none;font-size:16px;padding:0 20px}
+#tourStart{width:100%;margin:12px 0 0;height:50px}
+#ok{width:100%;background:transparent;color:#d4deff;box-shadow:none;height:44px;font-size:16px}
+#spot{position:fixed;z-index:10;pointer-events:none;border:2px solid #91ffed;border-radius:20px;box-shadow:0 0 0 200vmax #050821c9,0 0 20px #70fff6}
+#coach{position:fixed;z-index:11;background:linear-gradient(145deg,#2c3066,#181a42);border:1px solid #858ad3;box-shadow:0 16px 55px #05062399;border-radius:22px;width:min(344px,calc(100vw - 20px));padding:12px 18px 16px;text-align:left;max-height:calc(100dvh - 16px);overflow:auto}
+.tourRow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#stepNumber{font-size:12px;color:#98fbee;letter-spacing:1.6px}
+#skip{font-size:14px;background:none;border:none;color:#dae0ff}
+.rail{height:4px;background:#ffffff28;border-radius:5px;margin-bottom:12px}
+#meter{background:#91ffed;height:100%;border-radius:5px;transition:width .25s}
+#tourTitle{font-size:23px;outline:none}
+#tourBody{font-weight:500;line-height:1.45;font-size:15px;color:#e3e8ff;margin:8px 0 16px}
+#prev,#tryAgain{font-size:15px;padding:0 13px}
+#prev:disabled{opacity:.35}
+.touring button:focus-visible,dialog button:focus-visible{outline:3px solid #ffd585;outline-offset:3px}
+.touring{overflow:hidden}
+.touring #settings,.touring #stats{width:min(280px,88vw)}
+.touring #stats{border-radius:12px;background:#1a1b50}
+.touring .actions{max-width:92vw}
+.touring #reset{flex-shrink:0}
+@media(max-height:580px){
+ #coach{padding:6px 12px 10px;width:min(300px,calc(100vw - 20px))}
+ #tourTitle{font-size:19px}#tourBody{font-size:14px;margin:5px 0 9px;line-height:1.32}
+ .rail{margin-bottom:6px}
+ .touring section{min-width:145px;width:min(43svh,55vw)}
+ .touring main{padding-bottom:65vh}
+}
+@media(orientation:landscape) and (max-height:580px) and (min-width:600px){
+ .touring main{width:46vw}
+ .touring .actions{width:90%}
+}
+/* Student App integration, Stage 3 (approved Option C; replaces the Stage 2 B5 sticky controls): dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
+@media (orientation:portrait) and (max-height:635px){
+body:not(.touring) section{min-width:0;width:min(69vw,max(36svh,210px),max(120px,calc(100svh - 315px)))}
+}
+@media (orientation:portrait) and (max-height:540px){
+body:not(.touring) main{gap:8px}
+body:not(.touring) h1{font-size:26px}
+body:not(.touring) section{width:min(69vw,max(120px,calc(100svh - 291px)))}
+}
+/* Stage 4 corrective pass (approved D-S4-02): this two-column short-landscape layout needs about 480 px of width; narrower short frames (400% browser zoom) keep the normal single-column layout, which reflows and scrolls vertically. */
+@media (orientation:landscape) and (max-height:520px) and (min-width:480px){
+body:not(.touring) main{display:grid;grid-template-columns:auto minmax(250px,340px);grid-template-rows:1fr repeat(4,auto) 1fr;grid-template-areas:"art ." "art title" "art set" "art act" "art hint" "art .";justify-content:center;align-items:center;justify-items:center;column-gap:6%;row-gap:6px;height:calc(100svh - 50px);min-height:0;padding:0 4% max(10px,env(safe-area-inset-bottom))}
+body:not(.touring) main>div:first-child{grid-area:title}
+body:not(.touring) section{grid-area:art;min-width:0;width:min(40vw,calc(100svh - 96px))}
+body:not(.touring) #settings,body:not(.touring) #stats{grid-area:set;height:auto}
+body:not(.touring) .label,body:not(.touring) #round{margin-bottom:6px}
+body:not(.touring) .actions{grid-area:act}
+/* Stage 4 final corrections (approved D-S4-05): the actions row fills its grid column and Start leaves room for Reset (54 px) and the 10 px gap, so Reset is never clipped (it was 1 px past the frame at 250% zoom). Start keeps its 280 px width wherever the column allows it. */
+body:not(.touring) .actions{width:100%}
+body:not(.touring) #go{max-width:calc(100% - 64px)}
+body:not(.touring) #hint{grid-area:hint;margin-top:0}
+body:not(.touring) h1{font-size:26px;line-height:1.2}
+body:not(.touring) #go{height:48px}
+}

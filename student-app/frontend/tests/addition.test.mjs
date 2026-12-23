@@ -60,7 +60,8 @@ test('Addition route renders inside the student frame with the Cognitive tab hig
 });
 
 test('existing game integrations are unchanged and listed first', () => {
-  assert.deepEqual(studentGamePages.map(({ path }) => path), [
+  // The existing four come first; later integrations (Pranayama breathing exercises) follow them.
+  assert.deepEqual(studentGamePages.slice(0, 4).map(({ path }) => path), [
     '/student/cognitive/memory-sequence', '/student/cognitive/adaptive-training', ADDITION_PATH, '/student/cognitive/mindfulness']);
 });
 

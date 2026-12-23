@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pursed Lip Breathing · DINSII</title><link rel="stylesheet" href="index.css"></head>
+<body>
+<div id="sea" aria-hidden="true"></div>
+<header><button id="back" aria-label="Go back"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+<strong>DINSII</strong><button id="sound" aria-label="Sound cues" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="waves" d="m17 10 4 4m0-4-4 4"/></svg></button><button id="help" aria-label="Help and tour">?</button></header>
+<main>
+<h1>Pursed Lip Breathing</h1>
+<div id="rhythm"><span>↑</span> In for 2s <i></i> <span>↓</span> Out for 4s</div>
+<div id="stage">
+<svg viewBox="0 0 320 320" aria-hidden="true">
+<defs>
+<radialGradient id="gold" cx=".43" cy=".25" r=".75"><stop stop-color="#fffbab"/><stop offset=".46" stop-color="#ffda4c"/><stop offset=".82" stop-color="#ffa32c"/><stop offset="1" stop-color="#ed6c26"/></radialGradient>
+<linearGradient id="cream" x2="0" y2="1"><stop stop-color="#fffde1"/><stop offset=".72" stop-color="#fff4bf"/><stop offset="1" stop-color="#ffbe66"/></linearGradient>
+<linearGradient id="fin" x2="0" y2="1"><stop stop-color="#ffdc5b"/><stop offset=".5" stop-color="#ff973b"/><stop offset="1" stop-color="#f35c34"/></linearGradient>
+<radialGradient id="eye" cy=".8"><stop stop-color="#416287"/><stop offset=".6" stop-color="#152746"/><stop offset="1" stop-color="#10152a"/></radialGradient>
+<g id="flipper"><path d="M76 153Q18 111 24 156Q28 189 78 180" fill="url(#fin)" stroke="#ffca59" stroke-width="3"/><path d="m38 152 30 14-25 1" fill="none" stroke="#ffe786" stroke-width="4" stroke-linecap="round"/></g>
+<g id="side"><use href="#flipper" class="flap"/><path d="M78 116Q47 76 95 94M111 81Q102 38 137 71M75 203Q45 227 94 223" fill="url(#gold)"/></g>
+<g id="face"><ellipse cx="96" cy="182" rx="15" ry="9" fill="#ff8568"/><path d="M89 180h6" stroke="#ffbaa2" stroke-width="3" stroke-linecap="round"/>
+<g class="eyes"><ellipse cx="113" cy="151" rx="20" ry="25" fill="white"/><ellipse cx="115" cy="152" rx="16" ry="21" fill="url(#eye)"/><circle cx="110" cy="143" r="6" fill="white"/><circle cx="122" cy="159" r="3" fill="white"/></g>
+<path d="M100 118q8-8 17-5" stroke="#a15525" stroke-width="5" stroke-linecap="round" fill="none"/>
+<g fill="#ed9227"><circle cx="85" cy="135" r="5"/><circle cx="97" cy="106" r="4"/><circle cx="138" cy="94" r="6"/><circle cx="123" cy="99" r="3"/></g></g>
+</defs>
+<circle cx="160" cy="160" r="155" fill="#94fffc0c" stroke="#caffff50"/><circle cx="160" cy="160" r="137" fill="#a8ffff16" stroke="#dcffff80" stroke-dasharray="2 9"/>
+<circle id="arc" cx="160" cy="160" r="155" pathLength="100" stroke-dasharray="0 101" stroke-linecap="round" fill="none" stroke="#92ffec" stroke-width="5" transform="rotate(-90 160 160)"/>
+<g id="puff"><g id="bob"><use href="#side"/><use href="#side" transform="translate(320) scale(-1 1)"/>
+<ellipse cx="160" cy="160" rx="99" ry="94" fill="url(#gold)"/>
+<path d="M67 178Q90 162 120 175Q160 189 200 175Q230 162 253 178C236 276 84 276 67 178" fill="url(#cream)"/>
+<path d="M109 88Q126 74 154 74" stroke="#fffbc3" stroke-width="7" fill="none" stroke-linecap="round"/>
+<use href="#face"/><use href="#face" transform="translate(320) scale(-1 1)"/>
+<path id="smile" d="M146 177Q160 195 174 177" fill="none" stroke="#612d27" stroke-width="6" stroke-linecap="round"/>
+<ellipse id="lips" cx="160" cy="181" rx="9" ry="11" stroke="#ff9363" stroke-width="6" fill="#763636"/>
+</g></g></svg><div id="stream"></div></div>
+<div id="cue" role="status"><h2 id="phase">Meet Pippin!</h2><p id="hint">Breathe in through your nose.<br>Blow out gently as if you’re whistling.</p></div>
+<section>
+<div id="choices" role="group" aria-label="Session length"><button>30 sec</button><button aria-pressed="true">1 min</button><button>2 min</button></div>
+<div id="progress" hidden><div><b id="count"></b><b id="clock"></b></div><progress id="bar" max="1" value="0"></progress></div>
+<div id="actions"><button id="mainBtn"><span>▶</span> Start session</button><button id="stop" hidden>End</button></div>
+</section>
+</main>
+<dialog id="info"><button class="close" aria-label="Close">×</button><h2>How to breathe</h2><p>Sit comfortably and relax your shoulders.</p><p><b>1. Breathe in</b> through your nose for 2 seconds with your mouth closed.</p><p><b>2. Breathe out</b> gently for 4 seconds through rounded lips, like you’re cooling hot soup.</p><p>Go at your own pace. Stop and breathe normally if you feel dizzy or uncomfortable.</p><button id="tour">Take a tour →</button></dialog>
+<dialog id="guide"><div id="spot"></div><article><button class="close" aria-label="Exit tour">×</button><b id="step"></b><h2 id="topic"></h2><p id="tip"></p><div><button id="prev">Previous</button><button id="next">Next →</button></div></article></dialog>
+<script src="index.js"></script></body></html>
