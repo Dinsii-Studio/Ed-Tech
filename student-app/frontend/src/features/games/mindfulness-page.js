@@ -20,29 +20,18 @@
  * always starts one fresh instance.
  */
 import { button, el, sfx } from '../../shared/components/ui.js';
+import { createGameBack } from './game-back.js';
 
 export const MINDFULNESS_PATH = '/student/cognitive/mindfulness';
 export const MINDFULNESS_ROUTE = `#${MINDFULNESS_PATH}`;
 export const MINDFULNESS_GAME_URL = new URL('./mindfulness/example.html', import.meta.url).href;
-const COGNITIVE_ROUTE = '#/student/cognitive';
 
-/*
- * Same back behaviour as Memory Sequence: if the student reached the game from
- * inside the app, Back steps through real history (so the browser's Back and
- * the in-app button agree); after a direct link or reload it goes to the
- * Cognitive catalogue. Registered at import time, before the router's own
- * hashchange listener, so it sees the change first.
- */
-let cameFromApp = false;
-globalThis.addEventListener?.('hashchange', (event) => {
-  if (new URL(event.newURL).hash !== MINDFULNESS_ROUTE) return;
-  cameFromApp = new URL(event.oldURL).hash.startsWith('#/student/');
-});
+/* Registered at import time, before the router's own hashchange listener. */
+const leaveGame = createGameBack([MINDFULNESS_ROUTE]);
 
 function goBack() {
   sfx('tap');
-  if (cameFromApp && globalThis.history.length > 1) globalThis.history.back();
-  else globalThis.location.hash = COGNITIVE_ROUTE;
+  leaveGame();
 }
 
 export function renderMindfulnessPage() {

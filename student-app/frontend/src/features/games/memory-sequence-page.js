@@ -10,29 +10,18 @@
  * all stay in memory-sequence/sequence.js.
  */
 import { button, el, sfx } from '../../shared/components/ui.js';
+import { createGameBack } from './game-back.js';
 
 export const MEMORY_SEQUENCE_PATH = '/student/cognitive/memory-sequence';
 export const MEMORY_SEQUENCE_ROUTE = `#${MEMORY_SEQUENCE_PATH}`;
 export const MEMORY_SEQUENCE_GAME_URL = new URL('./memory-sequence/index.html', import.meta.url).href;
-const COGNITIVE_ROUTE = '#/student/cognitive';
 
-/*
- * Remember whether the student reached the game from inside the app. If so,
- * the back button steps back through real history (so the browser's Back and
- * the in-app button agree); after a direct link or reload it goes to the
- * Cognitive catalogue instead. Registered at import time, before the router's
- * own hashchange listener, so it sees the change first.
- */
-let cameFromApp = false;
-globalThis.addEventListener?.('hashchange', (event) => {
-  if (new URL(event.newURL).hash !== MEMORY_SEQUENCE_ROUTE) return;
-  cameFromApp = new URL(event.oldURL).hash.startsWith('#/student/');
-});
+/* Registered at import time, before the router's own hashchange listener. */
+const leaveGame = createGameBack([MEMORY_SEQUENCE_ROUTE]);
 
 function goBack() {
   sfx('tap');
-  if (cameFromApp && globalThis.history.length > 1) globalThis.history.back();
-  else globalThis.location.hash = COGNITIVE_ROUTE;
+  leaveGame();
 }
 
 export function renderMemorySequencePage() {

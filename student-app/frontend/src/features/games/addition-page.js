@@ -15,29 +15,18 @@
  * scoring, mastery and stage unlocking all stay in the Python engine.
  */
 import { button, el, sfx } from '../../shared/components/ui.js';
+import { createGameBack } from './game-back.js';
 
 export const ADDITION_PATH = '/student/cognitive/addition';
 export const ADDITION_ROUTE = `#${ADDITION_PATH}`;
 export const ADDITION_GAME_URL = new URL('./addition/index.html', import.meta.url).href;
-const COGNITIVE_ROUTE = '#/student/cognitive';
 
-/*
- * Same back behaviour as Memory Sequence: if the student reached the game from
- * inside the app, Back steps through real history (so the browser's Back and
- * the in-app button agree); after a direct link or reload it goes to the
- * Cognitive catalogue. Registered at import time, before the router's own
- * hashchange listener, so it sees the change first.
- */
-let cameFromApp = false;
-globalThis.addEventListener?.('hashchange', (event) => {
-  if (new URL(event.newURL).hash !== ADDITION_ROUTE) return;
-  cameFromApp = new URL(event.oldURL).hash.startsWith('#/student/');
-});
+/* Registered at import time, before the router's own hashchange listener. */
+const leaveGame = createGameBack([ADDITION_ROUTE]);
 
 function goBack() {
   sfx('tap');
-  if (cameFromApp && globalThis.history.length > 1) globalThis.history.back();
-  else globalThis.location.hash = COGNITIVE_ROUTE;
+  leaveGame();
 }
 
 export function renderAdditionPage() {
