@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>2048 • DINSII</title>
+<link rel="stylesheet" href="style.css">
+<canvas id=sky></canvas>
+<main id=game style="visibility:hidden">
+<header><div class=brand><svg viewBox="0 0 11 8" fill="currentColor"><path fill-rule="evenodd" d="M2 0h1v1H2zm6 0h1v1H8zM3 1h1v1h3V1h1v1h1v1h1v1h1v3h-1V5H9v2H8v1H6V7h2V6H3v1h2v1H3V7H2V5H1v2H0V4h1V3h1V2h1zm0 3v1h1V4zm4 0v1h1V4z"/></svg>DINSII</div><nav><button onclick="help()" id=helpBtn>How to play</button><button class=icon aria-label="Settings" onclick="settings()" id=gear></button></nav></header>
+<aside><h1 aria-label="2048"></h1><p>Merge matching tiles to reach <b>2048</b>.</p>
+<div class=row><div><small>Score</small><span id=score>0</span></div><div><small id=cup>Best</small><span id=best>0</span></div><div><small>Moves</small><span id=moves>0</span></div></div>
+<div class=actions><button class=primary id=fresh onclick="restart()">New game</button><button id=undo onclick="back()">Undo</button></div></aside>
+<section><div id=board aria-label="2048 board"></div><div class=hint></div></section>
+</main>
+<div id=splash>DINSII<i></i></div>
+<dialog id=modal></dialog>
+<script src="script.js"></script></html>

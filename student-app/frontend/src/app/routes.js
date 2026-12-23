@@ -10,6 +10,9 @@ import { ADAPTIVE_TRAINING_PATH, renderAdaptiveTrainingPage } from '../features/
 import { ADDITION_PATH, renderAdditionPage } from '../features/games/addition-page.js';
 import { MINDFULNESS_PATH, renderMindfulnessPage } from '../features/games/mindfulness-page.js';
 import { PRANAYAMA_EXERCISES, renderPranayamaPage } from '../features/games/pranayama-page.js';
+import { SCHULTE_TABLE_PATH, renderSchulteTablePage } from '../features/games/schulte-table-page.js';
+import { COGNITIVE_GAMES } from '../features/games/cognitive-games.js';
+import { renderCognitiveGamePage } from '../features/games/cognitive-game-page.js';
 import { renderRanksPage } from '../features/leaderboard/ranks-page.js';
 import { renderProgressPage } from '../features/progress/progress-page.js';
 import { renderShopPage } from '../features/shop/shop-page.js';
@@ -37,6 +40,14 @@ export const studentGamePages = [
   { path: ADAPTIVE_TRAINING_PATH, label: 'Adaptive Training', tab: '/student/cognitive', render: renderAdaptiveTrainingPage },
   { path: ADDITION_PATH, label: 'Addition', tab: '/student/cognitive', render: renderAdditionPage },
   { path: MINDFULNESS_PATH, label: 'Mindfulness', tab: '/student/cognitive', render: renderMindfulnessPage },
+  { path: SCHULTE_TABLE_PATH, label: 'Schulte Table', tab: '/student/cognitive', render: renderSchulteTablePage },
+  // The approved standalone games that share one page (cognitive-games.js).
+  ...COGNITIVE_GAMES.map((game) => ({
+    path: game.path,
+    label: game.name,
+    tab: '/student/cognitive',
+    render: () => renderCognitiveGamePage(game),
+  })),
   // The six Pranayama breathing exercises (Cognitive games → Breathing exercises).
   ...PRANAYAMA_EXERCISES.map((exercise) => ({
     path: exercise.path,

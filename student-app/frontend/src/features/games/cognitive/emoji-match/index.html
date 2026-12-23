@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Emoji Match Mania • DINSII</title>
+<link rel="stylesheet" href="style.css">
+<div id="sky" aria-hidden="true">
+<svg id="land" viewBox="0 0 1440 300" preserveAspectRatio="none">
+<defs>
+<linearGradient id="grass" x2="0" y2="1"><stop stop-color="#b5ed54"/><stop offset="1" stop-color="#5ed55d"/></linearGradient>
+<g id="tree"><path d="M-6 0L-3 -91H4L7 0" fill="#986047"/><ellipse cy="-84" rx="37" ry="61" fill="#22b889"/><ellipse cx="-6" cy="-98" rx="30" ry="45" fill="#5cd966"/><ellipse cx="-14" cy="-118" rx="10" ry="17" fill="#a6ec64"/></g>
+<g id="bush" fill="#21bc83"><circle r="47"/><circle cx="55" cy="12" r="35"/><circle cx="-51" cy="20" r="34"/></g>
+</defs>
+<path fill="#68daca" d="M0 24Q220 28 480 218Q830 286 1080 90Q1320 -62 1440 50V300H0"/>
+<path fill="#96e878" d="M0 99Q260 18 624 210Q992 110 1440 86V300H0"/>
+<use href="#tree" transform="translate(110 180) scale(1.1)"/><use href="#tree" transform="translate(188 182) scale(.65)"/><use href="#tree" transform="translate(1270 174) scale(.8)"/><use href="#tree" transform="translate(1350 190) scale(1.26)"/>
+<path fill="url(#grass)" d="M0 137Q240 124 585 236Q880 275 1070 187Q1250 115 1440 145V300H0"/>
+<path fill="#81df56" d="M0 221Q440 151 864 298H0M1440 194Q1210 164 621 300H1440"/>
+<use href="#bush" x="50" y="282"/><use href="#bush" x="1395" y="269"/>
+</svg></div>
+<header><div id="brand">DINSII</div><div id="best"></div><button class="icon" id="sound" aria-label="Sound"></button><button class="icon" id="menu" aria-label="Settings"></button></header>
+<main>
+<section id="home">
+<div aria-hidden="true"><div class="float a">🤩</div><div class="float b">🚀</div><div class="float c">🍩</div><div class="float d">🤩</div></div>
+<h1><span data-t="Emoji">Emoji</span> <span data-t="Match">Match</span> <b>MANIA</b></h1>
+<p>How many pairs can you find in 60s?</p>
+<div id="chooser"><button class="icon" id="minus" aria-label="Smaller grid">−</button><div><small>Grid size</small><div id="size" aria-live="polite"></div></div><button class="icon" id="plus" aria-label="Larger grid">+</button></div>
+<button class="cta" id="start"><svg viewBox="0 0 24 24"><path fill="white" d="M5 5Q5 1 9 3L21 10Q24 12 21 14L9 21Q5 23 5 19Z"/></svg>Play now</button>
+<button class="link" id="help">? &nbsp; How to play</button>
+</section>
+<section id="game" hidden>
+<div class="row" id="hud"><div>⏱️ <span id="time">60</span>s</div><div>⭐ Pairs <span id="score">0</span></div></div>
+<div id="track"><div id="bar"></div></div>
+<div id="board"></div>
+<div id="tools" class="row"><span id="feedback" role="status"></span><button id="hint">💡 Hint</button></div>
+</section>
+<section id="result" hidden><div style="font-size:55px" id="award"></div><h2 id="title"></h2><div id="points"></div><small>Pairs found</small><div class="row stats" id="stats"></div><button class="cta" id="again">Play again</button><button class="secondary" id="homeBtn">Main menu</button></section>
+</main><dialog id="modal"></dialog>
+<script src="script.js"></script></html>

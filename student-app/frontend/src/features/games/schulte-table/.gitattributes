@@ -1,0 +1,6 @@
+# Schulte Table copied from the QA-accepted build.
+# Keep every file byte-for-byte as tested: no line-ending conversion on
+# checkout or commit.
+*.html -text
+*.js -text
+*.css -text
