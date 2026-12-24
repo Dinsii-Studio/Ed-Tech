@@ -385,6 +385,33 @@ body.cgfs .student-nav { opacity: 0; pointer-events: none; transition: opacity .
   .ms-loading span { animation: none; }
 }
 
+/* Memory Sequence and Adaptive Training in phone landscape: hide the bottom nav while the game is
+ * open, and give the game the whole height (short-landscape-fit.js scales it to fit). */
+@media (orientation: landscape) and (max-height: 500px) {
+  .app-shell--game:has(.sl-page) .student-nav { display: none; }
+  .ms-page.sl-page {
+    bottom: 0;
+    gap: 4px;
+    padding: calc(4px + env(safe-area-inset-top, 0px)) 0 calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .sl-page .ms-title { font-size: 1rem; }
+  /* Out of flow, so the frame's unscaled height never makes the stage scrollable: a game's own
+     scrollIntoView (the Memory Sequence tour) would scroll the stage too. */
+  .sl-page .ms-frame { position: absolute; top: 0; left: 0; }
+}
+
+/* Memory Sequence on the smallest portrait phones (320×568 and 320×640): the same, so the tour card shows its
+ * Next and Exit buttons. Larger phones already show them. */
+@media (orientation: portrait) and (max-width: 340px) and (max-height: 640px) {
+  .app-shell--game:has(.sq-page) .student-nav { display: none; }
+  .ms-page.sq-page {
+    bottom: 0;
+    gap: 4px;
+    padding: calc(4px + env(safe-area-inset-top, 0px)) 0 calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .sq-page .ms-frame { position: absolute; top: 0; left: 0; }
+}
+
 /* ---------- Adaptive Training (playable game route, adaptive-training-page.js) ----------
  * Reuses the Memory Sequence frame (.ms-page, .ms-bar, .ms-stage, .ms-frame).
  * The game itself is themed inside its iframe by adaptive-training/dinsii-theme*.css.

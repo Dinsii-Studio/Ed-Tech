@@ -11,10 +11,15 @@
  */
 import { button, el, sfx } from '../../shared/components/ui.js';
 import { createGameBack } from './game-back.js';
+import { fitShortLandscape, navSpace } from './short-landscape-fit.js';
 
 export const MEMORY_SEQUENCE_PATH = '/student/cognitive/memory-sequence';
 export const MEMORY_SEQUENCE_ROUTE = `#${MEMORY_SEQUENCE_PATH}`;
 export const MEMORY_SEQUENCE_GAME_URL = new URL('./memory-sequence/index.html', import.meta.url).href;
+/** Least height that shows the whole game: score, tiles, status and Start. Below 590 px the game uses its own compact layout. */
+const GAME_HEIGHT = 588;
+/** The same on a 320 px wide portrait phone, which also shows the tour's tallest card with its buttons. */
+const PORTRAIT_HEIGHT = 570;
 
 /* Registered at import time, before the router's own hashchange listener. */
 const leaveGame = createGameBack([MEMORY_SEQUENCE_ROUTE]);
@@ -25,7 +30,7 @@ function goBack() {
 }
 
 export function renderMemorySequencePage() {
-  const page = el('section', 'ms-page');
+  const page = el('section', 'ms-page sl-page sq-page');
   page.setAttribute('aria-label', 'Memory Sequence');
 
   const bar = el('div', 'ms-bar');
@@ -50,11 +55,10 @@ export function renderMemorySequencePage() {
   stage.append(loading, frame);
   page.append(bar, stage);
 
-  /* Keep the game clear of the floating bottom nav at every screen size. */
+  /* Keep the game clear of the floating bottom nav; phone landscape and the smallest portrait phones hide the nav and scale the game to fit. */
   const fit = () => {
-    const nav = document.querySelector('.student-nav');
-    const navSpace = nav ? Math.max(0, Math.ceil(globalThis.innerHeight - nav.getBoundingClientRect().top)) : 0;
-    page.style.setProperty('--ms-nav', `${navSpace}px`);
+    page.style.setProperty('--ms-nav', `${navSpace(document.querySelector('.student-nav'), globalThis.innerHeight)}px`);
+    fitShortLandscape(stage, frame, GAME_HEIGHT, PORTRAIT_HEIGHT);
   };
   const mount = () => {
     if (!page.isConnected) return;
