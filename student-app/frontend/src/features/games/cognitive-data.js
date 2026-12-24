@@ -76,6 +76,11 @@ export const GAME_LINKS = Object.freeze({
   'Coloured words': '#/student/cognitive/coloured-words',
   'Memorise Emoji': '#/student/cognitive/memorise-emoji',
   'Spot the Difference': '#/student/cognitive/spot-the-difference',
+  'Find the New Emoji': '#/student/cognitive/find-the-new-emoji',
+  'Jigsaw Puzzle': '#/student/cognitive/zigsa-puzzle',
+  'Memorize pictures': '#/student/cognitive/picture-memory',
+  'Cube Challenge': '#/student/cognitive/cube-rush',
+  Tetris: '#/student/cognitive/tetris',
   // Pranayama breathing exercises (pranayama-page.js).
   'Belly Bee Breathing': '#/student/cognitive/breathing/belly',
   'Box Breathing': '#/student/cognitive/breathing/box',
@@ -98,6 +103,7 @@ const INTEGRATED_GAMES = Object.freeze({
   Memory: Object.freeze([
     { after: 'Memory sequence', game: ['Adaptive Training', 'adaptive', '#d6f1ff', 'Spot the squares and sounds that repeat. The game grows with you!'] },
     { after: 'Find matching emoji', game: ['Memorise Emoji', '🦋', '#ddd6fe', 'Remember where each emoji goes, then put them back.'] },
+    { after: 'Memorise Emoji', game: ['Find the New Emoji', '👀', '#bae6fd', 'Remember the emojis, then spot the new one.'] },
   ]),
   Attention: Object.freeze([
     { after: 'Nonogram', game: ['Spot the Difference', '🔍', '#bbf7d0', 'Compare two pictures and find what is different.'] },
@@ -133,6 +139,8 @@ const CARD_CORRECTIONS = Object.freeze({
   'Wake a Mole': Object.freeze({ name: 'Whack-a-Mole' }),
   'Alphabet pair matching': Object.freeze({ description: 'Flip the cards and match the pairs of letters.' }),
   'Number sequence recall': Object.freeze({ description: 'Remember where the numbers are, then tap them in order.' }),
+  "Rubik's Cube": Object.freeze({ name: 'Cube Challenge' }),
+  'Memorize pictures': Object.freeze({ description: 'Study the faces, then put each one back in its place.' }),
   'I went to the market': Object.freeze({ description: 'Remember the shopping list, then find everything on it.' }),
 });
 

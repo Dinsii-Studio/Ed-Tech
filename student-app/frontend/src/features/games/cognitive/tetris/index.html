@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DINSII • Tetris</title>
+<link rel="stylesheet" href="style.css">
+<canvas id="sky"></canvas><canvas class="stars"></canvas>
+<header><strong><i></i>DINSII</strong><div class="best"><span data-icon="cup"></span><small>BEST</small><b id="best">0</b></div><button class="square" id="pause" aria-label="Pause" data-icon="pause" hidden></button><button class="square" id="prefs" aria-label="Settings" data-icon="gear"></button></header>
+<main><section id="home"><canvas class="logo" aria-label="Tetris"></canvas><p>Stack blocks. Clear lines. Beat your best.</p><div class="panel"><label>Choose difficulty</label><div class="choices"></div><button class="primary" id="start"><span data-icon="go"></span>Start Game</button><button class="link" id="help"><span data-icon="help"></span>How to Play</button></div></section>
+<section id="game" hidden><div id="play"><canvas id="board" width="500" height="1000" aria-label="Playing field"></canvas><aside><span class="cap">Next</span><canvas id="preview" width="250" height="150"></canvas><span class="cap">Score</span><b id="score">0</b><span class="cap">Level</span><b id="level">1</b><span class="cap">Lines</span><b id="lines">0</b></aside></div><div id="pad"></div><div id="hint">← → Move　 ↑ Rotate　 ↓ Lower　 Space Drop　 P Pause</div></section></main>
+<dialog id="modal"></dialog><div id="intro"><canvas class="logo"></canvas><div></div></div>
+<script src="script.js"></script></html>

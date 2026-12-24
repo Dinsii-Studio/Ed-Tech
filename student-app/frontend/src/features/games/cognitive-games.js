@@ -14,13 +14,15 @@
  * - `sandbox`: one extra frame permission the game needs: `allow-forms` for a
  *   settings form, `allow-modals` for the game's own alert(). Never
  *   `allow-same-origin` (see cognitive-game-page.js).
+ * - `sizedStart`: the game's script must wait until the frame has a size (see
+ *   cognitive-game-start.js). Not combined with `exit`.
  * - `heldEscape`: the game opens and closes its pause window over and over
  *   while Escape is held (see cognitive-game-escape.js). Not combined with
- *   `exit`.
+ *   `exit`; `sizedStart` already includes it.
  * - `portraitHeight`: the least height, in px, at which the game uses its
  *   portrait layout. Smaller portrait frames are scaled to it.
- * - `landscapeWidth`: the least width, in px, at which the game's landscape
- *   layout fits. Narrower landscape frames are scaled to it.
+ * - `landscapeWidth`, `landscapeHeight`: the least size, in px, at which the
+ *   game's landscape layout fits. Smaller landscape frames are scaled to it.
  *
  * Schulte Table was integrated first and keeps its own page
  * (schulte-table-page.js).
@@ -33,9 +35,11 @@ const game = (id, name, icon, background, options = {}) => Object.freeze({
   light: false,
   exit: null,
   sandbox: null,
+  sizedStart: false,
   heldEscape: false,
   portraitHeight: 0,
   landscapeWidth: 0,
+  landscapeHeight: 0,
   ...options,
   path: `/student/cognitive/${id}`,
   route: `#/student/cognitive/${id}`,
@@ -51,6 +55,10 @@ export const COGNITIVE_GAMES = Object.freeze([
   game('chess', 'Chess', '♟️', '#101127'),
   game('tower-of-hanoi', 'Tower of Hanoi', '🗼', '#121339'),
   game('sliding-puzzle', 'Sliding Puzzle', '🖼️', '#090d23', { sandbox: 'allow-modals' }),
+  // These three fit a 320 px high phone on their own, but not below the app's bar.
+  game('zigsa-puzzle', 'Zigsa Puzzle', '🧩', '#100d29', { landscapeHeight: 320 }),
+  game('cube-rush', 'Cube Rush', '🧊', '#09091c', { heldEscape: true, landscapeHeight: 300 }),
+  game('tetris', 'Tetris', '🟪', '#100e36', { heldEscape: true, landscapeHeight: 300 }),
   // Timed and memory games
   game('pattern-rep', 'Pattern Rep', '🎹', '#080e28'),
   game('arrow-swipe', 'Arrow Swipe', '🏹', '#080e29'),
@@ -62,9 +70,11 @@ export const COGNITIVE_GAMES = Object.freeze([
   game('pair-of-cards', 'Pair of Cards', '🃏', '#c9baff', { light: true }),
   // In landscape its 340 px Play button is wider than its column (60%) below 584 px.
   game('memorise-emoji', 'Memorise Emoji', '🦋', '#211156', { heldEscape: true, landscapeWidth: 590 }),
+  game('picture-memory', 'Picture Memory', '🙂', '#101331', { sizedStart: true }),
   game('spot-the-difference', 'Spot the Difference', '🔍', '#f3faf9', { light: true }),
   // Games with their own Back control
   game('alphabet-match', 'Alphabet Match', '🔤', '#070c19', { exit: 'history' }),
+  game('find-the-new-emoji', 'Find the New Emoji', '👀', '#101529', { exit: 'history' }),
   game('coloured-words', 'Coloured Words', '🎨', '#fffbee', { light: true, exit: 'link' }),
   // At 540 px or less its layout is for landscape, and cuts off holes on a narrow phone.
   game('whack-a-mole', 'Whack-a-Mole', '🔨', '#91d94a', { light: true, exit: 'idle-button', portraitHeight: 542 }),
