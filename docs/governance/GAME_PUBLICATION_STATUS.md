@@ -1,5 +1,7 @@
 # Game publication status and D1 handover
 
+[Founder review assignments and verification](Founder-Review.md) cover all 29 games. Publication remains on hold.
+
 ## Decision snapshot
 
 29 gameplay modules are AMBER. None is GREEN or confirmed RED. The 25 standalone directories comprise 18 introduced at 418788f, two at e8b9d36 and five at a0fef27. Addition, Memory Sequence, Adaptive Training and Schulte Table have dedicated wrappers. Count a repeated catalogue card once. Exclude the Mindfulness player, six Pranayama routes, Habits, Neurobic and unlinked placeholders from the game total. The ownership table includes Mindfulness for adjacent media review.
