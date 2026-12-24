@@ -5,8 +5,9 @@ import test from 'node:test';
 import vm from 'node:vm';
 import { GAME_LINKS, cognitiveCategories } from '../src/features/games/cognitive-data.js';
 import { GAME_EXIT_MESSAGE, withExitAdapter } from '../src/features/games/cognitive-game-exit.js';
-import { frameScale } from '../src/features/games/cognitive-game-page.js';
 import { HELD_ESCAPE, withHeldEscape } from '../src/features/games/cognitive-game-escape.js';
+import { GAME_START_MESSAGE, withSizedStart } from '../src/features/games/cognitive-game-start.js';
+import { frameScale } from '../src/features/games/cognitive-game-page.js';
 import { COGNITIVE_GAMES } from '../src/features/games/cognitive-games.js';
 import { resolveRoute, studentGamePages, studentPages } from '../src/app/routes.js';
 import { headerModeFor } from '../src/shared/layouts/student-layout.js';
@@ -120,6 +121,31 @@ const APPROVED = Object.freeze({
     'cb4fbe50974a7cb405d1dde1db5e3d4ccc5630241e3116e34177915f78d48231',
     '7ccdd6f055bffbe66c8f782a91d31c7e5ff004b6093dabed0d89a581257405d4',
   ],
+  'find-the-new-emoji': [
+    'f8ea1a4da9c429df8882d6dccbee92ab411cd35adad92b0937f086289114653c',
+    '3002a89ed33b3c8e0c40dd3e1757cef60cd95fcf949bd8b24886a43a84e95536',
+    '6899bc97c1311beb809c3edfd7be3409321bf2eb36b0ff343e50f1e64e88c434',
+  ],
+  'zigsa-puzzle': [
+    'c7329929c931d3b42cfe77433dca79423a51fc554761ca5402f3f55f5e318880',
+    '38b0ffbea4a16f104a84fcaf92bd343af0e1a8fc1f6e715e8174f6e42a6030f3',
+    'c639c252742ce192526488885847e70eaf1721ae1560e169ad88c34a18d728e0',
+  ],
+  'picture-memory': [
+    '220b3b969a2f2c06e61a50f26757fdf8e12b05459563cfd70f44965dcdab67d8',
+    '6d70b2221f72f8ad3062af0c08aa67828778cf8768a4cc37e968c136186bccf9',
+    'a69d003a2de235c36a68ee328c76d62ff847c5427446f331595793e630f763e7',
+  ],
+  'cube-rush': [
+    '102b9994dafe59f28f4deb97b801850a2ba3ad07bbcf741f8ef4d3a105da8c8f',
+    'bfa50cc8412fcc9cc284738b431a22d5c9f7529b1728d9e1bf167fab7c35d1d1',
+    '41c24d9f2869c39b327cbf52018de509510fe8599a3326ea846acc27392d0a89',
+  ],
+  'tetris': [
+    'ab167614403416439918ab8f0363a6119723cded2d477dae3528765a92bec485',
+    '3dc580ce97f4b40c57a2fcfcf4ce2d6e8bfd7c53c905e0d36d19af46abc8bfea',
+    'a38e58cc8adf662c5e87fa97b184fce1fbc46594f90b563435bebafcd104b9fd',
+  ],
 });
 /** Licence texts for embedded fonts and pictures whose game files do not include them. */
 const NOTICES = ['emoji-match', 'pair-of-cards', 'shopping-spree', 'tower-of-hanoi', 'trivia-quiz'];
@@ -136,6 +162,31 @@ test('every game folder holds exactly the QA-accepted files, byte for byte', () 
     });
   }
   assert.match(read('cognitive/.gitattributes'), /^\*\.html -text$[\s\S]*^\*\.js -text$[\s\S]*^\*\.css -text$/m);
+});
+
+/**
+ * Publishing gate. The repository is public, so a game's files may be in it
+ * only once permission to publish them is on record. Each value starts as null
+ * and becomes { date: 'YYYY-MM-DD', reference: 'where the written record is kept' }
+ * when someone has seen that record. Keep personal names and the document
+ * itself out of this file. Never fill in a value just to make the test pass:
+ * remove the game instead.
+ */
+const PUBLISHING_RECORDS = Object.freeze({
+  'find-the-new-emoji': { 'game code': null, 'five sounds': null },
+  'zigsa-puzzle': { 'game code': null, 'three pictures': null },
+  'picture-memory': { 'game code': null, '51 photos: source and licence': null, '51 photos: consent of the people shown, or proof they are generated': null },
+  'cube-rush': { 'game code': null, 'coloured-cube look': null },
+  tetris: { 'game code': null, 'name and look': null },
+});
+
+test('publishing gate: every restricted game in the repository has its permissions on record', () => {
+  const missing = Object.entries(PUBLISHING_RECORDS)
+    .filter(([id]) => existsSync(new URL(`${id}/`, folder)))
+    .flatMap(([id, items]) => Object.entries(items)
+      .filter(([, record]) => !/^\d{4}-\d{2}-\d{2}$/.test(record?.date ?? '') || !record.reference?.trim())
+      .map(([item]) => `${id}: ${item}`));
+  assert.deepEqual(missing, [], 'Do not push or publish: permission is not on record');
 });
 
 test('each game is a guarded student route under Cognitive with its own page, not a nav tab', () => {
@@ -170,16 +221,10 @@ test('every shared-page game has a catalogue card, and every playable card opens
   }
 });
 
-test('held games are not in the repository folder, the routes or the playable cards', () => {
-  for (const id of ['cube-rush', 'tetris', 'picture-memory', 'zigsa-puzzle', 'find-the-new-emoji']) {
-    assert.ok(!existsSync(new URL(`${id}/`, folder)) && !existsSync(new URL(`${id}/`, games)), id);
-    assert.equal(resolveRoute(`/student/cognitive/${id}`).path, '*', id);
-  }
-  const cards = cognitiveCategories.flatMap((category) => category.games);
-  for (const name of ["Rubik's Cube", 'Tetris', 'Memorize pictures', 'Jigsaw Puzzle']) {
-    const found = cards.filter((card) => card.name === name);
-    assert.ok(found.length > 0 && found.every(({ status, link }) => status === 'coming-soon' && link === null), name);
-  }
+test('Memory Sequence stays the version already in the app; the inventory duplicate is not added', () => {
+  assert.ok(!existsSync(new URL('memory-sequence/', folder)));
+  assert.ok(!COGNITIVE_GAMES.some(({ id }) => id === 'memory-sequence'));
+  assert.equal(GAME_LINKS['Memory sequence'], '#/student/cognitive/memory-sequence');
 });
 
 test('card wording matches the playable games', () => {
@@ -188,6 +233,15 @@ test('card wording matches the playable games', () => {
   assert.equal(card('Whack-a-Mole').length, 2);
   assert.equal(card('Alphabet pair matching')[0].description, 'Flip the cards and match the pairs of letters.');
   assert.ok(card('Number sequence recall').every(({ description }) => description === 'Remember where the numbers are, then tap them in order.'));
+  for (const [name, count, id] of [['Cube Challenge', 2, 'cube-rush'], ['Tetris', 1, 'tetris'], ['Jigsaw Puzzle', 1, 'zigsa-puzzle'],
+    ['Memorize pictures', 2, 'picture-memory'], ['Memorise Emoji', 1, 'memorise-emoji'], ['Find the New Emoji', 1, 'find-the-new-emoji'],
+    ['Spot the Difference', 1, 'spot-the-difference']]) {
+    assert.equal(card(name).length, count, name);
+    assert.ok(card(name).every(({ link }) => link === `#/student/cognitive/${id}`), name);
+  }
+  assert.ok(card('Memorize pictures').every(({ description }) => description === 'Study the faces, then put each one back in its place.'));
+  const shown = cognitiveCategories.flatMap(({ games: list }) => list.map(({ name, description }) => `${name} ${description}`)).join(' ');
+  assert.doesNotMatch(shown, /rubik/i);
   assert.ok(card('I went to the market').every(({ description }) => description === 'Remember the shopping list, then find everything on it.'));
 });
 
@@ -195,7 +249,7 @@ test('student data isolation: frames have no access to browser storage, and the 
   const code = read('cognitive-game-page.js').replace(/\/\*[^]*?\*\//g, '');
   assert.match(code, /frame\.setAttribute\('sandbox', \['allow-scripts', game\.sandbox\]\.filter\(Boolean\)\.join\(' '\)\)/);
   assert.ok(code.indexOf("'sandbox'") < code.indexOf('frame.src =') && code.indexOf("'sandbox'") < code.indexOf('frame.srcdoc ='), 'sandboxed before the game loads');
-  for (const source of [code, read('cognitive-game-exit.js'), read('cognitive-game-escape.js')]) assert.doesNotMatch(source, /allow-same-origin|localStorage|sessionStorage|indexedDB/);
+  for (const source of [code, read('cognitive-game-exit.js'), read('cognitive-game-escape.js'), read('cognitive-game-start.js')]) assert.doesNotMatch(source, /allow-same-origin|localStorage|sessionStorage|indexedDB/);
 });
 
 test('a frame gets an extra permission only when its game needs it', () => {
@@ -208,7 +262,7 @@ test('a frame gets an extra permission only when its game needs it', () => {
 });
 
 test('the exit adapter covers every game that has its own way out, and leaves the game HTML otherwise unchanged', () => {
-  const leaves = COGNITIVE_GAMES.filter(({ id }) => /games\.php/.test(read(`cognitive/${id}/index.html`) + read(`cognitive/${id}/script.js`)));
+  const leaves = COGNITIVE_GAMES.filter(({ id }) => /games\.php|history\.back/.test(read(`cognitive/${id}/index.html`) + read(`cognitive/${id}/script.js`)));
   // Tower Blocks hides its own Back button whenever it runs inside a frame.
   assert.match(read('cognitive/tower-blocks/script.js'), /\$\('back'\)\.hidden=!home\|\|location\.protocol==='file:'\|\|window\.top!==window\.self/);
   assert.deepEqual(leaves.map(({ id }) => id).filter((id) => id !== 'tower-blocks').sort(),
@@ -223,6 +277,56 @@ test('the exit adapter covers every game that has its own way out, and leaves th
   }
   assert.throws(() => withExitAdapter('<html></html>', 'https://app.example/g/index.html', 'link'));
   assert.throws(() => withExitAdapter(read('cognitive/whack-a-mole/index.html'), 'https://app.example/g/index.html', 'unknown'));
+});
+
+test('Picture Memory starts only once its frame has a size, and its HTML is otherwise unchanged', () => {
+  assert.deepEqual(COGNITIVE_GAMES.filter(({ sizedStart }) => sizedStart).map(({ id }) => id), ['picture-memory']);
+  assert.ok(COGNITIVE_GAMES.every(({ exit, sizedStart }) => !(exit && sizedStart)));
+  // The reason for the guard: the game divides by the frame's width as it starts.
+  assert.match(read('cognitive/picture-memory/script.js'), /w\*innerHeight\/innerWidth/);
+
+  const html = read('cognitive/picture-memory/index.html');
+  const guarded = withSizedStart(html, 'https://app.example/g/index.html');
+  const [guard, code] = guarded.match(/<link rel="preload" as="script" href="https:\/\/app\.example\/g\/script\.js"><script>(\{[^]*?start\(\)\})<\/script>/);
+  assert.equal(guarded.replace(guard, '<script src="script.js"></script>').replace('https://app.example/g/style.css', 'style.css'), html);
+
+  const run = () => {
+    const added = [];
+    const waiting = [];
+    const sent = [];
+    const context = vm.createContext({
+      innerWidth: 0,
+      innerHeight: 0,
+      addEventListener() {},
+      parent: { postMessage: (message) => sent.push(message) },
+      setTimeout: (callback, _delay, ...args) => waiting.push(() => callback(...args)),
+      document: { createElement: () => ({ remove() {} }), body: { append: (script) => added.push(script) } },
+    });
+    vm.runInContext(code, context);
+    return { added, waiting, sent, context };
+  };
+  const { added, waiting, sent, context } = run();
+  context.innerWidth = 300;
+  waiting.shift()();
+  assert.deepEqual([added.length, waiting.length], [0, 1], 'still waiting for a height');
+  context.innerHeight = 500;
+  waiting.shift()();
+  assert.deepEqual([added.map(({ src }) => src), waiting.length], [['https://app.example/g/script.js'], 0], 'the game starts once');
+  added[0].onerror();
+  waiting.shift()();
+  assert.deepEqual([added.length, sent.length], [2, 0], 'one more try after a failed request');
+  added[1].onload();
+  assert.equal(JSON.stringify(sent), JSON.stringify([{ type: GAME_START_MESSAGE, started: true }]));
+
+  const failed = run();
+  Object.assign(failed.context, { innerWidth: 300, innerHeight: 500 });
+  failed.waiting.shift()();
+  failed.added[0].onerror();
+  failed.waiting.shift()();
+  failed.added[1].onerror();
+  assert.equal(failed.waiting.length, 0, 'no endless retries');
+  assert.equal(JSON.stringify(failed.sent), JSON.stringify([{ type: GAME_START_MESSAGE, started: false }]));
+  assert.throws(() => withSizedStart('<html></html>', 'https://app.example/g/index.html'));
 });
 
 /** Runs a game's adapter script alone, with just enough browser around it. */
@@ -246,11 +350,13 @@ function runAdapter(id, globals = {}) {
   return { sent, click, context, listeners };
 }
 
-test('exit adapter: Alphabet Match leaves through the app, not the browser history', () => {
-  const { sent, context } = runAdapter('alphabet-match');
-  assert.equal(context.history.length, 2);
-  context.history.back();
-  assert.deepEqual(sent, [GAME_EXIT_MESSAGE]);
+test('exit adapter: Alphabet Match and Find the New Emoji leave through the app, not the browser history', () => {
+  for (const id of ['alphabet-match', 'find-the-new-emoji']) {
+    const { sent, context } = runAdapter(id);
+    assert.equal(context.history.length, 2, id);
+    context.history.back();
+    assert.deepEqual(sent, [GAME_EXIT_MESSAGE], id);
+  }
 });
 
 test('exit adapter: Coloured Words Back link leaves through the app; other clicks are untouched', () => {
@@ -290,19 +396,29 @@ test('Memorise Emoji is scaled on narrow landscape phones only, so its Play butt
   assert.equal(frameScale(memorise, 550, 262), 550 / 590);
   assert.equal(frameScale(memorise, 590, 258), 1);
   assert.equal(frameScale(memorise, 320, 500), 1, 'portrait is not scaled');
-  assert.deepEqual(COGNITIVE_GAMES.filter((game) => frameScale(game, 550, 262) !== 1).map(({ id }) => id), ['memorise-emoji']);
+});
+
+test('games that fit a 320 px high phone on their own also fit below the app bar', () => {
+  assert.equal(frameScale(byId('zigsa-puzzle'), 550, 262), 262 / 320);
+  assert.equal(frameScale(byId('cube-rush'), 550, 262), 262 / 300);
+  assert.equal(frameScale(byId('tetris'), 550, 262), 262 / 300);
+  assert.equal(frameScale(byId('zigsa-puzzle'), 648, 320), 1);
+  assert.equal(frameScale(byId('zigsa-puzzle'), 302, 262 + 250), 1, 'portrait is not scaled');
+  assert.deepEqual(COGNITIVE_GAMES.filter((game) => frameScale(game, 550, 262) !== 1).map(({ id }) => id).sort(),
+    ['cube-rush', 'memorise-emoji', 'tetris', 'zigsa-puzzle']);
 });
 
 test('Escape guard: only the repeats of a held key are dropped, and the game HTML is otherwise unchanged', () => {
   const guarded = COGNITIVE_GAMES.filter(({ heldEscape }) => heldEscape);
-  assert.deepEqual(guarded.map(({ id }) => id).sort(), ['memorise-emoji']);
-  assert.ok(guarded.every(({ exit }) => !exit));
+  assert.deepEqual(guarded.map(({ id }) => id).sort(), ['cube-rush', 'memorise-emoji', 'tetris']);
+  assert.ok(guarded.every(({ exit, sizedStart }) => !exit && !sizedStart));
   for (const { id } of guarded) {
     const html = read(`cognitive/${id}/index.html`);
     const adapted = withHeldEscape(html, 'https://app.example/g/index.html');
     assert.equal(adapted.replace(`<script>{${HELD_ESCAPE}}</script>`, '')
       .replace('https://app.example/g/style.css', 'style.css').replace('https://app.example/g/script.js', 'script.js'), html, id);
   }
+  assert.ok(withSizedStart(read('cognitive/picture-memory/index.html'), 'https://app.example/g/index.html').includes(HELD_ESCAPE));
   assert.throws(() => withHeldEscape('<html></html>', 'https://app.example/g/index.html'));
 
   let listener;

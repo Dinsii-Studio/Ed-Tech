@@ -22,6 +22,7 @@ import { button, el, sfx, toast } from '../../shared/components/ui.js';
 import { cognitiveCategories } from './cognitive-data.js';
 import { withHeldEscape } from './cognitive-game-escape.js';
 import { GAME_EXIT_MESSAGE, withExitAdapter } from './cognitive-game-exit.js';
+import { GAME_START_MESSAGE, withSizedStart } from './cognitive-game-start.js';
 import { COGNITIVE_GAMES } from './cognitive-games.js';
 import { createGameBack } from './game-back.js';
 
@@ -39,16 +40,17 @@ function goBack() {
 /** The first catalogue category that lists the game. */
 const categoryOf = (game) => cognitiveCategories.find(({ games }) => games.some(({ link }) => link === game.route));
 
-/** Scale that gives a frame of this size the game's least portrait height, or its least landscape width. */
-export function frameScale({ portraitHeight, landscapeWidth }, width, height) {
+/** Scale that gives a frame of this size the game's least portrait height, or its least landscape width and height. */
+export function frameScale({ portraitHeight, landscapeWidth, landscapeHeight }, width, height) {
   if (width > 0 && width < height && height < portraitHeight) return height / portraitHeight;
-  if (height > 0 && width > height && width < landscapeWidth) return width / landscapeWidth;
+  if (height > 0 && width > height) return Math.min(1, width / landscapeWidth, height / landscapeHeight);
   return 1;
 }
 
 /** The in-memory addition the game needs (see cognitive-games.js), or null to open its file as it is. */
 function adapterFor(game) {
   if (game.exit) return (html) => withExitAdapter(html, game.url, game.exit);
+  if (game.sizedStart) return (html) => withSizedStart(html, game.url);
   if (game.heldEscape) return (html) => withHeldEscape(html, game.url);
   return null;
 }
@@ -81,14 +83,26 @@ export function renderCognitiveGamePage(game) {
   frame.setAttribute('sandbox', ['allow-scripts', game.sandbox].filter(Boolean).join(' '));
   frame.setAttribute('allow', 'autoplay');
   frame.addEventListener('load', () => {
-    loading.remove();
+    // The start guard says when its game is ready.
+    if (!game.sizedStart) loading.remove();
     frame.focus();
   });
   stage.append(loading);
   page.append(bar, stage);
 
+  /* The game's own Back control (exit adapter), or whether the game started (start guard). */
+  const onMessage = (event) => {
+    if (!event.source || event.source !== frame.contentWindow) return;
+    if (game.exit && event.data?.type === GAME_EXIT_MESSAGE) goBack();
+    if (game.sizedStart && event.data?.type === GAME_START_MESSAGE) {
+      if (event.data.started) loading.remove();
+      else loading.textContent = LOAD_ERROR;
+    }
+  };
   const adapt = adapterFor(game);
   if (adapt) {
+    // Before the frame loads: the start guard can answer before the page is mounted.
+    globalThis.addEventListener('message', onMessage);
     fetch(game.url)
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -114,16 +128,14 @@ export function renderCognitiveGamePage(game) {
     const size = scale < 1 ? `${100 / scale}%` : '';
     Object.assign(frame.style, { width: size, height: size, transformOrigin: '0 0', transform: scale < 1 ? `scale(${scale})` : '' });
   };
-  /* The game's own Back control, passed on by the exit adapter. */
-  const onMessage = (event) => {
-    if (event.source === frame.contentWindow && event.source && event.data?.type === GAME_EXIT_MESSAGE) goBack();
-  };
   const mount = () => {
-    if (!page.isConnected) return;
+    if (!page.isConnected) {
+      globalThis.removeEventListener('message', onMessage);
+      return;
+    }
     fit();
     toast(NOT_SAVED_NOTICE);
     globalThis.addEventListener('resize', fit);
-    if (game.exit) globalThis.addEventListener('message', onMessage);
     const onRoute = () => {
       if (page.isConnected) return;
       globalThis.removeEventListener('resize', fit);

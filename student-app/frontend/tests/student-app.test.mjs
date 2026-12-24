@@ -154,7 +154,8 @@ test('cognitive search matches game names and categories', () => {
     '4-7-8 Breathing', 'Deep Breathing', 'Pursed-Lip Breathing', 'Gentle Rhythm Breathing',
     'Nonogram', 'Pattern Rep', 'Sudoku', '2048', 'Tic Tac Toe', 'Chess', 'Tower of Hanoi', 'Sliding Puzzle', 'Arrow Swipe',
     'Tower Blocks', 'Whack-a-Mole', 'Find matching emoji', 'Number sequence recall', 'I went to the market', 'Trivia quiz',
-    'Pair of cards', 'Alphabet pair matching', 'Coloured words', 'Memorise Emoji', 'Spot the Difference']);
+    'Pair of cards', 'Alphabet pair matching', 'Coloured words', 'Memorise Emoji', 'Spot the Difference', 'Find the New Emoji',
+    'Jigsaw Puzzle', 'Memorize pictures', 'Cube Challenge', 'Tetris']);
   assert.ok(cognitiveCategories.every(({ games }) => games.every((game) => game.status === (playable.has(game.name) ? 'playable' : 'coming-soon'))));
 });
 
