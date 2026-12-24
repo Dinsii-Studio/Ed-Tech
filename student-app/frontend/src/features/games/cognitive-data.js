@@ -74,6 +74,8 @@ export const GAME_LINKS = Object.freeze({
   'Pair of cards': '#/student/cognitive/pair-of-cards',
   'Alphabet pair matching': '#/student/cognitive/alphabet-match',
   'Coloured words': '#/student/cognitive/coloured-words',
+  'Memorise Emoji': '#/student/cognitive/memorise-emoji',
+  'Spot the Difference': '#/student/cognitive/spot-the-difference',
   // Pranayama breathing exercises (pranayama-page.js).
   'Belly Bee Breathing': '#/student/cognitive/breathing/belly',
   'Box Breathing': '#/student/cognitive/breathing/box',
@@ -95,6 +97,10 @@ const INTEGRATED_GAMES = Object.freeze({
   ]),
   Memory: Object.freeze([
     { after: 'Memory sequence', game: ['Adaptive Training', 'adaptive', '#d6f1ff', 'Spot the squares and sounds that repeat. The game grows with you!'] },
+    { after: 'Find matching emoji', game: ['Memorise Emoji', '🦋', '#ddd6fe', 'Remember where each emoji goes, then put them back.'] },
+  ]),
+  Attention: Object.freeze([
+    { after: 'Nonogram', game: ['Spot the Difference', '🔍', '#bbf7d0', 'Compare two pictures and find what is different.'] },
   ]),
   /*
    * Deep Breathing takes Nadi Shodhana's place. Gentle Rhythm Breathing takes

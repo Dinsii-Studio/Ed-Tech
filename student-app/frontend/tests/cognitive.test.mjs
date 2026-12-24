@@ -27,9 +27,9 @@ test('catalogue reproduces every prototype category in order with its game count
   assert.deepEqual(cognitiveCategories.map(({ name, games }) => [name, games.length]), [
     ['Mindfulness', 6],
     ['Breathing exercises', 6],
-    ['Attention', 7],
+    ['Attention', 8],
     ['Reasoning', 6],
-    ['Memory', 13],
+    ['Memory', 14],
     ['Coordination', 6],
     ['Visuospatial', 6],
     ['Strategic', 5],
@@ -37,7 +37,7 @@ test('catalogue reproduces every prototype category in order with its game count
     ['Photographic Memory', 8],
     ['Extras', 4],
   ]);
-  assert.equal(totalGames(), 73);
+  assert.equal(totalGames(), 75);
 });
 
 test('every game has a name, art, colour and description, and SVG art ids resolve', () => {
@@ -58,9 +58,10 @@ test('statuses: exactly the integrated games are playable, every other catalogue
     'breathing-exercises--belly-bee-breathing', 'breathing-exercises--box-breathing', 'breathing-exercises--4-7-8-breathing',
     'breathing-exercises--deep-breathing', 'breathing-exercises--pursed-lip-breathing', 'breathing-exercises--gentle-rhythm-breathing',
     'attention--schulte-table', 'attention--whack-a-mole', 'attention--arrow-swipe', 'attention--pattern-rep', 'attention--nonogram',
+    'attention--spot-the-difference',
     'reasoning--sudoku', 'reasoning--tower-of-hanoi', 'reasoning--chess', 'reasoning--2048', 'reasoning--tic-tac-toe',
     'memory--pair-of-cards', 'memory--memory-sequence', 'memory--adaptive-training', 'memory--number-sequence-recall',
-    'memory--find-matching-emoji', 'memory--i-went-to-the-market', 'memory--trivia-quiz', 'memory--alphabet-pair-matching',
+    'memory--find-matching-emoji', 'memory--memorise-emoji', 'memory--i-went-to-the-market', 'memory--trivia-quiz', 'memory--alphabet-pair-matching',
     'memory--pattern-rep', 'memory--nonogram',
     'coordination--whack-a-mole', 'coordination--arrow-swipe', 'coordination--tower-blocks', 'coordination--nonogram',
     'visuospatial--sliding-puzzle', 'visuospatial--tower-blocks', 'visuospatial--schulte-table',
@@ -110,8 +111,8 @@ test('header configuration per page', () => {
   assert.equal(headerModeFor('/student/cognitive/mindfulness'), null);
   assert.equal(headerModeFor('/student/cognitive/schulte-table'), null);
   for (const id of ['belly', 'box', '4-7-8', 'deep', 'lip', 'gentle']) assert.equal(headerModeFor(`/student/cognitive/breathing/${id}`), null);
-  // 17 listed by hand, plus the 18 games on the shared page (cognitive-games.test.mjs).
-  assert.equal(Object.keys(HEADER_MODES).length, 35);
+  // 17 listed by hand, plus the 20 games on the shared page (cognitive-games.test.mjs).
+  assert.equal(Object.keys(HEADER_MODES).length, 37);
 });
 
 test('cognitive view selectors show Neurobic + Habits and always offer a way back', () => {

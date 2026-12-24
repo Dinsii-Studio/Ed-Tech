@@ -34,7 +34,8 @@ Object.defineProperty(history,'back',{configurable:true,value:leave});`,
   'idle-button': onBackClick("state!=='playing'&&state!=='ready'"),
 });
 
-const attribute = (value) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+/** Text made safe for a double-quoted HTML attribute. */
+export const attribute = (value) => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
 
 /**
  * The game's own HTML, with its two file links made absolute (a `srcdoc` page

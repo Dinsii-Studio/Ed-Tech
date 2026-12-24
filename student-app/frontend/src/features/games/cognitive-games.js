@@ -14,8 +14,13 @@
  * - `sandbox`: one extra frame permission the game needs: `allow-forms` for a
  *   settings form, `allow-modals` for the game's own alert(). Never
  *   `allow-same-origin` (see cognitive-game-page.js).
+ * - `heldEscape`: the game opens and closes its pause window over and over
+ *   while Escape is held (see cognitive-game-escape.js). Not combined with
+ *   `exit`.
  * - `portraitHeight`: the least height, in px, at which the game uses its
  *   portrait layout. Smaller portrait frames are scaled to it.
+ * - `landscapeWidth`: the least width, in px, at which the game's landscape
+ *   layout fits. Narrower landscape frames are scaled to it.
  *
  * Schulte Table was integrated first and keeps its own page
  * (schulte-table-page.js).
@@ -28,7 +33,9 @@ const game = (id, name, icon, background, options = {}) => Object.freeze({
   light: false,
   exit: null,
   sandbox: null,
+  heldEscape: false,
   portraitHeight: 0,
+  landscapeWidth: 0,
   ...options,
   path: `/student/cognitive/${id}`,
   route: `#/student/cognitive/${id}`,
@@ -53,6 +60,9 @@ export const COGNITIVE_GAMES = Object.freeze([
   game('shopping-spree', 'Shopping Spree', '🛒', '#effbf0', { light: true, sandbox: 'allow-forms' }),
   game('trivia-quiz', 'Trivia Quiz', '🏆', '#090d31'),
   game('pair-of-cards', 'Pair of Cards', '🃏', '#c9baff', { light: true }),
+  // In landscape its 340 px Play button is wider than its column (60%) below 584 px.
+  game('memorise-emoji', 'Memorise Emoji', '🦋', '#211156', { heldEscape: true, landscapeWidth: 590 }),
+  game('spot-the-difference', 'Spot the Difference', '🔍', '#f3faf9', { light: true }),
   // Games with their own Back control
   game('alphabet-match', 'Alphabet Match', '🔤', '#070c19', { exit: 'history' }),
   game('coloured-words', 'Coloured Words', '🎨', '#fffbee', { light: true, exit: 'link' }),

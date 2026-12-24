@@ -130,7 +130,7 @@ test('Breathing exercises row: six playable exercises, no Nadi Shodhana, Deep Br
   assert.deepEqual(row.games.map(({ link }) => link), PRANAYAMA_EXERCISES.map(({ route }) => route));
   assert.deepEqual(PRANAYAMA_EXERCISES.map(({ name }) => name), APPROVED_NAMES);
   for (const exercise of PRANAYAMA_EXERCISES) assert.equal(GAME_LINKS[exercise.name], exercise.route);
-  assert.equal(totalGames(), 73);
+  assert.equal(totalGames(), 75);
   assert.equal(searchGames('nadi').length, 0);
 });
 
