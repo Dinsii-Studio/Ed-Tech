@@ -20,16 +20,20 @@ router = APIRouter(
 
 
 class LearnerCachePolicy:
-    """Cover validation failures, authentication and guarded database errors too."""
+    """Keep learner and guardian identity responses private, including errors."""
 
     def __init__(self, app: ASGIApp, prefix: str) -> None:
+        self.identity_paths = {prefix + "/me", prefix + "/parents/children"}
         self.app = app
         self.prefix = prefix + "/learn/"
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http" or not scope["path"].removeprefix(
-            scope.get("root_path", "")
-        ).startswith(self.prefix):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        path = scope["path"].removeprefix(scope.get("root_path", ""))
+        if path not in self.identity_paths and not path.startswith(self.prefix):
             await self.app(scope, receive, send)
             return
 

@@ -1,0 +1,61 @@
+{
+  "empty": {
+    "student_id": "00000000-0000-4000-8000-000000000001",
+    "as_of": "2026-12-16T12:00:00Z",
+    "timezone": "Asia/Kolkata",
+    "week": {
+      "start": "2026-12-14",
+      "end_exclusive": "2026-12-21",
+      "completed_concepts": 0,
+      "quiz_attempts": 0,
+      "active_days": 0,
+      "learning_seconds": null
+    },
+    "recent": [],
+    "assessments": [],
+    "courses": null,
+    "games": null
+  },
+  "firstPassAndRetry": {
+    "student_id": "00000000-0000-4000-8000-000000000002",
+    "as_of": "2026-12-16T12:00:00Z",
+    "timezone": "Asia/Kolkata",
+    "week": {
+      "start": "2026-12-14",
+      "end_exclusive": "2026-12-21",
+      "completed_concepts": 1,
+      "quiz_attempts": 2,
+      "active_days": 1,
+      "learning_seconds": null
+    },
+    "recent": [
+      {
+        "concept_id": "00000000-0000-4000-8000-000000000003",
+        "title": null,
+        "completed_at": "2026-12-13T18:30:00Z"
+      }
+    ],
+    "assessments": [
+      {
+        "attempt_id": "00000000-0000-4000-8000-000000000005",
+        "concept_id": "00000000-0000-4000-8000-000000000003",
+        "title": null,
+        "submitted_at": "2026-12-13T18:30:00Z",
+        "correct_count": 5,
+        "question_count": 5,
+        "passed": true
+      },
+      {
+        "attempt_id": "00000000-0000-4000-8000-000000000004",
+        "concept_id": "00000000-0000-4000-8000-000000000003",
+        "title": null,
+        "submitted_at": "2026-12-13T18:30:00Z",
+        "correct_count": 4,
+        "question_count": 5,
+        "passed": true
+      }
+    ],
+    "courses": null,
+    "games": null
+  }
+}

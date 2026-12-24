@@ -198,6 +198,34 @@ def test_new_routes_return_503_without_a_database(
     assert response.json()["error"]["code"] == "database_unavailable"
 
 
+@pytest.mark.parametrize("path", ["/api/v1/me", "/api/v1/parents/children"])
+def test_identity_reads_are_private(
+    db_client: TestClient, signing_key: Any, settings: Settings, identity: FakeIdentity, path: str
+) -> None:
+    headers = {"Authorization": f"Bearer {_token(signing_key, settings)}"}
+    anonymous = db_client.get(path)
+    assert anonymous.status_code == 401
+    allowed = db_client.get(path, headers=headers)
+    assert allowed.status_code == 200
+    identity.raise_error = ForbiddenError("Access denied")
+    denied = db_client.get(path, headers=headers)
+    assert denied.status_code == 403
+    for response in (anonymous, allowed, denied):
+        assert response.headers["cache-control"] == "private, no-store"
+
+
+@pytest.mark.parametrize("path", ["/api/v1/me", "/api/v1/parents/children"])
+def test_unexpected_identity_errors_are_private(
+    db_client: TestClient, signing_key: Any, settings: Settings, identity: FakeIdentity, path: str
+) -> None:
+    identity.raise_error = RuntimeError("Synthetic error")
+    headers = {"Authorization": f"Bearer {_token(signing_key, settings)}"}
+    with TestClient(db_client.app, raise_server_exceptions=False) as client:
+        response = client.get(path, headers=headers)
+    assert response.status_code == 500
+    assert response.headers["cache-control"] == "private, no-store"
+
+
 def test_me_without_database_keeps_the_original_shape(
     no_db_client: TestClient, signing_key: Any, settings: Settings
 ) -> None:
