@@ -38,3 +38,5 @@ zigsa-puzzle | Jigsaw Puzzle | 1 | a0fef27 | AMBER
 ## Shared layout changes on main
 
 [PR #44](https://github.com/Dinsii-Studio/Ed-Tech/pull/44) includes [d625788](https://github.com/Dinsii-Studio/Ed-Tech/commit/d6257882788131bb3ddf224cd27390fc76f61008). Git credits shaikinzamam for the adaptive-training and memory-sequence page updates, cognitive.css and the new short-landscape-fit.js. Both shared files remain AMBER. The accompanying short-landscape-fit.test.mjs is test code outside the runtime register. Contributor permissions remain unverified.
+
+The shared catalogue and routing files cognitive-data.js, cognitive-game-page.js and cognitive-games.js at 62a515d last changed in e8b9d36 (Git author label shaikinzamam). Their main versions are tracked separately from the five-game integration versions. All three remain AMBER.

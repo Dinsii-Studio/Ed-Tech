@@ -41,6 +41,8 @@ python -O verify.py
 
 Offline checks use the pinned registers and [five route entries](Additional-routes.txt) extracted from cognitive-data.js at the historical inventory snapshot. They do not access game media or fetch history. The historical ID is only a fixed sorting seed. For each group, sort by SHA-256 of the seed plus module ID and rotate leads in the order above.
 
-For an independent Git comparison, run `python verify.py --git` in this branch's governance directory with main commit 62a515d available. This checks the 24 baseline games and all four PR #44 runtime hashes. The additional five are checked against the saved route excerpt only. No development branch is needed.
+Keep the extracted directory structure intact, including THIRD_PARTY_NOTICES.md at the root. The verifier checks all eight documents and its own file against SHA256SUMS. It treats CRLF as LF for package text only. For an independent integrity check compare SHA256SUMS with the copy in the trusted GitHub commit.
 
-A pass confirms the recorded inventory and assignments only. Review changes to the evidence before updating the pinned digests.
+In a checkout of the governance branch with main commit 62a515d available, run `python docs/governance/verify.py --git` from the repository root. This also checks the manifest against HEAD, all 24 baseline games and every tracked runtime file under student-app/frontend/src/features/games at that baseline. Only .gitattributes and .gitkeep are excluded. Raw Git bytes are hashed without line-ending conversion. LFS pointer IDs are compared without downloading media. Historical-only and local-preview records are covered by document integrity checks, not a fresh retrieval of those snapshots.
+
+A pass confirms the recorded inventory, document integrity and assignments. It does not grant publication rights.

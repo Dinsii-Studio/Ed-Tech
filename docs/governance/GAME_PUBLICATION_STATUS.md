@@ -4,7 +4,9 @@
 
 ## Register scope
 
-The 305 historical records are preserved. Four PR #44 runtime records add three main-branch versions and one new file. Count paths together with their source snapshot. Of 309 records, 308 have both permissions pending and one is conditional. No game has gained clearance.
+The register contains 305 historical entries, four PR #44 entries and three additional main versions of shared catalogue and routing files. Of 312 records, 311 have both permissions pending and one remains conditional. Count each path with its source snapshot. No game has gained clearance.
+
+For 49 historical text files, the register now uses SHA-256 of the stored Git blob bytes instead of a Windows checkout with CRLF expansion. The original values remain in fc6c75e. LFS records identify object IDs only. No binary payload, QA approval hash or licensing decision changed.
 
 The [review guide](Founder-Review.md) explains offline verification. The five additional routes are metadata only. Keep the original portraits excluded. History cleanup requires separate coordination and has not been performed.
 
