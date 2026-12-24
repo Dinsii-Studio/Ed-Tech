@@ -6,9 +6,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import router as v1_router
+from app.api.v1.routes.learn import LearnerCachePolicy
 from app.core.config import Settings, get_settings
 from app.core.errors import register_exception_handlers
-from app.core.private_responses import PrivateResponsePolicy
 from app.core.request_limits import RequestBodyLimitMiddleware
 from app.db.postgrest import PostgrestRepository
 from app.db.protocols import DataRepository
@@ -110,7 +110,7 @@ def create_app(
 
     application.include_router(v1_router, prefix=resolved_settings.api_v1_prefix)
     register_exception_handlers(application)
-    application.add_middleware(PrivateResponsePolicy, prefix=resolved_settings.api_v1_prefix)
+    application.add_middleware(LearnerCachePolicy, prefix=resolved_settings.api_v1_prefix)
 
     return application
 
