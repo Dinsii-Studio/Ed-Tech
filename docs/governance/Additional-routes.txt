@@ -1,0 +1,5 @@
+'Find the New Emoji': '#/student/cognitive/find-the-new-emoji',
+'Jigsaw Puzzle': '#/student/cognitive/zigsa-puzzle',
+'Memorize pictures': '#/student/cognitive/picture-memory',
+'Cube Challenge': '#/student/cognitive/cube-rush',
+Tetris: '#/student/cognitive/tetris',

@@ -2,6 +2,12 @@
 
 [Founder review assignments and verification](Founder-Review.md) cover all 29 games. Publication remains on hold.
 
+## Register scope
+
+The 305 historical records are preserved. Four PR #44 runtime records add three main-branch versions and one new file. Count paths together with their source snapshot. Of 309 records, 308 have both permissions pending and one is conditional. No game has gained clearance.
+
+The [review guide](Founder-Review.md) explains offline verification. The five additional routes are metadata only. Keep the original portraits excluded. History cleanup requires separate coordination and has not been performed.
+
 ## Decision snapshot
 
 29 gameplay modules are AMBER. None is GREEN or confirmed RED. The 25 standalone directories comprise 18 introduced at 418788f, two at e8b9d36 and five at a0fef27. Addition, Memory Sequence, Adaptive Training and Schulte Table have dedicated wrappers. Count a repeated catalogue card once. Exclude the Mindfulness player, six Pranayama routes, Habits, Neurobic and unlinked placeholders from the game total. The ownership table includes Mindfulness for adjacent media review.

@@ -32,11 +32,15 @@ Collect signed file-level declarations and upstream URLs, commits and licences. 
 
 Open the [assignment register](Assignments.csv) for module IDs and individual review leads. The [ownership register](GAME_OWNERSHIP_REGISTER.md) and [asset register](GAME_ASSET_REGISTER.csv) track the separate rights review.
 
-From a full clone with this branch checked out, run the [verification script](verify.py) using Python 3. The development branch provides the additional inventory snapshot.
+Run these commands in the governance directory of the ZIP or checkout using Python 3.9 or later.
 
 ```sh
-git fetch origin dev-inzamam
-python docs/governance/verify.py
+python verify.py
+python -O verify.py
 ```
 
-The script sorts each group by the SHA-256 digest of the full inventory commit ID followed by the module ID. It rotates leads in the order above, starting again for the additional group. It checks the CSV against the two historical inventories, the puzzle route and the governance registers. A pass confirms assignment coverage only.
+Offline checks use the pinned registers and [five route entries](Additional-routes.txt) extracted from cognitive-data.js at the historical inventory snapshot. They do not access game media or fetch history. The historical ID is only a fixed sorting seed. For each group, sort by SHA-256 of the seed plus module ID and rotate leads in the order above.
+
+For an independent Git comparison, run `python verify.py --git` in this branch's governance directory with main commit 62a515d available. This checks the 24 baseline games and all four PR #44 runtime hashes. The additional five are checked against the saved route excerpt only. No development branch is needed.
+
+A pass confirms the recorded inventory and assignments only. Review changes to the evidence before updating the pinned digests.
