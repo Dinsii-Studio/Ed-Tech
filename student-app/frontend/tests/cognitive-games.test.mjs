@@ -6,6 +6,7 @@ import vm from 'node:vm';
 import { GAME_LINKS, cognitiveCategories } from '../src/features/games/cognitive-data.js';
 import { GAME_EXIT_MESSAGE, withExitAdapter } from '../src/features/games/cognitive-game-exit.js';
 import { frameScale } from '../src/features/games/cognitive-game-page.js';
+import { HELD_ESCAPE, withHeldEscape } from '../src/features/games/cognitive-game-escape.js';
 import { COGNITIVE_GAMES } from '../src/features/games/cognitive-games.js';
 import { resolveRoute, studentGamePages, studentPages } from '../src/app/routes.js';
 import { headerModeFor } from '../src/shared/layouts/student-layout.js';
@@ -109,6 +110,16 @@ const APPROVED = Object.freeze({
     'c964bec8ed4e046366b93a832f3707e37182c3332b40a2d4b9ee58b159960c59',
     'c25efd64e1e2f7837a49c891c1583f69dc1cc6f24626a4c628a159b77a36caae',
   ],
+  'memorise-emoji': [
+    'ec5fd4f21c357aae28354808b4aeb1090afbe89807a10cfd4f333785dde53748',
+    '0d465b54a8409f418542e0a2ba11f3bb41840787c79c470993279b57ddbd5c60',
+    '16d5401156f744db9f598687e80794ec36cbd2cbd3fb0c2e7237c2c3d10d3eea',
+  ],
+  'spot-the-difference': [
+    'f93e0e9c2402f8b1715535a2dce835eb548ec36afe52b0f5a4d6a05b270df225',
+    'cb4fbe50974a7cb405d1dde1db5e3d4ccc5630241e3116e34177915f78d48231',
+    '7ccdd6f055bffbe66c8f782a91d31c7e5ff004b6093dabed0d89a581257405d4',
+  ],
 });
 /** Licence texts for embedded fonts and pictures whose game files do not include them. */
 const NOTICES = ['emoji-match', 'pair-of-cards', 'shopping-spree', 'tower-of-hanoi', 'trivia-quiz'];
@@ -160,7 +171,7 @@ test('every shared-page game has a catalogue card, and every playable card opens
 });
 
 test('held games are not in the repository folder, the routes or the playable cards', () => {
-  for (const id of ['cube-rush', 'tetris', 'picture-memory', 'zigsa-puzzle', 'find-the-new-emoji', 'memorise-emoji', 'spot-the-difference']) {
+  for (const id of ['cube-rush', 'tetris', 'picture-memory', 'zigsa-puzzle', 'find-the-new-emoji']) {
     assert.ok(!existsSync(new URL(`${id}/`, folder)) && !existsSync(new URL(`${id}/`, games)), id);
     assert.equal(resolveRoute(`/student/cognitive/${id}`).path, '*', id);
   }
@@ -184,7 +195,7 @@ test('student data isolation: frames have no access to browser storage, and the 
   const code = read('cognitive-game-page.js').replace(/\/\*[^]*?\*\//g, '');
   assert.match(code, /frame\.setAttribute\('sandbox', \['allow-scripts', game\.sandbox\]\.filter\(Boolean\)\.join\(' '\)\)/);
   assert.ok(code.indexOf("'sandbox'") < code.indexOf('frame.src =') && code.indexOf("'sandbox'") < code.indexOf('frame.srcdoc ='), 'sandboxed before the game loads');
-  for (const source of [code, read('cognitive-game-exit.js')]) assert.doesNotMatch(source, /allow-same-origin|localStorage|sessionStorage|indexedDB/);
+  for (const source of [code, read('cognitive-game-exit.js'), read('cognitive-game-escape.js')]) assert.doesNotMatch(source, /allow-same-origin|localStorage|sessionStorage|indexedDB/);
 });
 
 test('a frame gets an extra permission only when its game needs it', () => {
@@ -269,6 +280,39 @@ test('Whack-a-Mole is scaled to its portrait layout on very small phones only', 
   assert.equal(frameScale(mole, 342, 590), 1);
   assert.equal(frameScale(mole, 826, 344), 1, 'landscape keeps the landscape layout');
   assert.deepEqual(COGNITIVE_GAMES.filter((game) => frameScale(game, 302, 516) !== 1).map(({ id }) => id), ['whack-a-mole']);
+});
+
+test('Memorise Emoji is scaled on narrow landscape phones only, so its Play button fits', () => {
+  const css = read('cognitive/memorise-emoji/style.css');
+  assert.match(css, /#start\{[^}]*width:min\(80vw,340px\)/);
+  assert.match(css, /@media\(max-height:480px\) and \(orientation:landscape\)\{#home\{grid-template-columns:40% 60%/);
+  const memorise = byId('memorise-emoji');
+  assert.equal(frameScale(memorise, 550, 262), 550 / 590);
+  assert.equal(frameScale(memorise, 590, 258), 1);
+  assert.equal(frameScale(memorise, 320, 500), 1, 'portrait is not scaled');
+  assert.deepEqual(COGNITIVE_GAMES.filter((game) => frameScale(game, 550, 262) !== 1).map(({ id }) => id), ['memorise-emoji']);
+});
+
+test('Escape guard: only the repeats of a held key are dropped, and the game HTML is otherwise unchanged', () => {
+  const guarded = COGNITIVE_GAMES.filter(({ heldEscape }) => heldEscape);
+  assert.deepEqual(guarded.map(({ id }) => id).sort(), ['memorise-emoji']);
+  assert.ok(guarded.every(({ exit }) => !exit));
+  for (const { id } of guarded) {
+    const html = read(`cognitive/${id}/index.html`);
+    const adapted = withHeldEscape(html, 'https://app.example/g/index.html');
+    assert.equal(adapted.replace(`<script>{${HELD_ESCAPE}}</script>`, '')
+      .replace('https://app.example/g/style.css', 'style.css').replace('https://app.example/g/script.js', 'script.js'), html, id);
+  }
+  assert.throws(() => withHeldEscape('<html></html>', 'https://app.example/g/index.html'));
+
+  let listener;
+  vm.runInContext(HELD_ESCAPE, vm.createContext({ addEventListener: (type, callback, capture) => { assert.deepEqual([type, capture], ['keydown', true]); listener = callback; } }));
+  const press = (key, repeat) => {
+    const calls = [];
+    listener({ key, repeat, preventDefault: () => calls.push('prevented'), stopImmediatePropagation: () => calls.push('stopped') });
+    return calls.length;
+  };
+  assert.deepEqual([press('Escape', false), press('Escape', true), press('ArrowLeft', true)], [0, 2, 0]);
 });
 
 test('short screens hide the bottom nav while a game is open', () => {

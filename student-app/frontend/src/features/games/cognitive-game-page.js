@@ -20,6 +20,7 @@
  */
 import { button, el, sfx, toast } from '../../shared/components/ui.js';
 import { cognitiveCategories } from './cognitive-data.js';
+import { withHeldEscape } from './cognitive-game-escape.js';
 import { GAME_EXIT_MESSAGE, withExitAdapter } from './cognitive-game-exit.js';
 import { COGNITIVE_GAMES } from './cognitive-games.js';
 import { createGameBack } from './game-back.js';
@@ -38,9 +39,18 @@ function goBack() {
 /** The first catalogue category that lists the game. */
 const categoryOf = (game) => cognitiveCategories.find(({ games }) => games.some(({ link }) => link === game.route));
 
-/** Scale that gives a portrait frame of this size the game's least portrait height. */
-export function frameScale({ portraitHeight }, width, height) {
-  return width > 0 && width < height && height < portraitHeight ? height / portraitHeight : 1;
+/** Scale that gives a frame of this size the game's least portrait height, or its least landscape width. */
+export function frameScale({ portraitHeight, landscapeWidth }, width, height) {
+  if (width > 0 && width < height && height < portraitHeight) return height / portraitHeight;
+  if (height > 0 && width > height && width < landscapeWidth) return width / landscapeWidth;
+  return 1;
+}
+
+/** The in-memory addition the game needs (see cognitive-games.js), or null to open its file as it is. */
+function adapterFor(game) {
+  if (game.exit) return (html) => withExitAdapter(html, game.url, game.exit);
+  if (game.heldEscape) return (html) => withHeldEscape(html, game.url);
+  return null;
 }
 
 export function renderCognitiveGamePage(game) {
@@ -77,14 +87,15 @@ export function renderCognitiveGamePage(game) {
   stage.append(loading);
   page.append(bar, stage);
 
-  if (game.exit) {
+  const adapt = adapterFor(game);
+  if (adapt) {
     fetch(game.url)
       .then((response) => {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         return response.text();
       })
       .then((html) => {
-        frame.srcdoc = withExitAdapter(html, game.url, game.exit);
+        frame.srcdoc = adapt(html);
         stage.append(frame);
       })
       .catch(() => { loading.textContent = LOAD_ERROR; });
