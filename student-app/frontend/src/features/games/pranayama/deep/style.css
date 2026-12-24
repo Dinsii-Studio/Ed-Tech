@@ -1,0 +1,123 @@
+*{box-sizing:border-box}
+body{margin:0;background:#03214b;color:#f4ffff;font:16px "Segoe UI",system-ui,sans-serif;text-align:center}
+#sea{position:fixed;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% -20%,#41cddc 0,#0c92b4 26%,#055486 53%,#062854 78%,#021434)}
+#sea>svg{width:100%;height:100%;position:absolute;inset:0}
+#sea span{position:absolute;border-radius:50%;border:1px solid #9efcff66;box-shadow:inset 1px 2px 3px #ceffff80;animation:rise 25s linear infinite}
+@keyframes rise{from{transform:translateY(104vh)}to{transform:translateY(-5vh)}}
+#app{position:relative;min-height:100svh;display:flex;flex-direction:column;padding:clamp(14px,3vh,34px) clamp(14px,4vw,68px) clamp(18px,5vh,60px)}
+header,.actions,.settings,label,button,.adjust{display:flex;align-items:center;justify-content:center;gap:12px}
+header{justify-content:flex-start;font-size:clamp(19px,2vw,25px);letter-spacing:-.7px}
+#sound{margin-left:auto}
+button{cursor:pointer;background:#0229516b;border:1px solid #b9efff52;color:inherit;font:inherit;font-size:17px;font-weight:650;border-radius:50px;height:46px;min-width:46px;touch-action:manipulation;transition:background .2s,transform .2s}
+button:hover:enabled{background:#3387a9}button:active:enabled{transform:scale(.95)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid #ffe397;outline-offset:3px}
+button svg,i svg{width:22px;height:22px;display:block}
+#help{font-size:23px}
+main{margin:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2vh,20px);padding-top:8px}
+#prompt{text-shadow:0 2px 14px #00416e88}
+h1,h2,p{margin:0}
+h1{font-size:clamp(31px,min(6.4vh,7.9vw),62px);letter-spacing:-.045em;line-height:1.15}
+#hint{margin-top:6px;font-size:clamp(16px,2.35vh,21px);color:#e0ffff;font-weight:500}
+#stage{width:clamp(210px,min(49svh,82vw,calc(100svh - 390px)),490px);background:radial-gradient(closest-side,#55fefb55,transparent);border-radius:50%}
+#stage svg{display:block;width:100%;overflow:visible}
+#lumi,#eyes,#arms{transform-origin:center;transform-box:fill-box}
+#lumi{filter:drop-shadow(0 0 16px #5dfcfb77)}
+#float{animation:bob 4s ease-in-out infinite}
+#eyes{animation:blink 5s infinite}
+#arms{animation:wave 3s ease-in-out infinite alternate;transform-origin:top}
+#closed,.out #eyes{display:none}.out #closed{display:block}
+@keyframes bob{50%{transform:translateY(-9px)}}
+@keyframes blink{0%,46%,51%,100%{transform:scaleY(1)}49%{transform:scaleY(.08)}}
+@keyframes wave{from{transform:skewX(-5deg)}to{transform:skewX(6deg)}}
+#dock,dialog{background:linear-gradient(115deg,#0c4166f5,#07244df5);border:1px solid #acebff50;box-shadow:0 16px 55px #00143952,inset 0 1px #ffffff15;border-radius:30px;padding:22px;color:white}
+#dock{width:min(600px,100%)}
+.settings{gap:0;margin:0 -10px 19px}
+.settings>div{flex:1;min-width:0}
+.settings>div+div{border-left:1px solid #96cdea40}
+label{font-weight:600;font-size:15px;color:#d5eeff;gap:6px;margin-bottom:7px}
+i svg{width:18px;height:18px}
+#in i{color:#69ffdd}#out i{color:#d7b9ff}
+.adjust,#elapsed{height:42px;font-size:23px;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.adjust button{font-size:22px;background:#c3ecff1c;height:40px;min-width:40px;font-weight:400}
+.adjust b{min-width:46px}
+#elapsed{display:grid;place-items:center}
+#start,#tour,#next{background:linear-gradient(115deg,#92ffe1,#45e8dc);color:#032c43;box-shadow:0 4px 20px #52ffe52b;flex:1;border:none}
+#start:hover,#tour:hover,#next:hover{filter:brightness(1.1)}
+#start,#reset{height:56px;font-size:19px;border-radius:18px}
+#reset{width:58px;background:#ffffff12}
+dialog{width:min(390px,94vw);text-align:left;padding:24px;background:#082d50;border-radius:24px}
+dialog::backdrop{background:#01142ccc}
+dialog p{color:#d2e8f6;line-height:1.5;margin:10px 0 18px}
+#close,#skip{float:right}
+#close{font-size:24px}
+#tour{width:100%}
+#guide{position:fixed;inset:auto;margin:0;padding:18px;max-height:calc(100dvh - 16px)}
+#guide::backdrop{background:transparent}
+#guide h2{margin-top:10px;font-size:21px}
+#guide p{font-size:15px;margin:5px 0 12px}
+#step{color:#71f9db;font-weight:bold}
+#skip{background:none;border:none;font-size:14px;height:32px;margin-top:-6px}
+#prev{padding:0 18px}
+.focus{outline:3px solid #81ffdc;outline-offset:4px;border-radius:18px;box-shadow:0 0 0 300vmax #00112ca6}
+#stage.focus{border-radius:50%}
+@media(max-width:570px){
+#dock{padding:17px 12px;border-radius:24px}
+.settings{margin:0 -6px 16px;display:grid;grid-template-columns:1fr 1fr}
+#time{grid-column:span 2;display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px;border:none}
+#time label{margin:0}#elapsed{height:auto;font-size:17px}
+.adjust{gap:4px;font-size:20px}.adjust button{min-width:38px;height:40px}
+.adjust b{min-width:37px}
+#stage{width:clamp(192px,min(84vw,calc(100svh - 426px)),385px)}
+header{gap:8px}main{padding-top:18px}
+#app{padding:14px 12px 18px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#sea span{display:none}}
+.focus{position:relative;z-index:2}
+body:has(#guide[open]){overflow:hidden}
+#stage{scroll-margin:12px}
+#stage.focus{width:min(78vw,44svh,420px)}
+@media(max-width:350px){.adjust{gap:1px}.adjust button{min-width:36px}#guide{padding:13px}}
+[hidden]{display:none!important}
+#choices,.line{display:flex;justify-content:space-between;gap:8px}
+#choices button{flex:1;border-radius:15px;height:42px;font-size:16px}
+#choices [aria-pressed=true]{background:#70f6dc26;border-color:#69ffde;color:#95ffef}
+#plan{font-size:15px;color:#c8ecff;margin:9px auto 14px}
+#progress{margin:4px 5px 19px}
+#elapsed{display:block;font-size:16px;height:auto;color:#beebff;letter-spacing:0}
+.track{height:8px;border-radius:10px;background:#ffffff21;margin-top:13px;overflow:hidden}
+#fill{height:100%;background:linear-gradient(90deg,#3adce9,#8affcf)}
+#reset{width:80px;font-size:16px}
+#stage{width:clamp(165px,min(74vw,calc(100svh - 490px)),460px)}
+#app.practice #stage{width:clamp(180px,min(85vw,calc(100svh - 360px)),490px)}
+#app #stage.focus{width:min(74vw,40svh,400px)}
+#dock{max-width:520px}
+@media(max-height:720px){main{gap:6px;padding-top:5px}#dock{padding:12px}#plan{margin:6px 0}.settings{margin-bottom:10px}#app{padding-block:10px}#start,#reset{height:48px}}
+
+/* Student App integration: dedicated compact and landscape layouts. Layout only: breathing patterns, timings, animations, audio, illustrations and exercise logic are unchanged. The controls have their own layout area and never cover the illustration, cues, timers or counters; on short screens the illustration scales down instead. */
+#stage{width:clamp(96px,min(74vw,max(calc(100svh - 490px),min(165px,calc(100svh - 390px)))),460px)}
+#app.practice #stage{width:clamp(110px,min(85vw,max(calc(100svh - 360px),min(180px,calc(100svh - 300px)))),490px)}
+/* The two-column short-landscape layout needs about 480 px of width; narrower short frames (400% browser zoom) keep the normal single-column layout, which reflows and scrolls vertically. */
+@media (orientation:landscape) and (max-height:520px) and (min-width:480px){
+#app{height:100svh;min-height:0;padding:4px max(4%,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4%,env(safe-area-inset-left))}
+main{margin:0;flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"prompt dock" "stage dock";gap:4px 4%;align-items:center;justify-items:center;padding-top:2px}
+#prompt{grid-area:prompt}
+#stage,#app.practice #stage{grid-area:stage;width:auto;height:100%;max-width:100%;aspect-ratio:1}
+#app #stage.focus{height:auto}
+#dock{grid-area:dock;width:100%;max-width:420px;padding:10px 14px}
+h1{font-size:24px}
+#hint{font-size:15px;margin-top:2px}
+#start,#reset{height:46px}
+#plan{margin:2px auto 6px}
+.settings{margin-bottom:6px}
+label{margin-bottom:2px}
+/* In the narrower landscape dock the Inhale and Exhale steppers use the compact sizes the narrow-screen layout already uses, so the + and - buttons never overlap. Buttons stay 40 px tall; the 44 px tap areas are unchanged. */
+.settings{margin-inline:-6px}
+.adjust{gap:4px}
+.adjust button{min-width:38px}
+.adjust b{min-width:37px}
+}
+@media (orientation:landscape) and (max-height:340px) and (min-width:480px){
+#dock{align-self:start}
+}
+/* Student App integration: 44 px touch targets. An invisible ::after enlarges the tap area; the controls look exactly the same. */
+#choices button,.adjust button{position:relative}#choices button::after{content:"";position:absolute;inset:-2px 0 0}.adjust button::after{content:"";position:absolute;inset:-4px -4px 0}

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4-7-8 Calm Breaths | DINSII</title>
+<link rel="stylesheet" href="style.css">
+<canvas aria-hidden="true"></canvas>
+<header>
+<a href="../../games.php" id="back" aria-label="Go back"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a>
+<strong>DINSII</strong>
+<button id="audio" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path id="waves" d="m16 10 5 5m0-5-5 5"/></svg></button>
+<button id="about" aria-label="How to breathe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v-.1"/></svg></button>
+</header>
+<section id="intro" aria-label="Welcome to Calm Breaths">
+<div class="halo"><svg class="cloud" viewBox="0 0 180 110" aria-hidden="true">
+<defs><linearGradient id="introMilk" x2="0" y2="1"><stop stop-color="white"/><stop offset=".65" stop-color="#fbfbff"/><stop offset="1" stop-color="#c4dbff"/></linearGradient></defs>
+<path fill="url(#introMilk)" d="M44 97C3 96 2 42 40 40C44 5 99-4 114 30C134 23 147 38 147 51C177 55 174 96 145 97Z"/>
+<g class="face" fill="#253465" stroke="#253465" stroke-linecap="round" stroke-width="4">
+<g class="blush" fill="#ff9eb7" stroke="none"><ellipse cx="55" cy="74" rx="10" ry="5"/><ellipse cx="125" cy="74" rx="10" ry="5"/></g>
+<g class="look">
+ <ellipse cx="63" cy="60" rx="4" ry="6"/><ellipse cx="117" cy="60" rx="4" ry="6"/>
+ <g fill="white" stroke="none"><circle cx="62" cy="57" r="2.6"/><circle cx="116" cy="57" r="2.6"/></g>
+</g>
+<path class="relaxed" fill="none" d="M55 60q8 10 16 0m38 0q8 10 16 0"/>
+<path class="happy" fill="none" d="M55 63q8-14 16 0m38 0q8-14 16 0"/>
+<path class="smile" fill="none" d="M80 70q10 13 20 0"/>
+<g class="brows" fill="none" stroke-width="3"><path d="M54 47q8-6 15-3m42 0q7-3 15 3"/></g>
+<g class="full" stroke="none"><ellipse cx="53" cy="75" rx="16" ry="11" fill="#ffb3ca"/><ellipse cx="127" cy="75" rx="16" ry="11" fill="#ffb3ca"/>
+<path d="M44 73q3-4 8-4m66 4q3-4 8-4" stroke="white" stroke-width="3" fill="none"/>
+<path d="M81 72q5 5 9 0q5 5 9 0" stroke="#253465" fill="none"/></g>
+<ellipse class="purse" cx="90" cy="73" rx="4" ry="5"/>
+<g class="wind" stroke="#e4ffff" stroke-width="3" fill="none"><path d="M90 85q0 15 15 15t10-9M85 84q-5 12-15 10M87 92l-4 11"/></g>
+<g class="grin" stroke="none"><path d="M76 69h28c-1 21-27 21-28 0"/><path fill="#ff92ae" d="M81 81q9-9 18 0q-9 8-18 0"/></g>
+</g>
+<path fill="#ffe29b" d="M144 4q1 15 13 16-12 1-13 16-1-15-13-16 12-1 13-16M23 19q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10"/>
+</svg></div>
+<div class="brand">DINSII</div><h1>Calm Breaths</h1>
+<div class="rhythm">4 &nbsp;✦&nbsp; 7 &nbsp;✦&nbsp; 8</div>
+<button id="enter">Skip intro</button></section>
+<main inert>
+<section>
+<h1>4-7-8 Calm Breaths</h1>
+<div id="rounds"><span id="round">4 rounds</span><i></i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><time>01:16</time></div>
+</section>
+<div class="stage">
+<div class="orb">
+<svg class="cloud" viewBox="0 0 180 110" aria-hidden="true">
+<defs><linearGradient id="milk" x2="0" y2="1"><stop stop-color="white"/><stop offset=".65" stop-color="#fbfbff"/><stop offset="1" stop-color="#c4dbff"/></linearGradient></defs>
+<path fill="url(#milk)" d="M44 97C3 96 2 42 40 40C44 5 99-4 114 30C134 23 147 38 147 51C177 55 174 96 145 97Z"/>
+<g class="face" fill="#253465" stroke="#253465" stroke-linecap="round" stroke-width="4">
+<g class="blush" fill="#ff9eb7" stroke="none"><ellipse cx="55" cy="74" rx="10" ry="5"/><ellipse cx="125" cy="74" rx="10" ry="5"/></g>
+<g class="look">
+ <ellipse cx="63" cy="60" rx="4" ry="6"/><ellipse cx="117" cy="60" rx="4" ry="6"/>
+ <g fill="white" stroke="none"><circle cx="62" cy="57" r="2.6"/><circle cx="116" cy="57" r="2.6"/></g>
+</g>
+<path class="relaxed" fill="none" d="M55 60q8 10 16 0m38 0q8 10 16 0"/>
+<path class="happy" fill="none" d="M55 63q8-14 16 0m38 0q8-14 16 0"/>
+<path class="smile" fill="none" d="M80 70q10 13 20 0"/>
+<g class="brows" fill="none" stroke-width="3"><path d="M54 47q8-6 15-3m42 0q7-3 15 3"/></g>
+<g class="full" stroke="none"><ellipse cx="53" cy="75" rx="16" ry="11" fill="#ffb3ca"/><ellipse cx="127" cy="75" rx="16" ry="11" fill="#ffb3ca"/>
+<path d="M44 73q3-4 8-4m66 4q3-4 8-4" stroke="white" stroke-width="3" fill="none"/>
+<path d="M81 72q5 5 9 0q5 5 9 0" stroke="#253465" fill="none"/></g>
+<ellipse class="purse" cx="90" cy="73" rx="4" ry="5"/>
+<g class="wind" stroke="#e4ffff" stroke-width="3" fill="none"><path d="M90 85q0 15 15 15t10-9M85 84q-5 12-15 10M87 92l-4 11"/></g>
+<g class="grin" stroke="none"><path d="M76 69h28c-1 21-27 21-28 0"/><path fill="#ff92ae" d="M81 81q9-9 18 0q-9 8-18 0"/></g>
+</g>
+<path fill="#ffe29b" d="M144 4q1 15 13 16-12 1-13 16-1-15-13-16 12-1 13-16M23 19q1 9 9 10-8 1-9 10-1-9-9-10 8-1 9-10"/>
+</svg>
+<div id="cue" aria-live="polite">Ready?</div>
+<div id="count">Follow the cloud</div>
+</div>
+</div>
+<section class="panel">
+<div class="steps">
+<div><svg viewBox="0 0 24 24"><path d="M5 18 18 5M7 5h11v11"/></svg>Inhale <b>4s</b></div>
+<div><svg viewBox="0 0 24 24"><path d="M9 6v12m6-12v12" stroke-width="4"/></svg>Hold <b>7s</b></div>
+<div><svg viewBox="0 0 24 24"><path d="M5 5l13 13M7 18h11V7"/></svg>Exhale <b>8s</b></div>
+</div>
+<div class="actions">
+<button id="setup" aria-label="Session settings"><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg></button>
+<button id="play"><svg viewBox="0 0 24 24"><path id="symbol" fill="currentColor" d="M6 4v16l13-8Z"/></svg><span>Start breathing</span></button>
+<button id="reset" aria-label="Reset session"><svg viewBox="0 0 24 24"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg></button>
+</div>
+<p>Go at your own pace. <button id="skip">Skip the hold</button></p>
+</section>
+</main>
+<dialog id="help"><h2>Follow the cloud</h2>
+<p>Sit comfortably and relax your shoulders.</p>
+<p>As the bubble grows, breathe in gently through your nose for 4 seconds. Hold for up to 7 seconds if comfortable. Breathe out slowly through your mouth for 8 seconds as it shrinks.</p>
+<p>Never force a breath. You can skip the hold or pause anytime. If you feel dizzy or uncomfortable, stop and breathe normally.</p>
+<form method="dialog"><button>Got it</button></form></dialog>
+<dialog id="options"><h2>Session settings</h2>
+<form method="dialog">
+<label>Rounds <select id="length"><option>1</option><option>2</option><option>3</option><option selected>4</option><option value="0">Continuous</option></select></label>
+<label>Include 7-second hold <input type="checkbox" checked id="hold"></label>
+<label>Reduce motion <input type="checkbox" id="motion"></label>
+<p>Changing rounds or the hold resets your timer.</p>
+<button>Done</button></form></dialog>
+<script src="script.js"></script>
+</html>
+

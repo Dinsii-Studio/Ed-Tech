@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Breathe Easy • DINSII</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="sea" aria-hidden="true"></div>
+<div id="app">
+<header><button id="back" aria-label="Back" data-icon="back"></button><strong>Breathe Easy</strong><button id="sound" aria-label="Sound" aria-pressed="true" data-icon="sound"></button><button id="help" aria-label="Help and tour">?</button></header>
+<main>
+<section id="prompt"><h1 id="phase" aria-live="polite">Ready to breathe?</h1><p id="hint">Follow Lumi, your breathing buddy.</p></section>
+<div id="stage">
+<svg viewBox="0 0 400 400" aria-hidden="true">
+<defs>
+<radialGradient id="bell" cx=".38" cy=".17" r=".84"><stop stop-color="#edfffe"/><stop offset=".37" stop-color="#85fff7"/><stop offset=".77" stop-color="#23cfec"/><stop offset="1" stop-color="#598bfd"/></radialGradient>
+<linearGradient id="tail" x2="0" y2="1"><stop stop-color="#5287ff"/><stop offset=".55" stop-color="#74e9ff"/><stop offset="1" stop-color="#b9a6ff"/></linearGradient>
+<linearGradient id="rim" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#85fff4"/></linearGradient>
+<path id="star" d="M0 -10Q1 -1 8 0Q1 1 0 10Q-1 1 -8 0Q-1 -1 0 -10" fill="#cefff6"/>
+<g id="eye"><ellipse rx="10" ry="14" fill="#063057"/><circle cx="-3" cy="-5" r="4" fill="white"/><circle cx="3" cy="6" r="2" fill="#77defd"/></g>
+</defs>
+<circle cx="200" cy="200" r="183" fill="#98ffff06" stroke="#befffd36"/>
+<circle id="arc" cx="200" cy="200" r="183" fill="none" stroke="#87ffe7" stroke-width="4" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 200 200)"/>
+<circle cx="200" cy="200" r="169" fill="none" stroke="#9fffee99" stroke-width="3" stroke-linecap="round" stroke-dasharray=".1 15.08"/>
+<use href="#star" x="64" y="121"/><use href="#star" x="304" y="87"/><use href="#star" x="327" y="258"/><use href="#star" x="93" y="290"/>
+<g id="lumi"><g id="float">
+<ellipse cx="200" cy="217" rx="106" ry="32" fill="#4266cf"/>
+<g id="arms" fill="none" stroke="url(#tail)" stroke-width="19" stroke-linecap="round">
+<path d="M125 207 C144 250 85 260 120 290"/><path d="M275 207 C255 254 314 266 280 290"/>
+<path d="M162 209 C195 272 124 269 166 316"/><path d="M238 209 C202 266 276 284 236 316"/><path d="M199 212 C173 262 229 266 198 301"/>
+</g>
+<path d="M80 205C80 132 131 75 200 75S320 132 320 205Q320 232 294 232Q278 232 269 218Q249 252 223 225Q201 253 177 225Q152 252 131 218Q121 232 106 232Q80 232 80 205Z" fill="url(#bell)" stroke="url(#rim)" stroke-width="4"/>
+<path d="M115 144Q128 115 158 105" fill="none" stroke="white" stroke-width="12" stroke-linecap="round" opacity=".8"/>
+<g fill="white" opacity=".6"><circle cx="177" cy="99" r="5"/><circle cx="268" cy="130" r="7"/><circle cx="255" cy="117" r="4"/><circle cx="282" cy="145" r="4"/></g>
+<g fill="#ff9fc7"><ellipse cx="137" cy="195" rx="16" ry="8"/><ellipse cx="263" cy="195" rx="16" ry="8"/></g>
+<g id="eyes"><use href="#eye" x="153" y="174"/><use href="#eye" x="247" y="174"/></g>
+<path id="closed" d="M142 174q11 13 22 0M236 174q11 13 22 0" stroke="#063057" stroke-width="6" stroke-linecap="round" fill="none"/>
+<path id="mouth" d="M187 188Q200 206 213 188" stroke="#073055" stroke-width="6" stroke-linecap="round" fill="none"/>
+</g></g></svg>
+</div>
+<div id="dock">
+<div id="setup">
+<div id="length"><div id="choices"><button>1 min</button><button>2 min</button><button>3 min</button></div><p id="plan" aria-live="polite"></p></div>
+<div class="settings"><div id="in"></div><div id="out"></div></div></div>
+<div id="progress"><div class="line"><strong id="count"></strong><span id="elapsed"></span></div><div class="track"><div id="fill"></div></div></div>
+<div class="actions"><button id="start"></button><button id="reset">End</button></div>
+</div>
+</main></div>
+<dialog id="menu" aria-labelledby="title"><button id="close" aria-label="Close">×</button><h2 id="title">Breathe Easy</h2>
+<p>Sit comfortably and relax your shoulders. Each session includes at least 6 full breaths and 1 minute of guided practice. Lumi will pause once to check in.</p>
+<h3>How to breathe</h3><p>Breathe in gently through your nose as Lumi grows. Breathe out slowly as Lumi shrinks. Choose a pace that feels easy.</p>
+<p>Never force a breath. If you feel dizzy or uncomfortable, stop and breathe normally.</p>
+<button id="tour">Take the tour</button></dialog>
+<dialog id="guide" aria-labelledby="topic" aria-describedby="detail"><small id="step"></small><button id="skip">Skip tour</button><h2 id="topic"></h2><p id="detail"></p><div class="actions"><button id="prev">Previous</button><button id="next">Next</button></div></dialog>
+<script src="script.js"></script></body></html>

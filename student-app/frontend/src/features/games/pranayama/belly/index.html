@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Belly Bee Breathing · DINSII</title>
+<link rel="stylesheet" href="index.css"></head>
+<body class="intro">
+<div id="splash" role="status"><strong>DINSII</strong><div>Belly Bee Breathing<small>with Pip</small><i></i></div></div>
+<canvas id="lake" aria-hidden="true"></canvas>
+<header>
+<button id="back" aria-label="Go back"><svg><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+<strong>DINSII</strong>
+<div><button id="sound" aria-label="Sound cues" aria-pressed="false"><svg><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 8q4 4 0 8m3-11q7 7 0 14"/><path id="mute" d="m16 10 5 5m0-5-5 5"/></svg></button>
+<button id="info" aria-label="How to breathe"><svg><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4 2L12 12.5V14m0 2.7v.1"/></svg></button></div></header>
+<main>
+<section aria-live="polite"><h1 id="title">Belly Bee Breathing</h1><p id="hint">Rest a hand on your belly and follow Pip.</p></section>
+<div class="stage">
+<svg viewBox="0 0 400 400" role="img" aria-label="Pip, a honeybee with fluttering wings">
+<defs>
+<radialGradient id="halo"><stop stop-color="#ffdf89" stop-opacity=".65"/><stop offset="1" stop-color="#ffa254" stop-opacity="0"/></radialGradient>
+<radialGradient id="sun" cx=".45" cy=".31" r=".71"><stop stop-color="#fffac4"/><stop offset=".64" stop-color="#ffda58"/><stop offset=".88" stop-color="#ffac35"/><stop offset="1" stop-color="#f58639"/></radialGradient>
+<radialGradient id="light"><stop stop-color="white"/><stop offset=".75" stop-color="#fffdb5"/><stop offset="1" stop-color="#ffdb58"/></radialGradient>
+<linearGradient id="wing" x2="1" y2="1"><stop stop-color="#feffff"/><stop offset=".55" stop-color="#94edff" stop-opacity=".8"/><stop offset="1" stop-color="#98acef" stop-opacity=".45"/></linearGradient>
+<radialGradient id="ink" cx=".32" cy=".2" r=".8"><stop stop-color="#70405a"/><stop offset=".65" stop-color="#382039"/><stop offset="1" stop-color="#21152f"/></radialGradient>
+<radialGradient id="blush"><stop stop-color="#ff7777"/><stop offset="1" stop-color="#ff7952" stop-opacity="0"/></radialGradient>
+<clipPath id="oval"><ellipse cx="200" cy="250" rx="56" ry="56"/></clipPath>
+<g id="fin" stroke="#ebffff" stroke-width="2.5" fill="url(#wing)">
+<path d="M154 228C78 214 43 146 79 136Q123 124 154 228Z"/>
+<path d="M151 225C57 192 75 271 115 249Q142 236 151 225Z"/>
+<path d="M76 150Q86 185 136 214M96 231L139 226" stroke-linecap="round" fill="none" opacity=".7"/></g>
+<g id="feel"><path d="M165 129Q165 91 134 85" fill="none" stroke="#382039" stroke-width="8" stroke-linecap="round"/><circle cx="132" cy="84" r="12" fill="url(#ink)"/><circle cx="129" cy="80" r="3.6" fill="#ffe299"/></g>
+<g id="eye"><ellipse rx="14" ry="18" fill="url(#ink)"/><path d="M-9 9Q0 20 9 9Q0 13-9 9" fill="#be765b"/><circle cx="-5" cy="-7" r="5" fill="white"/><circle cx="5" cy="3" r="2.4" fill="white"/></g>
+<g id="paw"><path d="M142 227Q136 253 169 257" fill="none" stroke="url(#ink)" stroke-width="17" stroke-linecap="round"/><ellipse cx="168" cy="255" rx="14" ry="12" fill="url(#ink)"/><ellipse cx="169" cy="249" rx="6" ry="2" fill="#986577"/></g>
+</defs>
+<g fill="none" stroke="#fff2ca">
+<circle cx="200" cy="200" r="184" opacity=".25" stroke-dasharray="1 8" stroke-width="2"/>
+<circle cx="200" cy="200" r="164" opacity=".32"/>
+<circle id="arc" cx="200" cy="200" r="164" pathLength="1" stroke-dasharray="0 1" transform="rotate(-90 200 200)" stroke-width="4" stroke-linecap="round"/>
+<circle id="breath" cx="200" cy="200" r="140" opacity=".45" fill="#ffda8020"/>
+</g>
+<g id="pip" data-face="hello">
+<circle cx="200" cy="209" r="165" fill="url(#halo)"/>
+<use href="#fin" class="flap"/><g transform="translate(400 0) scale(-1 1)"><use href="#fin" class="flap"/></g>
+<g id="belly">
+<g fill="url(#ink)"><ellipse cx="174" cy="299" rx="12" ry="16" transform="rotate(32 174 299)"/><ellipse cx="226" cy="299" rx="12" ry="16" transform="rotate(-32 226 299)"/></g>
+<g clip-path="url(#oval)"><circle cx="200" cy="250" r="56" fill="url(#sun)"/>
+<path d="M137 225Q200 254 263 225M138 264Q200 298 262 264" fill="none" stroke="url(#ink)" stroke-width="17"/>
+<ellipse cx="200" cy="256" rx="30" ry="20" fill="url(#light)" opacity=".45"/></g>
+<use href="#paw"/><use href="#paw" transform="translate(400 0) scale(-1 1)"/></g>
+<g id="head">
+<use href="#feel"/><use href="#feel" transform="translate(400 0) scale(-1 1)"/>
+<path fill="url(#sun)" stroke="#ffe89a" stroke-width="2" d="M116 174C116 76 284 76 284 174C284 260 116 260 116 174"/>
+<path d="M172 112Q174 101 188 101L182 93Q196 92 206 101Q212 96 223 99L215 110" fill="#ffdb5e"/>
+<ellipse cx="154" cy="131" rx="13" ry="5" transform="rotate(-33 154 131)" fill="white" opacity=".6"/>
+<g id="cheeks" fill="url(#blush)"><ellipse cx="142" cy="195" rx="23" ry="16"/><ellipse cx="258" cy="195" rx="23" ry="16"/></g>
+<g fill="none" stroke="#62343d" stroke-width="4.5" stroke-linecap="round" id="brows"><path d="M150 148q8-8 19-5M231 143q11-3 19 5"/></g>
+<g id="eyes"><use href="#eye" x="163" y="175"/><use id="rightEye" href="#eye" x="237" y="175"/></g>
+<g stroke="#402135" stroke-width="6" stroke-linecap="round" fill="none">
+<path class="expression relaxed" d="M149 174q14 15 28 0m46 0q14 15 28 0"/>
+<path class="expression happy" d="M149 180q14-18 28 0m46 0q14-18 28 0"/>
+<path id="wink" d="M223 180q14-18 28 0"/>
+<path class="expression smile" d="M187 196q13 15 26 0"/>
+<path class="expression hold" d="M189 199q6 5 11 0q5 5 11 0"/></g>
+<g class="expression grin"><path fill="#472139" d="M180 195Q200 200 220 195C216 226 184 226 180 195"/><path fill="#ff8890" d="M188 212q12-10 24 0-12 12-24 0"/></g>
+<g class="expression blow"><ellipse cx="200" cy="201" rx="8" ry="10" fill="#472139"/><ellipse cx="200" cy="206" rx="4" ry="2" fill="#eb8394"/></g>
+</g>
+<g class="expression air" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"><path d="M215 211q20 15 50 9t19-13M220 221q19 13 47 14t13 15"/></g>
+</g>
+<g fill="#fff5b8" class="twinkle"><path id="spark" d="M74 80q2 14 12 15-10 1-12 15-2-14-12-15 10-1 12-15"/><use href="#spark" x="251" y="210"/><use href="#spark" x="233" y="7"/><use href="#spark" x="15" y="202"/></g>
+</svg></div>
+<footer>
+<div id="setup">
+<div class="choices" aria-label="Session length" role="group"><button aria-pressed="true">3 breaths</button><button aria-pressed="false">5 breaths</button><button aria-pressed="false">Free flow</button></div>
+<button id="rhythm">4s in &nbsp; · &nbsp; 4s hold &nbsp; · &nbsp; 6s out <svg><path d="m7 10 5 5 5-5"/></svg></button>
+</div>
+<div id="status" hidden><b id="seconds"></b><p id="count"></p></div>
+<div class="actions"><button id="primary"><svg><path fill="currentColor" d="M6 4v16l13-8Z"/></svg>Start breathing</button><button id="stop" hidden>End</button></div>
+</footer>
+</main>
+<dialog id="guide"><h2>Meet Pip</h2><p>Sit comfortably. Put one hand on your belly and relax your shoulders.</p><p><b>Breathe in</b> through your nose. Feel your belly rise as Pip’s belly grows.</p><p><b>Hold</b> only if comfortable. You can skip the hold in the rhythm settings.</p><p><b>Breathe out</b> slowly through your mouth. Let your belly fall.</p><p>Go at your own pace. Stop if you feel dizzy or uncomfortable.</p><form method="dialog"><button>Got it</button></form></dialog>
+<dialog id="settings"><h2>Choose your rhythm</h2><button id="classic">4s in · 4s hold · 6s out</button><button id="easy">4s in · 6s out</button><form method="dialog"><button>Close</button></form></dialog>
+<script src="index.js"></script></body></html>

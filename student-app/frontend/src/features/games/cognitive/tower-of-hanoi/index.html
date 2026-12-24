@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tower of Hanoi • DINSII</title>
+<link rel="stylesheet" href="style.css">
+<canvas id=sky></canvas>
+<body class="ready"><header><div class=brand><div class=mark><i></i><i></i><i></i></div>DINSII</div><nav><button id=help aria-label="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3h.01"/></svg><span>How to play</span></button><button id=settings aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M10 2h4l1 3 2 1 3-.4 2 4-2 2v2l2 2-2 3.5-3-.5-2 1-1 3h-4l-1-3-2-1-3 .5-2-3.5 2-2v-2l-2-2 2-4 3 .4 2-1Z"/><circle cx="12" cy="12.5" r="3.4"/></svg></button></nav></header>
+<main inert><section><h1>Tower of <em>Hanoi</em></h1><p>Move the entire stack to tower <em>C</em>.</p></section>
+<div class=stats><div><small class=pink><svg viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>Moves</small><b id=count>0</b></div><div><small class=gold><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Minimum</small><b id=min></b></div><div><small><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Time</small><b id=time>00:00</b></div></div>
+<div id=board></div><div id=msg role=status></div>
+<button id=begin class=primary><svg viewBox="0 0 24 24" style="fill:currentColor"><path d="M6 4L20 12L6 20Z"/></svg>Start Game</button><div class=row><button id=undo><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h10q7 0 7 10"/></svg>Undo</button><button id=hint><svg viewBox="0 0 24 24"><path d="M9 17c0-5-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM10 21h4"/></svg>Hint</button><button id=reset><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>Restart</button></div></main>
+<dialog id=panel><button id=close aria-label="Close">×</button><div id=content></div></dialog>
+<div id=intro></div>
+<script src="script.js"></script></html>

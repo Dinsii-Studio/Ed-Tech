@@ -19,34 +19,26 @@
  *   game still runs with its original look.
  */
 import { button, el, sfx } from '../../shared/components/ui.js';
+import { createGameBack } from './game-back.js';
+import { fitShortLandscape, navSpace } from './short-landscape-fit.js';
 
 export const ADAPTIVE_TRAINING_PATH = '/student/cognitive/adaptive-training';
 export const ADAPTIVE_TRAINING_ROUTE = `#${ADAPTIVE_TRAINING_PATH}`;
 export const ADAPTIVE_TRAINING_GAME_URL = new URL('./adaptive-training/DINSII-Shape-Studio.html', import.meta.url).href;
 export const ADAPTIVE_TRAINING_THEME_URL = new URL('./adaptive-training/dinsii-theme.css', import.meta.url).href;
 export const ADAPTIVE_TRAINING_FRAME_THEME_URL = new URL('./adaptive-training/dinsii-theme-frame.css', import.meta.url).href;
-const COGNITIVE_ROUTE = '#/student/cognitive';
 const THEME_ID = 'dinsii-student-theme';
 /** The game's gameplay/tutor iframe (see game() in the standalone source). */
 const GAMEPLAY_FRAME_ID = 'training';
+/** Least height that shows a whole round, and each guided practice step with its lesson buttons. */
+const GAME_HEIGHT = 505;
 
-/*
- * Same back behaviour as Memory Sequence: if the student reached the game from
- * inside the app, Back steps through real history (so the browser's Back and
- * the in-app button agree); after a direct link or reload it goes to the
- * Cognitive catalogue. Registered at import time, before the router's own
- * hashchange listener, so it sees the change first.
- */
-let cameFromApp = false;
-globalThis.addEventListener?.('hashchange', (event) => {
-  if (new URL(event.newURL).hash !== ADAPTIVE_TRAINING_ROUTE) return;
-  cameFromApp = new URL(event.oldURL).hash.startsWith('#/student/');
-});
+/* Registered at import time, before the router's own hashchange listener. */
+const leaveGame = createGameBack([ADAPTIVE_TRAINING_ROUTE]);
 
 function goBack() {
   sfx('tap');
-  if (cameFromApp && globalThis.history.length > 1) globalThis.history.back();
-  else globalThis.location.hash = COGNITIVE_ROUTE;
+  leaveGame();
 }
 
 /* ---------- presentation-only theme adapter ---------- */
@@ -110,7 +102,7 @@ export function applyGameTheme(win, { page, frame }) {
 /* ---------- page ---------- */
 
 export function renderAdaptiveTrainingPage() {
-  const page = el('section', 'ms-page at-page');
+  const page = el('section', 'ms-page at-page sl-page');
   page.setAttribute('aria-label', 'Adaptive Training');
 
   const bar = el('div', 'ms-bar');
@@ -140,11 +132,10 @@ export function renderAdaptiveTrainingPage() {
   stage.append(loading, frame);
   page.append(bar, stage);
 
-  /* Keep the game clear of the floating bottom nav at every screen size. */
+  /* Keep the game clear of the floating bottom nav; phone landscape hides the nav and scales the game to fit. */
   const fit = () => {
-    const nav = document.querySelector('.student-nav');
-    const navSpace = nav ? Math.max(0, Math.ceil(globalThis.innerHeight - nav.getBoundingClientRect().top)) : 0;
-    page.style.setProperty('--ms-nav', `${navSpace}px`);
+    page.style.setProperty('--ms-nav', `${navSpace(document.querySelector('.student-nav'), globalThis.innerHeight)}px`);
+    fitShortLandscape(stage, frame, GAME_HEIGHT);
   };
   const mount = () => {
     if (!page.isConnected) return;

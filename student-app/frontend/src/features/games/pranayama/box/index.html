@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cosmic Box Breathing · DINSII</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>
+<linearGradient id="orb" x2=".35" y2="1"><stop stop-color="#ffe4ab"/><stop offset=".44" stop-color="#ff97aa"/><stop offset="1" stop-color="#884cba"/></linearGradient>
+<linearGradient id="fur" x2=".2" y2="1"><stop stop-color="#fff"/><stop offset=".78" stop-color="#fff2e4"/><stop offset="1" stop-color="#ffb99f"/></linearGradient>
+<linearGradient id="shell" x2=".2" y2="1"><stop stop-color="white"/><stop offset=".62" stop-color="#e0eaff"/><stop offset="1" stop-color="#888de8"/></linearGradient>
+<radialGradient id="glass"><stop stop-color="#6660aa"/><stop offset=".86" stop-color="#292763"/><stop offset="1" stop-color="#6acfff"/></radialGradient>
+<g id="jewel" stroke="none">
+<ellipse rx="11" ry="13" fill="#251947"/><path d="M-8 4q8 7 16 0q-8 14-16 0" fill="#956fff"/>
+<circle cx="-3" cy="-5" r="4.2" fill="white"/><circle cx="4" cy="1" r="2" fill="#bffbff"/></g>
+<path id="spark" fill="#ffe472" d="M0-13Q2-2 11 0Q2 2 0 13Q-2 2-11 0Q-2-2 0-13"/>
+</defs></svg>
+<div id="sky" aria-hidden="true"></div>
+<svg class="planet" viewBox="0 0 240 180" aria-hidden="true"><g transform="rotate(-24 120 90)">
+<ellipse cx="120" cy="90" rx="112" ry="20" fill="none" stroke="#d6b3ff" stroke-width="9"/>
+<circle cx="120" cy="90" r="65" fill="url(#orb)"/>
+<path d="M65 56Q120 69 175 56M56 77Q120 90 184 77" stroke="#ffe2cf" opacity=".25" stroke-width="9" fill="none"/>
+<path d="M8 90a112 20 0 0 0 224 0" fill="none" stroke="#ffe3c2" stroke-width="9"/></g></svg>
+<svg class="hills" viewBox="0 0 1400 300" preserveAspectRatio="none" aria-hidden="true">
+<path fill="#7663be" d="M0 10L160 120 225 95 450 211 700 240 925 211 1170 83 1230 103 1400 16V300H0"/>
+<path fill="#473e93" d="M0 35L235 176 305 150 525 245 870 249 1060 182 1140 195 1400 57V300H0"/>
+<path fill="#282765" d="M0 111Q220 152 431 265L900 280Q1200 210 1400 114V300H0"/>
+<path fill="#13163f" d="M0 176Q710 381 1400 173V300H0"/></svg>
+<header><button id="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button><strong>DINSII</strong>
+<button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path id="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/></svg></button>
+<button id="help" aria-label="Help and guided tour">?</button></header>
+<main>
+<div><div class="tag">✦ &nbsp; COSMIC CALM &nbsp; ✦</div><h1>Box Breathing</h1></div>
+<section>
+<svg class="track" viewBox="-16 -16 332 332" aria-hidden="true">
+<path id="route" d="M10 0H290Q300 0 300 10V290Q300 300 290 300H10Q0 300 0 290V10Q0 0 10 0" fill="none" stroke="#a9acff" stroke-width="4"/>
+<use href="#route" id="trail" style="filter:drop-shadow(0 0 5px #66fff5)"/>
+<g fill="#d8dbff"><circle cx="3" cy="3" r="6"/><circle cx="297" cy="3" r="6"/><circle cx="297" cy="297" r="6"/><circle cx="3" cy="297" r="6"/></g>
+<circle id="star" cx="3" cy="3" r="9" fill="white" stroke="#82fff6" stroke-width="3"/></svg>
+<svg class="buddy" viewBox="0 0 200 225" aria-hidden="true"><g class="kitty" stroke="#26205b" stroke-width="3">
+<path fill="url(#shell)" d="M66 141Q36 145 25 176Q23 199 51 185L67 170M134 141Q164 145 175 176Q177 199 149 185L133 170"/>
+<path fill="url(#shell)" d="M60 145Q42 185 63 209L85 213L100 201L115 213L137 209Q158 185 140 145Z"/>
+<g fill="#9e8eff"><rect x="53" y="194" width="38" height="23" rx="11" transform="rotate(18 72 205)"/><rect x="109" y="194" width="38" height="23" rx="11" transform="rotate(-18 128 205)"/></g>
+<rect x="76" y="164" width="48" height="25" rx="8" fill="#534ca4"/><path stroke="#6affec" stroke-width="6" stroke-linecap="round" d="M86 176h11"/><circle fill="#ffc551" stroke="none" cx="113" cy="176" r="4"/>
+<g class="helmet"><rect x="4" y="65" width="192" height="50" rx="17" fill="#a099ff"/>
+<ellipse cx="100" cy="85" rx="86" ry="78" fill="url(#shell)"/>
+<ellipse cx="100" cy="86" rx="74" ry="65" fill="url(#glass)"/>
+<path fill="url(#fur)" d="M43 85Q36 21 55 38L78 56Q100 50 122 56L145 38Q164 21 157 85C182 158 18 158 43 85Z"/>
+<path fill="#ffa7a1" stroke="none" d="M51 74L51 48L70 63M149 74L149 48L130 63"/>
+<path d="M89 56l3 9m8-10v12m11-11-3 9" stroke="#ffb16e" stroke-width="6" stroke-linecap="round"/>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+<g class="blush" stroke="none" fill="#ff989f"><ellipse cx="60" cy="110" rx="11" ry="6"/><ellipse cx="140" cy="110" rx="11" ry="6"/></g>
+<path stroke="#b65a69" stroke-width="1.8" d="M53 109l-14 -3m16 8-11 3m103-8 14-3m-16 8 11 3"/>
+<g class="look">
+<g class="leftEye"><use href="#jewel" x="74" y="92"/></g>
+<g class="rightEye"><use href="#jewel" x="126" y="92"/></g>
+</g>
+<path class="wink" stroke-width="5" d="M116 95q10-12 20-2"/>
+<path class="brows" stroke="#925074" d="M65 76q5-5 12-4m46 0q7-1 12 4"/>
+<path class="relax" stroke-width="4.5" d="M63 92q10 12 21 0m32 0q10 12 21 0"/>
+<path class="happy" stroke-width="5" d="M63 96q10-16 21 0m32 0q10-16 21 0"/>
+<path fill="#f58991" stroke-width="2" d="M96 99q4-2 8 0l-4 4z"/>
+<g class="laugh"><path fill="#57234d" d="M86 108Q100 113 114 108C113 131 87 131 86 108Z"/><path stroke="none" fill="#ff8293" d="M90 118q10-8 20 0q-10 12-20 0"/></g>
+<path class="purr" d="M89 107q5 9 11 0q6 9 11 0"/>
+<g class="puff"><path d="M91 111q4-5 9 0t9 0"/><path stroke="#fb9299" stroke-width="4" d="M76 104q8 6 0 13m48-13q-8 6 0 13"/></g>
+<ellipse class="whistle" cx="100" cy="113" rx="5" ry="6" fill="#843657"/>
+<g class="wind" stroke="#baffff" stroke-width="3"><path d="M109 116q16 10 28 5t6-10M110 121q12 11 23 10"/></g>
+<g class="joy" stroke="none"><use href="#spark" x="34" y="56"/><use href="#spark" x="164" y="71"/><path fill="#ff708d" d="M145 44c-20-10-5-23 0-13 6-10 20 3 0 13"/></g>
+</g></g>
+<path d="M44 65Q59 30 92 30" fill="none" stroke="white" opacity=".48" stroke-width="8" stroke-linecap="round"/>
+</g></svg>
+<h2 id="cue" aria-live="polite">Ready?</h2><div id="count">4 seconds per side</div>
+</section>
+<div id="settings"><div class="label">Choose your rounds</div><div id="choices"><button>3</button><button aria-pressed="true">5</button><button>10</button><button aria-label="Continuous">∞</button></div></div>
+<div id="stats" hidden><div id="round"></div><div id="elapsed"></div></div>
+<div class="actions"><button id="go">▶ &nbsp; Start breathing</button><button id="reset" aria-label="Reset exercise" hidden>↺</button></div>
+<div id="hint">5 rounds · 1 min 20 sec</div>
+</main>
+<dialog><h2>Follow the light</h2><p>Sit comfortably and relax your shoulders. Each side takes four seconds.</p><ol><li>Top → Breathe in through your nose.</li><li>Right ↓ Hold gently.</li><li>Bottom ← Breathe out slowly.</li><li>Left ↑ Rest before breathing in.</li></ol><p>Skip any hold that feels uncomfortable. Stop and breathe normally if you feel dizzy.</p><button id="tourStart">✦ &nbsp; Start tour</button><button id="ok">Close</button></dialog>
+<div id="spot" hidden></div>
+<aside id="coach" hidden aria-label="Guided tour">
+<div class="tourRow"><span id="stepNumber"></span><button id="skip">Exit tour ×</button></div>
+<div class="rail"><div id="meter"></div></div>
+<div aria-live="polite" aria-atomic="true"><h2 id="tourTitle" tabindex="-1"></h2><p id="tourBody"></p></div>
+<div class="tourRow"><button id="prev">Previous</button><button id="tryAgain" hidden>Replay</button><button id="next">Next</button></div>
+</aside>
+
+<div id="intro"><svg viewBox="0 0 200 225"><g class="kitty" stroke="#26205b" stroke-width="3">
+<path fill="url(#shell)" d="M66 141Q36 145 25 176Q23 199 51 185L67 170M134 141Q164 145 175 176Q177 199 149 185L133 170"/>
+<path fill="url(#shell)" d="M60 145Q42 185 63 209L85 213L100 201L115 213L137 209Q158 185 140 145Z"/>
+<g fill="#9e8eff"><rect x="53" y="194" width="38" height="23" rx="11" transform="rotate(18 72 205)"/><rect x="109" y="194" width="38" height="23" rx="11" transform="rotate(-18 128 205)"/></g>
+<rect x="76" y="164" width="48" height="25" rx="8" fill="#534ca4"/><path stroke="#6affec" stroke-width="6" stroke-linecap="round" d="M86 176h11"/><circle fill="#ffc551" stroke="none" cx="113" cy="176" r="4"/>
+<g class="helmet"><rect x="4" y="65" width="192" height="50" rx="17" fill="#a099ff"/>
+<ellipse cx="100" cy="85" rx="86" ry="78" fill="url(#shell)"/>
+<ellipse cx="100" cy="86" rx="74" ry="65" fill="url(#glass)"/>
+<path fill="url(#fur)" d="M43 85Q36 21 55 38L78 56Q100 50 122 56L145 38Q164 21 157 85C182 158 18 158 43 85Z"/>
+<path fill="#ffa7a1" stroke="none" d="M51 74L51 48L70 63M149 74L149 48L130 63"/>
+<path d="M89 56l3 9m8-10v12m11-11-3 9" stroke="#ffb16e" stroke-width="6" stroke-linecap="round"/>
+<g stroke-linecap="round" stroke-linejoin="round" fill="none">
+<g class="blush" stroke="none" fill="#ff989f"><ellipse cx="60" cy="110" rx="11" ry="6"/><ellipse cx="140" cy="110" rx="11" ry="6"/></g>
+<path stroke="#b65a69" stroke-width="1.8" d="M53 109l-14 -3m16 8-11 3m103-8 14-3m-16 8 11 3"/>
+<g class="look">
+<g class="leftEye"><use href="#jewel" x="74" y="92"/></g>
+<g class="rightEye"><use href="#jewel" x="126" y="92"/></g>
+</g>
+<path class="wink" stroke-width="5" d="M116 95q10-12 20-2"/>
+<path class="brows" stroke="#925074" d="M65 76q5-5 12-4m46 0q7-1 12 4"/>
+<path class="relax" stroke-width="4.5" d="M63 92q10 12 21 0m32 0q10 12 21 0"/>
+<path class="happy" stroke-width="5" d="M63 96q10-16 21 0m32 0q10-16 21 0"/>
+<path fill="#f58991" stroke-width="2" d="M96 99q4-2 8 0l-4 4z"/>
+<g class="laugh"><path fill="#57234d" d="M86 108Q100 113 114 108C113 131 87 131 86 108Z"/><path stroke="none" fill="#ff8293" d="M90 118q10-8 20 0q-10 12-20 0"/></g>
+<path class="purr" d="M89 107q5 9 11 0q6 9 11 0"/>
+<g class="puff"><path d="M91 111q4-5 9 0t9 0"/><path stroke="#fb9299" stroke-width="4" d="M76 104q8 6 0 13m48-13q-8 6 0 13"/></g>
+<ellipse class="whistle" cx="100" cy="113" rx="5" ry="6" fill="#843657"/>
+<g class="wind" stroke="#baffff" stroke-width="3"><path d="M109 116q16 10 28 5t6-10M110 121q12 11 23 10"/></g>
+<g class="joy" stroke="none"><use href="#spark" x="34" y="56"/><use href="#spark" x="164" y="71"/><path fill="#ff708d" d="M145 44c-20-10-5-23 0-13 6-10 20 3 0 13"/></g>
+</g></g>
+<path d="M44 65Q59 30 92 30" fill="none" stroke="white" opacity=".48" stroke-width="8" stroke-linecap="round"/>
+</g></svg>DINSII<small>Cosmic Calm</small></div>
+<script src="script.js"></script></body></html>
